@@ -52,7 +52,7 @@ export default function BerandaPage() {
             {formatDateLong(new Date())}
           </p>
         </div>
-        <Link to="/" className="btn btn-primary min-h-14 px-6 text-sedang">
+        <Link to="/" className="btn btn-primary min-h-14 w-full px-6 text-sedang sm:w-auto">
           <Mic size={22} aria-hidden="true" />
           Mulai jualan
         </Link>
