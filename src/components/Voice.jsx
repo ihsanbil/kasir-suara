@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Mic, MicOff, Square, CornerDownLeft } from 'lucide-react'
+import { VoiceSpectrum } from './VoiceSpectrum.jsx'
 
 /**
  * Tombol mikrofon. Satu ketukan mulai mendengar, ketukan kedua berhenti.
@@ -75,9 +76,12 @@ export function Transcript({ speech, idleText }) {
   if (speech.error) return <p className="text-kecil font-semibold text-cabai">{speech.error}</p>
   if (speech.listening) {
     return (
-      <p className="font-struk text-isi" aria-live="polite">
-        {speech.interim ? `"${speech.interim}"` : 'Mendengarkan, silakan bicara'}
-      </p>
+      <div className="flex flex-col gap-1.5">
+        <VoiceSpectrum active activity={speech.interim} />
+        <p className="font-struk text-isi" aria-live="polite">
+          {speech.interim ? `"${speech.interim}"` : 'Mendengarkan, silakan bicara'}
+        </p>
+      </div>
     )
   }
   if (speech.interim) return <p className="font-struk text-isi text-abu">"{speech.interim}"</p>

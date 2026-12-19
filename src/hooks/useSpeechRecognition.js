@@ -3,6 +3,7 @@
  * Gratis dan tanpa API key. Didukung Chrome, Edge, dan Safari; tidak didukung Firefox.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { rememberMicConflict } from './micConflict.js'
 
 const Recognition = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
 
@@ -11,7 +12,7 @@ const ERROR_MESSAGES = {
   'not-allowed': 'Izin mikrofon ditolak. Izinkan mikrofon di pengaturan situs browser, lalu coba lagi.',
   'service-not-allowed': 'Browser ini tidak mengizinkan pengenalan suara. Coba buka di Chrome.',
   'no-speech': 'Tidak ada suara yang terdengar. Tekan tombol mikrofon lalu langsung bicara.',
-  'audio-capture': 'Mikrofon tidak ditemukan. Periksa mikrofon perangkat.',
+  'audio-capture': 'Mikrofon sedang dipakai atau tidak ditemukan. Tekan mikrofon sekali lagi.',
   network: 'Pengenalan suara butuh koneksi internet. Pakai tombol produk atau ketik perintah.',
   aborted: null, // dibatalkan sendiri oleh pengguna, tidak perlu pesan
 }
@@ -58,6 +59,8 @@ export function useSpeechRecognition({ onResult, lang = 'id-ID' } = {}) {
       if (text) setInterim(text)
     }
     recognition.onerror = (event) => {
+      // Mikrofon direbut spektrum suara di sebagian HP: pakai spektrum tiruan mulai sekarang.
+      if (event.error === 'audio-capture') rememberMicConflict()
       const message = ERROR_MESSAGES[event.error]
       if (message !== null) setError(message ?? 'Pengenalan suara berhenti. Coba lagi.')
     }
