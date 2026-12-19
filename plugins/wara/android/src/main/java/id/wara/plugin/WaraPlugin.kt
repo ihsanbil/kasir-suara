@@ -16,6 +16,8 @@ import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.util.Base64
 import android.webkit.WebView
 import android.widget.Toast
@@ -32,12 +34,22 @@ import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import java.io.File
+import java.util.Locale
 
 @InvokeArg
 class ListenArgs {
     var lang: String = "id-ID"
     var maxResults: Int = 4
     var interim: Boolean = true
+    var channel: Channel? = null
+}
+
+@InvokeArg
+class SpeakArgs {
+    var text: String = ""
+    var lang: String = "id-ID"
+    var rate: Float = 1f
+    var pitch: Float = 1f
     var channel: Channel? = null
 }
 
@@ -83,6 +95,111 @@ class WaraPlugin(private val activity: Activity) : Plugin(activity) {
 
     override fun load(webView: WebView) {
         this.webView = webView
+    }
+
+    // --- Membacakan teks ------------------------------------------------------
+
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private val ttsWaiting = ArrayList<Invoke>()
+    private val ttsChannels = HashMap<String, Channel>()
+    private var ttsCounter = 0
+
+    private fun ensureTts() {
+        if (tts != null) return
+        tts = TextToSpeech(activity.applicationContext) { status ->
+            activity.runOnUiThread {
+                ttsReady = status == TextToSpeech.SUCCESS
+                val waiting = ArrayList(ttsWaiting)
+                ttsWaiting.clear()
+                waiting.forEach { speakNow(it) }
+            }
+        }
+        tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String) {
+                ttsSend(utteranceId, "start", false)
+            }
+
+            override fun onDone(utteranceId: String) {
+                ttsSend(utteranceId, "end", true)
+            }
+
+            @Deprecated("Diganti onError(String, Int) di Android baru")
+            override fun onError(utteranceId: String) {
+                ttsSend(utteranceId, "error", true)
+            }
+
+            override fun onError(utteranceId: String, errorCode: Int) {
+                ttsSend(utteranceId, "error", true)
+            }
+
+            override fun onStop(utteranceId: String, interrupted: Boolean) {
+                ttsSend(utteranceId, "end", true)
+            }
+        })
+    }
+
+    private fun ttsSend(id: String, type: String, last: Boolean) {
+        activity.runOnUiThread {
+            val ch = if (last) ttsChannels.remove(id) else ttsChannels[id]
+            try {
+                ch?.send(event(type))
+            } catch (_: Exception) {}
+        }
+    }
+
+    @Command
+    fun speak(invoke: Invoke) {
+        activity.runOnUiThread {
+            ensureTts()
+            if (!ttsReady && tts != null && ttsWaiting.size < 20) {
+                ttsWaiting.add(invoke)
+                // Bila mesin suara gagal disiapkan, callback init tetap dipanggil dan antrean diproses.
+                return@runOnUiThread
+            }
+            speakNow(invoke)
+        }
+    }
+
+    private fun speakNow(invoke: Invoke) {
+        val args = invoke.parseArgs(SpeakArgs::class.java)
+        val engine = tts
+        if (!ttsReady || engine == null) {
+            args.channel?.send(event("error").put("error", "synthesis-unavailable"))
+            invoke.resolve()
+            return
+        }
+        val locale = Locale.forLanguageTag(args.lang.ifBlank { "id-ID" })
+        val langResult = engine.setLanguage(locale)
+        if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+            engine.setLanguage(Locale("id", "ID"))
+        }
+        engine.setSpeechRate(args.rate.coerceIn(0.3f, 3f))
+        engine.setPitch(args.pitch.coerceIn(0.3f, 3f))
+        ttsCounter += 1
+        val id = "wara-$ttsCounter"
+        args.channel?.let { ttsChannels[id] = it }
+        val result = engine.speak(args.text, TextToSpeech.QUEUE_FLUSH, null, id)
+        if (result != TextToSpeech.SUCCESS) {
+            ttsChannels.remove(id)
+            args.channel?.send(event("error").put("error", "synthesis-failed"))
+        }
+        invoke.resolve()
+    }
+
+    /** Hentikan suara yang sedang dibacakan. */
+    @Command
+    fun hush(invoke: Invoke) {
+        activity.runOnUiThread {
+            tts?.stop()
+            invoke.resolve()
+        }
+    }
+
+    override fun onDestroy() {
+        tts?.shutdown()
+        tts = null
+        super.onDestroy()
     }
 
     // --- Notifikasi pembayaran QRIS -------------------------------------------

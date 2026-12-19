@@ -1,6 +1,6 @@
 ## Default Permission
 
-Semua fitur Android Wara: suara, cetak, simpan file, konfirmasi QRIS
+Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS
 
 #### This default permission set includes the following:
 
@@ -13,6 +13,8 @@ Semua fitur Android Wara: suara, cetak, simpan file, konfirmasi QRIS
 - `allow-notifstatus`
 - `allow-notifsettings`
 - `allow-watch`
+- `allow-speak`
+- `allow-hush`
 
 ## Permission Table
 
@@ -97,6 +99,32 @@ Enables the halt command without any pre-configured scope.
 <td>
 
 Denies the halt command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-hush`
+
+</td>
+<td>
+
+Enables the hush command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-hush`
+
+</td>
+<td>
+
+Denies the hush command without any pre-configured scope.
 
 </td>
 </tr>
@@ -227,6 +255,32 @@ Enables the save command without any pre-configured scope.
 <td>
 
 Denies the save command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-speak`
+
+</td>
+<td>
+
+Enables the speak command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-speak`
+
+</td>
+<td>
+
+Denies the speak command without any pre-configured scope.
 
 </td>
 </tr>

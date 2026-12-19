@@ -38,7 +38,9 @@
   } catch (e) {}
 
   // --- Pengenalan suara ---------------------------------------------------------
-  if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+  // WebView Android punya webkitSpeechRecognition, tapi tidak pernah mendengar
+  // apa pun. Jadi selalu diganti dengan pengenal suara Android.
+  {
     var SpeechRecognition = function SpeechRecognition() {
       this.lang = 'id-ID'
       this.interimResults = false
@@ -153,6 +155,130 @@
     window.SpeechRecognition = SpeechRecognition
     window.webkitSpeechRecognition = SpeechRecognition
   }
+
+
+  // --- Membacakan teks (Speech Synthesis) ---------------------------------------
+  // WebView Android tidak bersuara lewat speechSynthesis, jadi dipakai
+  // TextToSpeech Android (mesin suara HP, gratis dan bisa offline).
+  ;(function () {
+    var VOICE = { name: 'Suara Android', lang: 'id-ID', voiceURI: 'android', localService: true, default: true }
+    function Utterance(text) {
+      this.text = text == null ? '' : String(text)
+      this.lang = 'id-ID'
+      this.rate = 1
+      this.pitch = 1
+      this.volume = 1
+      this.voice = null
+      this._listeners = {}
+    }
+    Utterance.prototype.addEventListener = SR_add
+    Utterance.prototype.removeEventListener = SR_remove
+    function SR_add(type, fn) {
+      ;(this._listeners[type] = this._listeners[type] || []).push(fn)
+    }
+    function SR_remove(type, fn) {
+      var list = this._listeners[type] || []
+      var i = list.indexOf(fn)
+      if (i >= 0) list.splice(i, 1)
+    }
+    function fire(target, type, extra) {
+      var ev = extra || {}
+      ev.type = type
+      ev.target = target
+      ev.utterance = target
+      try {
+        if (typeof target['on' + type] === 'function') target['on' + type](ev)
+      } catch (err) {
+        console.error(err)
+      }
+      ;(target._listeners[type] || []).slice().forEach(function (fn) {
+        try {
+          fn.call(target, ev)
+        } catch (err) {
+          console.error(err)
+        }
+      })
+    }
+
+    var queue = []
+    var current = null
+    var synth = {
+      speaking: false,
+      pending: false,
+      paused: false,
+      onvoiceschanged: null,
+      getVoices: function () {
+        return [VOICE]
+      },
+      addEventListener: function () {},
+      removeEventListener: function () {},
+      speak: function (u) {
+        if (!u) return
+        queue.push(u)
+        synth.pending = queue.length > 0 && !!current
+        if (!current) next()
+      },
+      cancel: function () {
+        var was = current
+        queue = []
+        current = null
+        synth.speaking = false
+        synth.pending = false
+        invoke('plugin:wara|hush').catch(function () {})
+        if (was) fire(was, 'end', { elapsedTime: 0 })
+      },
+      pause: function () {},
+      resume: function () {},
+    }
+    function next() {
+      var u = queue.shift()
+      synth.pending = queue.length > 0
+      if (!u) {
+        current = null
+        synth.speaking = false
+        return
+      }
+      current = u
+      synth.speaking = true
+      var core = window.__TAURI__ && window.__TAURI__.core
+      if (!core || !core.Channel) {
+        fire(u, 'error', { error: 'synthesis-unavailable' })
+        return next()
+      }
+      var done = false
+      var channel = new core.Channel()
+      function finish(type, extra) {
+        if (done) return
+        done = true
+        if (current === u) {
+          fire(u, type, extra)
+          next()
+        }
+      }
+      channel.onmessage = function (msg) {
+        if (!msg || current !== u) return
+        if (msg.type === 'start') fire(u, 'start')
+        else if (msg.type === 'end') finish('end', { elapsedTime: 0 })
+        else if (msg.type === 'error') finish('error', { error: msg.error || 'synthesis-failed' })
+      }
+      invoke('plugin:wara|speak', {
+        text: u.text,
+        lang: (u.voice && u.voice.lang) || u.lang || 'id-ID',
+        rate: Number(u.rate) || 1,
+        pitch: Number(u.pitch) || 1,
+        channel: channel,
+      }).catch(function (err) {
+        finish('error', { error: 'synthesis-failed', message: String(err) })
+      })
+    }
+
+    try {
+      Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true, writable: true })
+    } catch (e) {
+      window.speechSynthesis = synth
+    }
+    window.SpeechSynthesisUtterance = Utterance
+  })()
 
   // --- Tautan luar -----------------------------------------------------------
   function absolute(href) {

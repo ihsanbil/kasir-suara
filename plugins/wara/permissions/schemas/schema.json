@@ -331,6 +331,18 @@
           "markdownDescription": "Denies the halt command without any pre-configured scope."
         },
         {
+          "description": "Enables the hush command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-hush",
+          "markdownDescription": "Enables the hush command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the hush command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-hush",
+          "markdownDescription": "Denies the hush command without any pre-configured scope."
+        },
+        {
           "description": "Enables the listen command without any pre-configured scope.",
           "type": "string",
           "const": "allow-listen",
@@ -391,6 +403,18 @@
           "markdownDescription": "Denies the save command without any pre-configured scope."
         },
         {
+          "description": "Enables the speak command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-speak",
+          "markdownDescription": "Enables the speak command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the speak command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-speak",
+          "markdownDescription": "Denies the speak command without any pre-configured scope."
+        },
+        {
           "description": "Enables the watch command without any pre-configured scope.",
           "type": "string",
           "const": "allow-watch",
@@ -403,10 +427,10 @@
           "markdownDescription": "Denies the watch command without any pre-configured scope."
         },
         {
-          "description": "Semua fitur Android Wara: suara, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`",
+          "description": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Semua fitur Android Wara: suara, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`"
+          "markdownDescription": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`"
         }
       ]
     }
