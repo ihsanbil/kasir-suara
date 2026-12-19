@@ -8,17 +8,6 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Wara</title>
-    <script>
-      // Alamat lama: pindahkan ke alamat baru, kecuali HP ini sudah pernah memakai Wara di
-      // alamat lama (datanya terikat alamat), supaya pemiliknya sempat memindahkan data dulu.
-      ;(function () {
-        if (location.hostname !== 'kasir-suara.vercel.app') return
-        try {
-          if (localStorage.getItem('wara-auth') || localStorage.getItem('wara:guest') || localStorage.getItem('wara:cloud-sync')) return
-        } catch (e) {}
-        location.replace('https://waraid.vercel.app' + location.pathname + location.search + location.hash)
-      })()
-    </script>
   </head>
   <body>
     <div id="root"></div>

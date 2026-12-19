@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, CloudCheck, CloudOff, KeyRound, LockKeyhole, LockKeyholeOpen, LogIn, LogOut, Store, UserRound } from 'lucide-react'
+import { ChevronDown, CloudCheck, CloudOff, KeyRound, LockKeyhole, LockKeyholeOpen, LogOut, Store, UserRound } from 'lucide-react'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { useCloud } from '../hooks/useCloud.js'
 import { useRole, lockOwner } from '../hooks/useRole.js'
 import { useToast } from '../hooks/useToast.jsx'
-import { setGuest, signOut } from '../services/cloud.js'
+import { signOut } from '../services/cloud.js'
 
 /** Huruf depan untuk lingkaran profil: dari nama pemilik, lalu nama usaha. */
 export function initials(name) {
@@ -76,8 +76,6 @@ export function ProfileMenu({ dark = false }) {
         toast('Sudah keluar. Data tetap ada di HP ini.')
       },
     })
-  } else if (isOwner && cloud.guest) {
-    items.push({ icon: LogIn, label: 'Masuk atau daftar', onClick: () => { setOpen(false); setGuest(false) } })
   }
 
   return (

@@ -28,7 +28,7 @@ export function PreviewBar() {
       document.title = 'Wara'
     }
   }, [])
-  if (!fromApp && !cloud.user && !cloud.guest) return null
+  if (!fromApp && !cloud.user) return null
   return (
     <div className="sticky top-0 z-50 bg-tinta text-white print:hidden">
       <div className="mx-auto flex max-w-lg items-center gap-3 px-4 py-2">

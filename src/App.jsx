@@ -6,6 +6,7 @@ import { useRole } from './hooks/useRole.js'
 import { isOwnerRoute } from './lib/roles.js'
 import { useCloud } from './hooks/useCloud.js'
 import LoginPage from './pages/LoginPage.jsx'
+import LandingPage from './pages/LandingPage.jsx'
 import LainnyaPage from './pages/LainnyaPage.jsx'
 import { ErrorBoundary } from './components/ErrorBoundary.jsx'
 import { AppShell } from './components/AppShell.jsx'
@@ -54,8 +55,12 @@ export default function App() {
       </>
     )
   if (!ready || !cloud.authReady) return null
-  // Layar pertama: masuk atau daftar akun, atau coba dulu tanpa akun.
-  if (!cloud.user && !cloud.guest) return <LoginPage />
+  // Belum masuk: halaman depan, lalu Masuk atau Daftar. Wara hanya dipakai dengan akun.
+  if (!cloud.user) {
+    if (location.pathname === '/masuk') return <LoginPage initialMode="masuk" />
+    if (location.pathname === '/daftar') return <LoginPage initialMode="daftar" />
+    return <LandingPage />
+  }
   return (
     <AppShell>
       {/* Saat pertama dibuka, jendela pengaturan awal muncul di atas kasir. */}

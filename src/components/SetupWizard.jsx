@@ -11,7 +11,6 @@ import { useToast } from '../hooks/useToast.jsx'
 import { seedSampleData } from '../services/seed.js'
 import { speak } from '../hooks/speak.js'
 import { useCloud } from '../hooks/useCloud.js'
-import { setGuest } from '../services/cloud.js'
 import { setOwnerPin } from '../services/ownerPin.js'
 import { unlockOwner } from '../hooks/useRole.js'
 import { validPin } from '../lib/roles.js'
@@ -143,17 +142,6 @@ export function SetupWizard({ onNavigate }) {
                 <KeyRound size={20} aria-hidden="true" />
                 Pasang PIN
               </button>
-              {!cloud.user && (
-                <button type="button" className="btn btn-ghost min-h-12" onClick={next}>
-                  Nanti saja
-                </button>
-              )}
-              {cloud.guest && !cloud.user && (
-                <button type="button" className="btn btn-ghost min-h-12" onClick={() => setGuest(false)}>
-                  <ArrowLeft size={18} aria-hidden="true" />
-                  Kembali ke layar masuk
-                </button>
-              )}
             </>
           )}
         </form>
@@ -229,12 +217,6 @@ export function SetupWizard({ onNavigate }) {
             Lanjut
             <ArrowRight size={20} aria-hidden="true" />
           </button>
-          {first === 1 && cloud.guest && !cloud.user && (
-            <button type="button" className="btn btn-ghost min-h-12" onClick={() => setGuest(false)}>
-              <ArrowLeft size={18} aria-hidden="true" />
-              Kembali ke layar masuk
-            </button>
-          )}
           {first === 0 && (
             <button type="button" className="btn btn-ghost min-h-12" onClick={back}>
               Kembali

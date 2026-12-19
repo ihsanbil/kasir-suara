@@ -255,10 +255,9 @@ async function reconcile(user) {
   }
 }
 
-/** Untuk tes: anggap pemeriksaan sesi selesai tanpa menghubungi server. */
-export function markAuthReadyForTests({ guest = true } = {}) {
-  setGuest(guest)
-  setStatus({ authReady: true })
+/** Untuk tes: anggap pemeriksaan sesi selesai dan sudah masuk, tanpa menghubungi server. */
+export function markAuthReadyForTests({ user = { id: 'uji', email: 'uji@contoh.id' } } = {}) {
+  setStatus({ authReady: true, user })
 }
 
 let started = false

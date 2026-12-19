@@ -232,6 +232,12 @@
     opacity: 1;
   }
 }
+.terpal {
+  /* Terpal warung: garis hijau dan putih dengan tepi bergelombang. */
+  background:
+    radial-gradient(circle at 50% 0, transparent 9px, var(--color-lantai) 9.5px) 0 100% / 24px 8px repeat-x,
+    repeating-linear-gradient(90deg, var(--color-rolling) 0 24px, #fff 24px 48px);
+}
 .muncul {
   animation: muncul 360ms ease-out both;
 }

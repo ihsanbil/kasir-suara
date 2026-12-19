@@ -1,8 +1,7 @@
-import { ArrowRight, BookOpenCheck, CloudCheck, Mic } from 'lucide-react'
+import { ArrowLeft, BookOpenCheck, CloudCheck, Mic } from 'lucide-react'
 import { AuthForm } from '../components/AuthForm.jsx'
 import { AuthNotice } from '../components/AuthNotice.jsx'
-import { MovedNotice } from '../components/MovedNotice.jsx'
-import { setGuest } from '../services/cloud.js'
+import { Link } from 'react-router-dom'
 import { greeting } from '../lib/greeting.js'
 
 export { greeting }
@@ -18,7 +17,7 @@ const POINTS = [
  * tersimpan online dan bisa dibuka di HP lain. Juri atau orang yang hanya
  * ingin mencoba bisa masuk tanpa akun; datanya lalu hanya ada di HP itu.
  */
-export default function LoginPage() {
+export default function LoginPage({ initialMode = 'daftar' }) {
   return (
     <main className="min-h-dvh bg-lantai md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section className="relative overflow-hidden bg-rolling px-6 pt-8 pb-10 text-white md:flex md:flex-col md:justify-center md:px-12 md:py-12">
@@ -64,16 +63,14 @@ export default function LoginPage() {
 
       <section className="relative -mt-5 rounded-t-3xl bg-lantai px-5 pt-6 pb-10 md:mt-0 md:flex md:flex-col md:justify-center md:rounded-none md:px-12">
         <div className="mx-auto w-full max-w-md muncul [animation-delay:200ms]">
-          <MovedNotice className="mb-4" />
           <AuthNotice className="mb-4" />
           <div className="panel p-5">
-            <AuthForm large initialMode="daftar" />
+            <AuthForm key={initialMode} large initialMode={initialMode} />
           </div>
-          <button type="button" className="btn btn-quiet mt-4 min-h-14 w-full text-sedang" onClick={() => setGuest(true)}>
-            Lihat-lihat dulu tanpa akun
-            <ArrowRight size={20} aria-hidden="true" />
-          </button>
-          <p className="mt-2 text-center text-kecil text-abu">Tanpa akun, data cuma disimpan di HP ini. Akun bisa dibuat kapan saja di Pengaturan.</p>
+          <Link to="/" className="btn btn-ghost mt-4 min-h-12 w-full">
+            <ArrowLeft size={18} aria-hidden="true" />
+            Kembali ke halaman depan
+          </Link>
         </div>
       </section>
     </main>

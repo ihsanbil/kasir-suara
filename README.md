@@ -61,7 +61,7 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 | Menu samping bisa diciutkan | Di tablet dan laptop, tombol **Sembunyikan menu** mengubah menu samping jadi deret ikon supaya layar kasir lebih lega. Pilihannya diingat di perangkat. |
 | Akun dan simpan online | Data tetap disimpan di HP supaya aplikasi jalan tanpa internet. Kalau pemilik masuk ke akun (email dan kata sandi), salinan data toko disimpan ke Supabase setiap ada perubahan dan bisa dibuka di HP lain dengan akun yang sama. Bila dua HP sama-sama berubah, aplikasi menanyakan data mana yang dipakai. Setiap akun hanya bisa membaca salinannya sendiri (Row Level Security). |
 | Pemilik dan kasir | Pemilik memasang PIN 4 sampai 6 angka di Pengaturan. Sejak itu aplikasi terbuka dalam mode kasir: kasir bisa jualan dan mencatat utang, sedangkan laporan, produk dan harga, Buku kas, Rapor, Asisten, dan Pengaturan perlu PIN. PIN disimpan sebagai sidik SHA-256 bergaram, salah lima kali harus menunggu, dan kode cadangan melepas PIN bila pemilik lupa. |
-| Ramah pemula | Jendela pengaturan awal empat langkah saat aplikasi pertama dibuka (nama usaha dan huruf besar, jenis usaha, pasang QRIS, lalu masukkan barang lewat foto nota atau contoh warung), bisa diulang dari Pengaturan, menu menyesuaikan jenis usaha, huruf besar, dan spektrum suara yang bergerak saat aplikasi mendengar. |
+| Ramah pemula | Halaman depan yang menjelaskan Wara, lalu daftar dengan kode aktivasi email dan jendela pengaturan awal (PIN pemilik, profil usaha dan huruf besar, jenis usaha, pasang QRIS, lalu masukkan barang lewat foto nota atau contoh warung), bisa diulang dari Pengaturan, menu menyesuaikan jenis usaha, huruf besar, dan spektrum suara yang bergerak saat aplikasi mendengar. |
 
 ## Alur program
 
@@ -199,8 +199,8 @@ npm run preview    # mencoba versi produksi secara lokal
 
 ### Mencoba aplikasi
 
-1. Buka aplikasi di **Google Chrome** (input suara tidak didukung Firefox). Layar pertama adalah **Masuk / Daftar baru**. Daftar dengan email, atau tekan **Coba dulu tanpa akun** untuk langsung mencoba; tanpa akun, data hanya tersimpan di HP itu.
-2. Di jendela pengaturan awal, isi nama usaha, pilih jenis usaha, pasang QRIS atau tekan **Nanti saja**, lalu tekan **Coba dengan contoh warung** untuk mengisi produk dan transaksi 90 hari terakhir.
+1. Buka aplikasi di **Google Chrome** (input suara tidak didukung Firefox). Halaman depan menjelaskan Wara; tekan **Daftar gratis**, isi email dan kata sandi, lalu ketik kode aktivasi yang dikirim ke email. Sudah punya akun? Tekan **Masuk**.
+2. Di jendela pengaturan awal, buat PIN pemilik dan catat kode cadangannya, isi nama usaha dan nama pemilik, pilih jenis usaha, pasang QRIS atau tekan **Nanti saja**, lalu tekan **Coba dengan contoh warung** untuk mengisi produk dan transaksi 90 hari terakhir. Data contoh bisa dihapus sekali tap dari Kasir atau Pengaturan.
 3. Tekan tombol mikrofon, izinkan mikrofon, lalu sebut misalnya *"dua es teh sama satu indomie goreng"*.
 4. Periksa layar konfirmasi, tekan **Masukkan ke struk**, pilih metode bayar, lalu **Simpan transaksi**.
 5. Buka **Asisten**, lalu tanya *"barang apa yang harus dibeli besok?"* atau minta *"masukkan tiga gorengan"*, lalu tekan Setujui.
