@@ -18,7 +18,12 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.Base64
+import android.graphics.Color
+import android.view.View
 import android.webkit.WebView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import android.widget.Toast
 import androidx.core.app.NotificationManagerCompat
 import app.tauri.PermissionState
@@ -122,6 +127,27 @@ class WaraPlugin(private val activity: Activity) : Plugin(activity) {
     override fun load(webView: WebView) {
         this.webView = webView
         foreground = true
+        activity.runOnUiThread { keepClearOfSystemBars(webView) }
+    }
+
+    /**
+     * Android 15 ke atas menggambar aplikasi sampai ke bawah status bar dan
+     * bilah navigasi. Halaman Wara diberi jarak sebesar bilah-bilah itu (dan
+     * papan ketik), dengan latar hijau Wara dan ikon status bar terang.
+     */
+    private fun keepClearOfSystemBars(webView: WebView) {
+        val host = (webView.parent as? View) ?: webView
+        host.setBackgroundColor(Color.parseColor("#0E5A4A"))
+        ViewCompat.setOnApplyWindowInsetsListener(host) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.requestApplyInsets(host)
+        val controller = WindowCompat.getInsetsController(activity.window, host)
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
     }
 
     // --- Membacakan teks dan pengaturan Suara Wara ----------------------------
