@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, CloudCheck, CloudOff, KeyRound, LockKeyhole, LockKeyholeOpen, LogOut, Store, UserRound } from 'lucide-react'
+import { ChevronDown, CloudCheck, CloudOff, KeyRound, LockKeyhole, LockKeyholeOpen, LogOut, Settings, Store, UserRound } from 'lucide-react'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { useCloud } from '../hooks/useCloud.js'
 import { useRole, lockOwner } from '../hooks/useRole.js'
@@ -62,6 +62,7 @@ export function ProfileMenu({ dark = false }) {
     items.push({ icon: cloud.user ? CloudCheck : CloudOff, label: cloud.user ? 'Akun dan simpan online' : 'Simpan online dengan akun', onClick: () => go('/pengaturan#akun') })
     if (pinSet) items.push({ icon: LockKeyhole, label: 'Kunci ke mode kasir', onClick: () => { setOpen(false); lockOwner(); toast('Terkunci. Sekarang mode kasir.') } })
     else items.push({ icon: KeyRound, label: 'Pasang PIN pemilik', onClick: () => go('/pengaturan#pin') })
+    items.push({ icon: Settings, label: 'Pengaturan lainnya', onClick: () => go('/pengaturan') })
   } else {
     items.push({ icon: LockKeyholeOpen, label: 'Buka mode pemilik', onClick: () => go('/pengaturan') })
   }

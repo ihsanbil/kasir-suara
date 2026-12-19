@@ -96,9 +96,9 @@ export async function adjustStock(productId, delta, reason = 'Stok masuk') {
 }
 
 /** Stok masuk untuk beberapa produk sekaligus (dari perintah suara). */
-export async function restockMany(rows) {
+export async function restockMany(rows, reason = 'Stok masuk') {
   return db.transaction('rw', db.products, db.stockMoves, async () => {
-    for (const { productId, qty } of rows) await adjustStock(productId, qty, 'Stok masuk')
+    for (const { productId, qty } of rows) await adjustStock(productId, qty, reason)
   })
 }
 

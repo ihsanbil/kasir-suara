@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Keyboard, ChevronUp, PackagePlus, Sparkles, Plus, X, Mic, Ear, ScanLine } from 'lucide-react'
 import { db } from '../db/database.js'
@@ -12,7 +12,8 @@ import { useToast } from '../hooks/useToast.jsx'
 import { speak } from '../hooks/speak.js'
 import { pickBestTranscript, confidenceLevel } from '../lib/parser/index.js'
 import { routeQuestion } from '../lib/assistant.js'
-import { isExpenseCommand } from '../lib/expense.js'
+import { useKasirAssistant } from '../hooks/useKasirAssistant.js'
+import { AssistantCard } from '../components/AssistantCard.jsx'
 import { withComputedStock } from '../lib/recipe.js'
 import { rupiah, formatNumber } from '../lib/format.js'
 import { terbilangRupiah } from '../lib/terbilang.js'
@@ -47,7 +48,6 @@ export default function KasirPage() {
   const { settings } = useSettings()
   const { isOwner } = useRole()
   const toast = useToast()
-  const navigate = useNavigate()
 
   const [confirm, setConfirm] = useState(null)
   const [strukOpen, setStrukOpen] = useState(false)
@@ -84,29 +84,33 @@ export default function KasirPage() {
    * "langsung masukkan" aktif, hasil langsung masuk struk dengan tombol Urungkan.
    * Selain itu, layar konfirmasi dibuka dulu.
    */
+  const speechRef = useRef(null)
+  const assistant = useKasirAssistant({ speakReplies: settings.speakAgent !== false, listen: () => speechRef.current?.start() })
+
   const handleTranscripts = useCallback(
-    (transcripts) => {
+    (transcripts, { voice = false } = {}) => {
+      const text = transcripts[0]
+      // Tambah produk lewat tanya jawab dan catat pengeluaran dijawab di sini juga.
+      if (assistant.wants(text)) {
+        assistant.ask(text, { voice })
+        return
+      }
       if (!products?.length) {
         toast('Tambahkan produk dulu supaya perintah bisa dikenali.', { tone: 'error' })
         return
       }
-      // "Keluar beli gas 22 ribu" adalah pengeluaran, dicatat di buku kas.
-      if (isExpenseCommand(transcripts[0])) {
-        navigate('/kas', { state: { expense: transcripts[0] } })
-        return
-      }
-      // Pertanyaan ("stok es teh berapa?") diserahkan ke asisten, bukan dimasukkan ke struk.
-      if (routeQuestion(transcripts[0], products)) {
-        navigate('/asisten', { state: { ask: transcripts[0] } })
+      // Pertanyaan ("omzet hari ini berapa?") dijawab langsung di layar Kasir, tanpa pindah halaman.
+      if (routeQuestion(text, products)) {
+        assistant.ask(text, { voice, fallback: true })
         return
       }
       const best = pickBestTranscript(transcripts, products)
       if (!best || best.parsed.isEmpty) {
-        // Bukan pesanan yang dikenali parser (misalnya pertanyaan "omzet hari ini berapa").
-        // Serahkan ke halaman Asisten yang bisa menjawab dari data toko.
-        navigate('/asisten', { state: { ask: transcripts[0] } })
+        // Bukan pesanan yang dikenali: biar asisten mencoba menjawab dari data toko.
+        assistant.ask(text, { voice, fallback: true })
         return
       }
+      assistant.dismiss()
       const { parsed, transcript } = best
       const rows = [...parsed.items, ...parsed.removals, ...parsed.restocks]
       const allSure = rows.every((r) => confidenceLevel(r) === 'yakin') && !parsed.unknown.length && !parsed.restocks.length
@@ -127,10 +131,14 @@ export default function KasirPage() {
       confirmCounter.current += 1
       setConfirm({ id: confirmCounter.current, transcript, parsed })
     },
-    [products, settings.autoApply, applyParsed, toast, cart, navigate],
+    [products, settings.autoApply, applyParsed, toast, cart, assistant],
   )
 
-  const speech = useSpeechRecognition({ onResult: handleTranscripts })
+  const speech = useSpeechRecognition({ onResult: (alternatives) => handleTranscripts(alternatives, { voice: true }) })
+  speechRef.current = speech
+  const assistantCard = (
+    <AssistantCard turn={assistant.turn} onDecide={assistant.decide} onDismiss={assistant.dismiss} onQuick={(chip) => assistant.ask(chip)} />
+  )
 
   const addManual = (product) => {
     cart.add(product, 1, 'manual')
@@ -295,6 +303,8 @@ export default function KasirPage() {
             ))}
           </div>
         </section>
+
+        {assistantCard}
 
         <div className="flex items-start gap-3 rounded-2xl bg-rolling-soft px-4 py-3 lg:hidden">
           <Mic size={18} className="mt-0.5 shrink-0 text-rolling" aria-hidden="true" />

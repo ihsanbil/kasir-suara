@@ -7,8 +7,11 @@ import { isOwnerRoute } from './lib/roles.js'
 import { useCloud } from './hooks/useCloud.js'
 import LoginPage from './pages/LoginPage.jsx'
 import LandingPage from './pages/LandingPage.jsx'
-import LainnyaPage from './pages/LainnyaPage.jsx'
 import BerandaPage from './pages/BerandaPage.jsx'
+import TransaksiPage from './pages/TransaksiPage.jsx'
+import StokMasukPage from './pages/StokMasukPage.jsx'
+import PelangganPage from './pages/PelangganPage.jsx'
+import SupplierPage from './pages/SupplierPage.jsx'
 import { ErrorBoundary } from './components/ErrorBoundary.jsx'
 import { AppShell } from './components/AppShell.jsx'
 import KasirPage from './pages/KasirPage.jsx'
@@ -16,7 +19,6 @@ import ProdukPage from './pages/ProdukPage.jsx'
 import LaporanPage from './pages/LaporanPage.jsx'
 import UtangPage from './pages/UtangPage.jsx'
 import PengaturanPage from './pages/PengaturanPage.jsx'
-import AsistenPage from './pages/AsistenPage.jsx'
 import StrukDigitalPage from './pages/StrukDigitalPage.jsx'
 import KasPage from './pages/KasPage.jsx'
 import RaporPage from './pages/RaporPage.jsx'
@@ -74,14 +76,19 @@ export default function App() {
       <Routes>
         <Route path="/" element={<KasirPage />} />
         <Route path="/beranda" element={<BerandaPage />} />
-        <Route path="/asisten" element={<AsistenPage />} />
+        <Route path="/transaksi" element={<TransaksiPage />} />
+        <Route path="/stok-masuk" element={<StokMasukPage />} />
+        <Route path="/pelanggan" element={<PelangganPage />} />
+        <Route path="/supplier" element={<SupplierPage />} />
+        {/* Alamat lama: Asisten kini di Kasir, menu Lainnya kini di Beranda. */}
+        <Route path="/asisten" element={<Navigate to="/" replace />} />
         <Route path="/produk" element={<ProdukPage />} />
         <Route path="/laporan" element={<LaporanPage />} />
         <Route path="/utang" element={<UtangPage />} />
         <Route path="/kas" element={<KasPage />} />
         <Route path="/rapor" element={<RaporPage />} />
         <Route path="/peta" element={<PetaPage />} />
-        <Route path="/lainnya" element={<LainnyaPage />} />
+        <Route path="/lainnya" element={<Navigate to="/beranda" replace />} />
         <Route path="/qr-menu" element={<MenuQrPage />} />
         <Route path="/pengaturan" element={<PengaturanPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

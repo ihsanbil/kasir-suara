@@ -33,6 +33,8 @@ export async function updateDebtContact(key, changes) {
   const all = await load()
   const next = { ...(all[key] ?? {}) }
   if ('phone' in changes) next.phone = normalizePhone(changes.phone)
+  if ('name' in changes) next.name = String(changes.name ?? '').trim()
+  if ('note' in changes) next.note = String(changes.note ?? '').trim()
   if ('due' in changes) {
     next.due = changes.due || null
     next.remindedOn = null
@@ -54,3 +56,12 @@ export async function clearDue(key) {
 }
 
 export { keyOf as contactKey }
+
+/** Menghapus data pelanggan (nomor, catatan). Riwayat transaksinya tidak ikut terhapus. */
+export async function removeContact(key) {
+  const all = await load()
+  if (!all[key]) return
+  const next = { ...all }
+  delete next[key]
+  await save(next)
+}

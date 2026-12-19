@@ -1,22 +1,16 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, Search, PackagePlus, Pencil, TriangleAlert, Package, History, CookingPot, Trash2, Wheat, ScanText } from 'lucide-react'
+import { Plus, Search, PackagePlus, Pencil, TriangleAlert, Package, History, CookingPot, Trash2, Wheat } from 'lucide-react'
 import { db, UNITS } from '../db/database.js'
-import { createProduct, updateProduct, deleteProduct, adjustStock, restockMany, isLowStock, stockHistory } from '../services/products.js'
+import { createProduct, updateProduct, deleteProduct, adjustStock, isLowStock, stockHistory } from '../services/products.js'
 import { rupiah, formatNumber, formatDateTime } from '../lib/format.js'
 import { normalizeName } from '../lib/parser/normalize.js'
-import { pickBestTranscript } from '../lib/parser/index.js'
 import { forecastProduct, daysLeftLabel, HISTORY_DAYS, SOON_DAYS } from '../lib/forecast.js'
 import { withComputedStock, expandToStock, recipeCost, hasRecipe } from '../lib/recipe.js'
 import { useToast } from '../hooks/useToast.jsx'
-import { useSpeechRecognition } from '../hooks/useSpeechRecognition.js'
-import { useOnline } from '../hooks/useOnline.js'
 import { Sheet } from '../components/Sheet.jsx'
-import { NotaImport } from '../components/NotaImport.jsx'
 import { Field, MoneyInput, Segmented, EmptyState } from '../components/ui.jsx'
-import { MicButton, CommandInput, Transcript } from '../components/Voice.jsx'
-import { VoiceConfirm } from '../components/VoiceConfirm.jsx'
 
 const EMPTY_FORM = { name: '', price: 0, cost: 0, stock: 0, minStock: 5, unit: 'pcs', category: '', aliases: '', isIngredient: false, recipe: [] }
 
@@ -36,27 +30,7 @@ export default function ProdukPage() {
   const [filter, setFilter] = useState('semua')
   const [editing, setEditing] = useState(params.get('tambah') ? 'new' : null)
   const [restocking, setRestocking] = useState(null)
-  const [confirm, setConfirm] = useState(null)
-  const [nota, setNota] = useState(false)
-  const counter = useRef(0)
   const toast = useToast()
-  const online = useOnline()
-
-  const handleStockCommand = (transcripts) => {
-    // Kata "stok masuk" ditambahkan di depan, jadi cukup sebut "indomie goreng dua puluh".
-    const best = pickBestTranscript(
-      transcripts.map((t) => (/^(stok masuk|tambah stok|restok)/i.test(t) ? t : `stok masuk ${t}`)),
-      (products ?? []).filter((p) => !hasRecipe(p)),
-    )
-    if (!best?.parsed.restocks.length) {
-      toast(`Tidak ada produk yang dikenali dari "${transcripts[0]}".`, { tone: 'error' })
-      return
-    }
-    counter.current += 1
-    const parsed = { ...best.parsed, items: [], removals: [], payment: null, clear: false }
-    setConfirm({ id: counter.current, transcript: transcripts[0], parsed })
-  }
-  const speech = useSpeechRecognition({ onResult: handleStockCommand })
 
   const visible = useMemo(() => {
     const q = normalizeName(query)
@@ -88,44 +62,12 @@ export default function ProdukPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-quiet" onClick={() => setNota(true)}>
-            <ScanText size={18} aria-hidden="true" />
-            Foto nota belanja
-          </button>
           <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
             <Plus size={18} aria-hidden="true" />
             Tambah produk
           </button>
         </div>
       </div>
-      <Sheet open={nota} onClose={() => setNota(false)} title="Foto nota belanja" description="Stok, harga modal, dan produk baru terisi dari nota grosir.">
-        {nota && (
-          <NotaImport
-            products={rawProducts ?? []}
-            onDone={(message) => {
-              setNota(false)
-              toast(message)
-            }}
-          />
-        )}
-      </Sheet>
-
-      <section className="panel mt-5 p-4" aria-labelledby="judul-stok-cepat">
-        <h2 id="judul-stok-cepat" className="font-bold">
-          Catat stok masuk
-        </h2>
-        <p className="text-kecil text-abu">Sebut atau ketik nama barang dan jumlahnya, misalnya "indomie goreng dua puluh dan aqua satu dus".</p>
-        <div className="mt-3 flex items-center gap-3">
-          <MicButton speech={speech} disabled={!online} disabledReason="Input suara butuh internet." />
-          <CommandInput onSubmit={(text) => handleStockCommand([text])} label="Ketik stok masuk" placeholder="indomie goreng 20, telur 30" />
-        </div>
-        {(speech.listening || speech.error) && (
-          <div className="mt-2">
-            <Transcript speech={speech} idleText="" />
-          </div>
-        )}
-      </section>
-
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-abu" aria-hidden="true" />
@@ -207,19 +149,6 @@ export default function ProdukPage() {
         />
       )}
 
-      <VoiceConfirm
-        result={confirm}
-        onClose={() => setConfirm(null)}
-        onRetry={() => {
-          setConfirm(null)
-          if (online) speech.start()
-        }}
-        onApply={async (parsed) => {
-          await restockMany(parsed.restocks.map((r) => ({ productId: r.product.id, qty: r.qty ?? 1 })))
-          toast(`Stok masuk dicatat untuk ${parsed.restocks.length} produk`)
-          setConfirm(null)
-        }}
-      />
     </div>
   )
 }
