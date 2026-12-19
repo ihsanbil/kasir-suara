@@ -4,7 +4,9 @@ Aplikasi kasir untuk warung dan UMKM yang bisa dipakai cukup dengan bicara. Pemi
 
 Ada juga **Asisten** yang bisa diajak bicara: *"barang apa yang harus dibeli besok?"* atau *"catat stok masuk aqua dua puluh empat"*. Pertanyaan langsung dijawab dari data toko, sedangkan setiap perubahan baru dijalankan setelah pemilik menekan **Setujui**.
 
-Gratis sepenuhnya: tanpa AI berbayar, tanpa server, data tersimpan di HP sendiri, dan tetap jalan tanpa internet.
+Lebih dari kasir: Kasir Suara juga bisa dipakai tanpa melihat layar, mengenali uang kertas lewat kamera, mencatat pengeluaran dengan suara, dan menyusun **Rapor Usaha** dari catatan jualan untuk mengajukan modal ke bank atau koperasi.
+
+Gratis sepenuhnya: tanpa AI berbayar, tanpa server, data tersimpan di HP sendiri, dan tetap jalan tanpa internet. Dirancang untuk pemilik warung yang jarang memakai HP: tiga langkah kenalan di awal, lima tombol menu, dan pilihan huruf besar.
 
 - **Link aplikasi:** https://kasir-suara.vercel.app
 - **Lomba:** PADECO 2026, kategori Vibe Coding, tema produktivitas
@@ -15,7 +17,21 @@ Gratis sepenuhnya: tanpa AI berbayar, tanpa server, data tersimpan di HP sendiri
 
 Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pembeli. Akibatnya omzet tidak tercatat, stok habis tanpa disadari, dan utang pelanggan tercecer di buku tulis. Kasir Suara membuat pencatatan secepat bicara, jadi tidak ada lagi alasan untuk melewatkannya.
 
-## Fitur
+## Yang membedakan
+
+| Fitur | Keterangan |
+|---|---|
+| Mode kasir tanpa layar | Seluruh transaksi lewat percakapan: aplikasi membacakan pesanan, menunggu jawaban "ya" atau "tidak" (termasuk *nggih* dan *muhun*), lalu menyimpan dan menyebut kembalian. Untuk tangan yang sibuk atau kasir tunanetra. |
+| Kenali uang lewat kamera | Arahkan uang kertas ke kamera, nominalnya diucapkan, dijumlahkan, dan kembaliannya dihitung. Mengenali warna tiap pecahan tanpa AI dan bisa "diajari" dengan uang sendiri bila cahaya warung berbeda. |
+| Rapor Usaha | Catatan kasir diringkas menjadi laporan satu halaman siap cetak: omzet dan laba per bulan, hari buka, cara bayar, piutang, skor kesehatan usaha dari enam komponen, dan perkiraan cicilan yang aman. |
+| Bahasa Jawa dan Sunda | "Es teh loro karo gorengan telu" dan "kopi hiji" dikenali, begitu pula angka seperti *selawe* dan *seket*. |
+| Struk lewat kode QR | Pembeli memindai kode QR dan struk terbuka di HP-nya. Isi struk ada di tautan itu sendiri (bagian setelah #), jadi tidak ada server yang menyimpan data, dan tanda cek menunjukkan bila tautan diubah. |
+| Saran paket barang | Analisis keranjang belanja (support, confidence, lift) menemukan barang yang sering dibeli bersama, lalu menyarankan paket hemat dan tawaran di kasir. |
+| Peta jualan keliling | Untuk pedagang gerobak atau motor: lokasi tiap transaksi dikelompokkan per tempat, lalu peta menunjukkan tempat dan jam paling laku serta jadwal mangkal terbaik. |
+| Resep dan bahan baku | Seporsi Indomie telur mengurangi stok mi dan telur. Stok menu dihitung sebagai porsi yang masih bisa dibuat, modal dihitung dari bahan. |
+| Buku kas | Pengeluaran lewat suara ("keluar beli gas dua puluh dua ribu"), laba bersih, target omzet harian, tutup kasir dengan hitung uang per pecahan, dan rekap harian ke WhatsApp. |
+
+## Fitur dasar
 
 | Fitur | Keterangan |
 |---|---|
@@ -35,6 +51,7 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 | Batalkan struk | Transaksi yang salah bisa dibatalkan dan stoknya kembali otomatis. |
 | Data aman di perangkat | Cadangan dan pemulihan JSON, ekspor transaksi ke CSV. |
 | Bisa dipasang dan offline | PWA: bisa dipasang di layar utama HP dan tetap jalan tanpa internet. |
+| Ramah pemula | Tiga langkah kenalan (nama, jenis usaha, cara mulai), menu menyesuaikan jenis usaha, huruf besar, dan spektrum suara yang bergerak saat aplikasi mendengar. |
 
 ## Alur program
 
@@ -109,7 +126,10 @@ Semua gratis dan berjalan di browser.
 - React 19, Vite, Tailwind CSS 4
 - Dexie (IndexedDB) untuk database di perangkat
 - Web Speech API untuk suara ke teks, Speech Synthesis untuk teks ke suara
+- Web Audio (AnalyserNode) untuk spektrum suara, getUserMedia dan Canvas untuk kamera uang
 - Web Bluetooth dan perintah ESC/POS untuk printer struk termal
+- Geolocation, Leaflet, dan peta OpenStreetMap untuk peta jualan
+- qrcode untuk kode QR struk digital
 - vite-plugin-pwa untuk mode offline dan pemasangan di HP
 - lucide-react untuk ikon, Plus Jakarta Sans dan IBM Plex Mono untuk huruf
 - Vitest untuk unit test
@@ -130,10 +150,18 @@ src/
 │   ├── receiptText.js dan escpos.js  struk teks dan perintah printer
 │   ├── terbilang.js  angka menjadi kata
 │   ├── cash.js    saran nominal uang tunai
+│   ├── handsfree.js     percakapan mode tanpa layar
+│   ├── moneyVision.js   pengenal warna uang kertas
+│   ├── rapor.js   Rapor Usaha dan skor kesehatan
+│   ├── basket.js  analisis keranjang belanja
+│   ├── spots.js   pengelompokan lokasi jualan
+│   ├── recipe.js  resep dan pemakaian bahan baku
+│   ├── expense.js dan cashbook.js  pengeluaran, target, tutup kasir
+│   ├── digitalReceipt.js  struk di dalam tautan
 │   └── format.js  format rupiah dan tanggal
 ├── hooks/         pengenalan suara, keranjang, pengaturan, notifikasi
 ├── components/    struk, tombol mikrofon, layar konfirmasi, grafik, dan lainnya
-└── pages/         Kasir, Produk, Laporan, Utang, Pengaturan
+└── pages/         Kasir, Produk, Laporan, Utang, Buku kas, Rapor, Peta, Pengaturan
 ```
 
 Lapisan `lib` tidak bergantung pada React maupun database, jadi parser dan laporan bisa diuji tanpa browser. Rencana dan standar wajib proyek ada di [PLAN.md](PLAN.md).
@@ -160,11 +188,12 @@ npm run preview    # mencoba versi produksi secara lokal
 ### Mencoba aplikasi
 
 1. Buka aplikasi di **Google Chrome** (input suara tidak didukung Firefox).
-2. Di halaman Kasir, tekan **Isi data contoh** untuk mengisi produk dan transaksi dua minggu terakhir.
+2. Isi nama usaha, pilih jenis usaha, lalu tekan **Coba dengan contoh warung** untuk mengisi produk dan transaksi 90 hari terakhir.
 3. Tekan tombol mikrofon, izinkan mikrofon, lalu sebut misalnya *"dua es teh sama satu indomie goreng"*.
 4. Periksa layar konfirmasi, tekan **Masukkan ke struk**, pilih metode bayar, lalu **Simpan transaksi**.
 5. Buka **Asisten**, lalu tanya *"barang apa yang harus dibeli besok?"* atau minta *"masukkan tiga gorengan"*, lalu tekan Setujui.
 6. Lihat hasilnya di Laporan, Produk (stok berkurang), dan Utang.
+7. Coba **Mode tanpa layar** di Kasir, **Hitung uang dengan kamera** saat bayar tunai, lalu buka **Rapor usaha** dan **Buku kas** (di HP lewat menu Lainnya).
 
 Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih dari contoh di bawahnya.
 
@@ -172,8 +201,12 @@ Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih d
 
 - Pengenalan suara di Chrome memakai layanan Google, jadi butuh internet. Saat offline, tombol produk dan kolom ketik tetap bisa dipakai.
 - Data tersimpan di browser perangkat. Gunakan fitur cadangan sebelum ganti HP atau menghapus data browser.
+- Kamera uang mengenali warna, bukan gambar, sehingga tidak bisa mendeteksi uang palsu dan bisa keliru di cahaya ekstrem. Ajari kamera sekali di tempat jualan untuk hasil terbaik.
+- Gambar peta butuh internet; daftar tempat dan jadwal tetap terbaca tanpa internet.
+- Sebagian HP Android tidak mengizinkan dua pengguna mikrofon sekaligus. Bila terjadi, spektrum suara otomatis memakai gerakan tiruan supaya pengenalan suara tetap jalan.
+- Skor di Rapor Usaha adalah penilaian sederhana aplikasi, bukan penilaian resmi bank.
 
 ## Deklarasi penggunaan AI
 
-Sesuai aturan lomba yang membolehkan AI pair-programming, kode aplikasi ini ditulis bersama asisten AI (Claude) selama masa lomba 17 sampai 23 Desember 2026, dengan arahan, pengujian, dan keputusan dari peserta. Aplikasinya sendiri tidak memakai layanan AI: parser suara, asisten, ramalan stok, dan laporan adalah logika yang ditulis langsung di kode.
+Sesuai aturan lomba yang membolehkan AI pair-programming, kode aplikasi ini ditulis bersama asisten AI (Claude) selama masa lomba 17 sampai 23 Desember 2026, dengan arahan, pengujian, dan keputusan dari peserta. Aplikasinya sendiri tidak memakai layanan AI: parser suara, asisten, mode tanpa layar, pengenal uang, ramalan stok, analisis keranjang, rapor, dan laporan adalah logika yang ditulis langsung di kode dan diuji dengan unit test.
 
