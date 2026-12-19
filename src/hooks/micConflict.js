@@ -33,3 +33,14 @@ export const prefersSynthetic = () => {
   }
 }
 
+
+/**
+ * Browser di dalam aplikasi lain (WebView Android, misalnya saat tautan dibuka
+ * dari WhatsApp atau aplikasi chat). Pengenal suara di sini sering tidak
+ * menerima suara sama sekali, jadi pengguna diarahkan membuka di Chrome.
+ */
+export function isInAppBrowser() {
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent ?? ''
+  return /; wv\)/.test(ua) || /(FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\/)/.test(ua)
+}

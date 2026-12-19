@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck, Printer, MessageSquareText, Type, Check } from 'lucide-react'
 import { BUSINESS_KINDS } from '../lib/business.js'
 import { QrisSettings } from '../components/QrisSettings.jsx'
+import { SpeechTest } from '../components/SpeechTest.jsx'
+import { isInAppBrowser } from '../hooks/micConflict.js'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/database.js'
 import { useSettings } from '../hooks/useSettings.jsx'
@@ -147,6 +149,11 @@ export default function PengaturanPage() {
             ? 'Browser ini mendukung input suara. Pengenalan suara butuh koneksi internet.'
             : 'Browser ini belum mendukung input suara. Buka di Chrome supaya bisa bicara; tombol produk dan kolom ketik tetap bisa dipakai.'}
         </p>
+        {isInAppBrowser() && (
+          <p className="mb-4 rounded-xl bg-terpal-soft px-3 py-2 text-kecil font-semibold">
+            Aplikasi ini sedang dibuka di dalam aplikasi lain. Di sini mikrofon sering tidak mendengar. Buka kasir-suara.vercel.app langsung di Chrome.
+          </p>
+        )}
         <Toggle
           icon={Volume2}
           label="Bacakan total dan kembalian"
@@ -173,6 +180,7 @@ export default function PengaturanPage() {
           checked={settings.autoApply}
           onChange={(v) => update('autoApply', v)}
         />
+        <SpeechTest />
       </section>
 
       <section className="panel p-5" aria-labelledby="judul-perintah">
@@ -279,7 +287,10 @@ export default function PengaturanPage() {
         </div>
       </section>
 
-      <p className="pb-4 text-center text-kecil text-abu">Kasir Suara dibuat untuk PADECO 2026 oleh Ihsan Bilhaq.</p>
+      <p className="pb-4 text-center text-kecil text-abu">Kasir Suara dibuat untuk PADECO 2026 oleh Ihsan Bilhaq.
+        <br />
+        Versi {new Date(__BUILD_TIME__).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+      </p>
     </div>
   )
 }

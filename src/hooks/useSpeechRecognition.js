@@ -11,9 +11,10 @@ const Recognition = typeof window !== 'undefined' ? window.SpeechRecognition || 
 const ERROR_MESSAGES = {
   'not-allowed': 'Izin mikrofon ditolak. Izinkan mikrofon di pengaturan situs browser, lalu coba lagi.',
   'service-not-allowed': 'Browser ini tidak mengizinkan pengenalan suara. Coba buka di Chrome.',
-  'no-speech': 'Tidak ada suara yang terdengar. Tekan tombol mikrofon lalu langsung bicara.',
+  'no-speech': 'Tidak ada suara yang terdengar. Tekan mikrofon lalu langsung bicara, atau coba Tes suara di Pengaturan.',
   'audio-capture': 'Mikrofon sedang dipakai atau tidak ditemukan. Tekan mikrofon sekali lagi.',
   network: 'Pengenalan suara butuh koneksi internet. Pakai tombol produk atau ketik perintah.',
+  'language-not-supported': 'Bahasa Indonesia belum tersedia di layanan suara HP ini. Coba Tes suara di Pengaturan.',
   aborted: null, // dibatalkan sendiri oleh pengguna, tidak perlu pesan
 }
 
@@ -72,7 +73,7 @@ export function useSpeechRecognition({ onResult, lang = 'id-ID' } = {}) {
       // Mikrofon direbut spektrum suara di sebagian HP: pakai spektrum tiruan mulai sekarang.
       if (event.error === 'audio-capture') rememberMicConflict()
       const message = ERROR_MESSAGES[event.error]
-      if (message !== null) setError(message ?? 'Pengenalan suara berhenti. Coba lagi.')
+      if (message !== null) setError(message ?? `Pengenalan suara berhenti (${event.error}). Coba Tes suara di Pengaturan.`)
     }
     recognition.onend = () => {
       if (!gotResult && !gotError && !stoppedRef.current) setError(ERROR_MESSAGES['no-speech'])
