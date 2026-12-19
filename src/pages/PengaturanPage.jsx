@@ -73,7 +73,7 @@ export default function PengaturanPage() {
           </p>
         </form>
 
-        <p className="field-label mt-2">Jenis usaha</p>
+        <p className="field-label mt-5">Jenis usaha</p>
         <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Jenis usaha">
           {Object.entries(BUSINESS_KINDS).map(([key, item]) => {
             const active = settings.businessKind === key

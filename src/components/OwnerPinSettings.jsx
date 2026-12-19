@@ -39,7 +39,7 @@ export function OwnerPinSettings() {
         <UserCog size={18} aria-hidden="true" /> Pemilik dan kasir
       </h2>
       <p className="mb-4 text-kecil text-abu">
-        Pasang PIN pemilik kalau HP ini dipegang karyawan. Setelah dikunci, kasir hanya bisa jualan dan mencatat utang. Laporan, produk dan harga, Buku kas, Rapor, dan Pengaturan perlu PIN.
+        Pasang PIN pemilik kalau HP ini dipegang karyawan. Setelah dikunci, kasir hanya bisa jualan dan mencatat utang. Laporan, produk dan harga, Buku kas, Rapor, Asisten, dan Pengaturan perlu PIN.
       </p>
 
       {code && (
