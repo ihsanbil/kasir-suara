@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NotebookPen, ShieldCheck, TriangleAlert, Download, Wallet } from 'lucide-react'
 import { decodeBill } from '../lib/billing.js'
+import OnlineBill from './OnlineBill.jsx'
 import { readQris } from '../lib/qris.js'
 import { rupiah, formatDateShort } from '../lib/format.js'
 import { useQrisImage } from '../components/QrisPay.jsx'
@@ -9,7 +10,7 @@ import { useQrisImage } from '../components/QrisPay.jsx'
  * Halaman tagihan untuk pelanggan, dibuka dari tautan WhatsApp. Isinya rincian
  * utang dan, bila warung memasang QRIS, kode QRIS dengan nominal sisa utang.
  */
-export default function TagihanPage() {
+function LegacyBill() {
   const [hash] = useState(() => window.location.hash)
   const bill = useMemo(() => decodeBill(hash.slice(1)), [hash])
   const qrisOk = useMemo(() => {
@@ -110,4 +111,13 @@ export default function TagihanPage() {
       </div>
     </main>
   )
+}
+
+/**
+ * Tautan baru (?t=...) membuka tagihan online yang bisa dicicil. Tautan lama
+ * (#...) tetap terbuka seperti dulu.
+ */
+export default function TagihanPage() {
+  const [token] = useState(() => new URLSearchParams(window.location.search).get('t'))
+  return token ? <OnlineBill token={token} /> : <LegacyBill />
 }

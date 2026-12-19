@@ -3,6 +3,7 @@
  * database atau tampilan), sehingga mudah diuji dan dipakai ulang.
  */
 import { dayKey, startOfDay } from './format.js'
+import { remainingTotal } from './debtPayments.js'
 
 /** Transaksi yang dihitung dalam laporan: semua kecuali yang dibatalkan. */
 const counted = (transactions) => transactions.filter((t) => t.status !== 'batal')
@@ -16,7 +17,7 @@ export function summarize(transactions) {
   const list = counted(transactions)
   const revenue = list.reduce((s, t) => s + t.total, 0)
   const cost = list.reduce((s, t) => s + (t.cost || 0), 0)
-  const unpaid = list.filter((t) => t.status === 'utang').reduce((s, t) => s + t.total, 0)
+  const unpaid = remainingTotal(list)
   const itemsSold = list.reduce((s, t) => s + t.items.reduce((n, i) => n + i.qty, 0), 0)
   const voice = list.filter((t) => t.source === 'suara').length
   return {

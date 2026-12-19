@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { NotebookPen, ChevronDown, CircleCheck, Send, BellRing, Phone, CalendarClock, Banknote, QrCode } from 'lucide-react'
+import { NotebookPen, ChevronDown, CircleCheck, Send, BellRing, Phone, CalendarClock, HandCoins, Check, X, Hourglass } from 'lucide-react'
 import { db } from '../db/database.js'
-import { groupDebts, settleCustomer, settleTransaction } from '../services/debts.js'
+import { groupDebts, recordPayment, settleTransaction } from '../services/debts.js'
+import { paidOf, remainingOf } from '../lib/debtPayments.js'
+import { acceptClaim, publishBill, refreshBill, rejectClaim } from '../services/billLinks.js'
+import { dropClaim, refreshClaims, useBillClaims } from '../hooks/useBillClaims.js'
+import { DebtPaymentPanel } from '../components/DebtPaymentPanel.jsx'
 import { rupiah, formatNumber, formatDateTime } from '../lib/format.js'
 import { useToast } from '../hooks/useToast.jsx'
 import { EmptyState } from '../components/ui.jsx'
 import { useSettings } from '../hooks/useSettings.jsx'
-import { billMessage, billUrl } from '../lib/billing.js'
+import { billLinkUrl, billMessage, billUrl } from '../lib/billing.js'
 import { shareText } from '../lib/share.js'
 import { daysPastDue, displayPhone, dueDebts, dueLabel, normalizePhone, reminderMessage, whatsappTo } from '../lib/debtReminder.js'
 import { clearDue, markReminded, updateDebtContact } from '../services/debtContacts.js'
@@ -18,18 +22,56 @@ const daysSince = (time) => Math.floor((Date.now() - time) / 86_400_000)
 export default function UtangPage() {
   const open = useLiveQuery(() => db.transactions.where('status').equals('utang').toArray(), [])
   const [expanded, setExpanded] = useState(null)
-  const [confirmKey, setConfirmKey] = useState(null)
+  const [payingKey, setPayingKey] = useState(null)
+  const claims = useBillClaims()
   const [settlingId, setSettlingId] = useState(null)
   const toast = useToast()
   const { settings } = useSettings()
 
   const contacts = settings.debtContacts ?? {}
-  const urlFor = (group) =>
+  const hashUrl = (group) =>
     billUrl({ storeName: settings.storeName, customer: group.name, transactions: group.transactions, qris: settings.qrisPayload || '' }, window.location.origin)
+  /** Tautan tagihan online (bisa dicicil). Tanpa sinyal, tautan lama tetap dipakai. */
+  const urlFor = async (group) => {
+    try {
+      const token = await publishBill(group.key)
+      if (token) return billLinkUrl(token, window.location.origin)
+    } catch {
+      // jatuh ke tautan lama
+    }
+    return hashUrl(group)
+  }
+
+  const nameOf = (key) => groups.find((g) => g.key === key)?.name ?? contacts[key]?.name ?? key.replace(/\b\w/g, (c) => c.toUpperCase())
+
+  const pay = async (group, amount, via) => {
+    const { remaining } = await recordPayment(group.key, amount, via)
+    if (remaining === 0) await clearDue(group.key)
+    setPayingKey(null)
+    refreshBill(group.key)
+    toast(remaining === 0 ? `${group.name} lunas` : `${rupiah(amount)} dicatat, sisa ${rupiah(remaining)}`)
+  }
+
+  const resolve = async (claim, ok) => {
+    dropClaim(claim.id)
+    try {
+      if (ok) {
+        const { remaining, duplicate } = await acceptClaim(claim)
+        if (remaining === 0) await clearDue(claim.customer_key)
+        toast(duplicate ? 'Sudah dicatat sebelumnya' : remaining === 0 ? `${nameOf(claim.customer_key)} lunas` : `${rupiah(claim.amount)} diterima, sisa ${rupiah(remaining)}`)
+      } else {
+        await rejectClaim(claim)
+        toast('Cicilan ditolak')
+      }
+    } catch {
+      toast('Tidak ada sinyal. Coba lagi.', { tone: 'error' })
+    }
+    refreshClaims()
+  }
 
   /** Mengirim tagihan lewat WhatsApp: rincian utang dan QRIS bernominal ada di tautannya. */
   const sendBill = async (group) => {
-    const text = billMessage({ storeName: settings.storeName, customer: group.name, total: group.total, url: urlFor(group), hasQris: Boolean(settings.qrisPayload) })
+    const text = billMessage({ storeName: settings.storeName, customer: group.name, total: group.total, url: await urlFor(group), hasQris: Boolean(settings.qrisPayload) })
     const phone = contacts[group.key]?.phone
     if (phone) {
       window.open(whatsappTo(phone, text), '_blank', 'noopener')
@@ -52,7 +94,7 @@ export default function UtangPage() {
       storeName: settings.storeName,
       customer: group.name,
       total: group.total,
-      url: urlFor(group),
+      url: await urlFor(group),
       hasQris: Boolean(settings.qrisPayload),
       pastDue: group.pastDue,
     })
@@ -69,7 +111,37 @@ export default function UtangPage() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-judul font-bold">Buku utang</h1>
-      <p className="text-abu">Pembelian yang dicatat sebagai utang di kasir muncul di sini sampai ditandai lunas.</p>
+
+      {claims.length > 0 && (
+        <section className="mt-4 rounded-2xl bg-terpal-soft p-4" aria-labelledby="judul-cicilan">
+          <h2 id="judul-cicilan" className="flex items-center gap-2 font-bold">
+            <HandCoins size={20} aria-hidden="true" />
+            Bayaran QRIS masuk
+          </h2>
+          <p className="mt-0.5 flex items-center gap-1.5 text-kecil text-abu">
+            <Hourglass size={14} aria-hidden="true" />
+            Cek dulu di aplikasi QRIS-mu
+          </p>
+          <ul className="mt-3 flex flex-col gap-2">
+            {claims.map((claim) => (
+              <li key={claim.id} className="flex items-center gap-3 rounded-xl bg-kertas px-3 py-2.5 ring-1 ring-garis">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{nameOf(claim.customer_key)}</span>
+                  <span className="text-kecil text-abu">{formatDateTime(Date.parse(claim.created_at))}</span>
+                </span>
+                <span className="text-sedang font-bold">{rupiah(claim.amount)}</span>
+                <button type="button" className="btn btn-ghost min-h-11 px-3" aria-label={`Tolak ${rupiah(claim.amount)} dari ${nameOf(claim.customer_key)}`} onClick={() => resolve(claim, false)}>
+                  <X size={18} aria-hidden="true" />
+                </button>
+                <button type="button" className="btn btn-primary min-h-11 px-4" onClick={() => resolve(claim, true)}>
+                  <Check size={18} aria-hidden="true" />
+                  Terima
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {groups.length === 0 ? (
         <div className="panel mt-5">
@@ -92,7 +164,6 @@ export default function UtangPage() {
                 <BellRing size={18} aria-hidden="true" />
                 {due.length === 1 ? '1 tagihan jatuh tempo' : `${due.length} tagihan jatuh tempo`}
               </h2>
-              <p className="text-kecil">Tekan Ingatkan, WhatsApp pelanggan terbuka dengan pesan dan tautan bayar yang sudah terisi. Kamu tinggal menekan Kirim.</p>
               <ul className="mt-3 flex flex-col gap-2">
                 {due.map((group) => (
                   <li key={group.key} className="flex items-center gap-3 rounded-xl bg-kertas px-3 py-2.5 ring-1 ring-garis">
@@ -136,7 +207,10 @@ export default function UtangPage() {
                         {contact.due && `, ${dueLabel(pastDue)}`}
                       </span>
                     </span>
-                    <span className="font-bold">{rupiah(group.total)}</span>
+                    <span className="text-right">
+                      <span className="block font-bold">{rupiah(group.total)}</span>
+                      {group.paid > 0 && <span className="block text-kecil text-rolling">dicicil {rupiah(group.paid)}</span>}
+                    </span>
                     <ChevronDown size={18} className={`text-abu transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                   </button>
 
@@ -151,7 +225,10 @@ export default function UtangPage() {
                                 <span className="block font-semibold">{trx.items.map((i) => `${formatNumber(i.qty)} ${i.name}`).join(', ')}</span>
                                 <span className="text-abu">{formatDateTime(trx.createdAt)}</span>
                               </span>
-                              <span className="font-semibold">{rupiah(trx.total)}</span>
+                              <span className="text-right">
+                                <span className="block font-semibold">{rupiah(remainingOf(trx))}</span>
+                                {paidOf(trx) > 0 && <span className="block text-kecil text-abu line-through">{rupiah(trx.total)}</span>}
+                              </span>
                               {settlingId === trx.id ? (
                                 <span className="flex flex-wrap gap-1" role="group" aria-label="Dibayar dengan">
                                   {[
@@ -165,7 +242,8 @@ export default function UtangPage() {
                                       onClick={async () => {
                                         await settleTransaction(trx.id, via)
                                         setSettlingId(null)
-                                        toast(`Utang ${rupiah(trx.total)} dari ${group.name} lunas lewat ${label}`)
+                                        refreshBill(group.key)
+                                        toast(`${rupiah(remainingOf(trx))} lunas lewat ${label}`)
                                       }}
                                     >
                                       {label}
@@ -224,40 +302,14 @@ export default function UtangPage() {
                         Tagih lewat WhatsApp
                       </button>
                       {!settings.qrisPayload && (
-                        <p className="mt-1.5 text-center text-kecil text-abu">Pasang QRIS toko di Pengaturan supaya pelanggan bisa langsung bayar dari tautan tagihan.</p>
+                        <p className="mt-1.5 text-center text-kecil text-abu">Pasang QRIS di Pengaturan agar bisa dibayar dari tautan</p>
                       )}
-                      {confirmKey === group.key ? (
-                        <div className="mt-3 rounded-xl bg-lantai p-3">
-                          <p className="mb-2 text-kecil font-semibold">Utang {group.name} senilai {rupiah(group.total)} dibayar dengan apa?</p>
-                          <div className="grid grid-cols-2 gap-2">
-                          {[
-                            ['tunai', 'Tunai'],
-                            ['qris', 'QRIS'],
-                          ].map(([via, label], i) => (
-                            <button
-                              key={via}
-                              type="button"
-                              className={`btn min-h-10 ${i === 0 ? 'btn-primary' : 'btn-quiet'}`}
-                              onClick={async () => {
-                                await settleCustomer(group.key, via)
-                                await clearDue(group.key)
-                                setConfirmKey(null)
-                                toast(`Semua utang ${group.name} lunas, dibayar ${label}`)
-                              }}
-                            >
-                              {via === 'tunai' ? <Banknote size={18} aria-hidden="true" /> : <QrCode size={18} aria-hidden="true" />}
-                              {label}
-                            </button>
-                          ))}
-                          </div>
-                          <button type="button" className="btn btn-ghost mt-1 min-h-10 w-full" onClick={() => setConfirmKey(null)}>
-                            Tidak jadi
-                          </button>
-                        </div>
+                      {payingKey === group.key ? (
+                        <DebtPaymentPanel name={group.name} remaining={group.total} onPay={(amount, via) => pay(group, amount, via)} onClose={() => setPayingKey(null)} />
                       ) : (
-                        <button type="button" className="btn btn-quiet mt-3 w-full" onClick={() => setConfirmKey(group.key)}>
-                          <CircleCheck size={18} aria-hidden="true" />
-                          Lunasi semua
+                        <button type="button" className="btn btn-quiet mt-3 w-full" onClick={() => setPayingKey(group.key)}>
+                          <HandCoins size={18} aria-hidden="true" />
+                          Terima bayaran
                         </button>
                       )}
                     </div>

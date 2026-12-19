@@ -11,6 +11,7 @@ import { useSettings } from '../hooks/useSettings.jsx'
 import { useToast } from '../hooks/useToast.jsx'
 import { Sheet } from '../components/Sheet.jsx'
 import { Field, EmptyState } from '../components/ui.jsx'
+import { remainingOf } from '../lib/debtPayments.js'
 
 /**
  * Data pelanggan: nama, nomor WhatsApp, catatan, dan sisa utangnya. Nomor yang
@@ -34,7 +35,7 @@ export default function PelangganPage() {
       const row = ensure(contactKey(trx.customer), trx.customer.trim())
       row.visits += 1
       row.last = Math.max(row.last, trx.createdAt)
-      if (trx.status === 'utang') row.owed += trx.total
+      if (trx.status === 'utang') row.owed += remainingOf(trx)
     }
     for (const [key, contact] of Object.entries(contacts)) {
       const row = ensure(key, contact.name || key.replace(/\b\w/g, (c) => c.toUpperCase()))

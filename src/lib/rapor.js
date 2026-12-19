@@ -12,6 +12,7 @@
  */
 import { dayKey, startOfDay } from './format.js'
 import { EXPENSE_CATEGORIES } from './expense.js'
+import { remainingTotal } from './debtPayments.js'
 
 const DAY = 86_400_000
 const counted = (list) => list.filter((t) => t.status !== 'batal')
@@ -110,7 +111,7 @@ export function buildRapor({ transactions, expenses = [], now = new Date(), maxD
   const growth = recordDays >= 45 && prev30 > 0 ? (last30 - prev30) / prev30 : null
 
   // Piutang yang masih terbuka.
-  const receivable = transactions.filter((t) => t.status === 'utang').reduce((s, t) => s + t.total, 0)
+  const receivable = remainingTotal(transactions)
   const monthlyRevenue = perMonth(revenue)
   const receivableRatio = monthlyRevenue ? receivable / monthlyRevenue : 0
 
