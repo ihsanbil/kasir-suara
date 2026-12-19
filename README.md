@@ -50,7 +50,7 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 | Produk dan stok | Harga jual, harga modal, stok, batas minimum, satuan, kategori, dan nama lain yang sering diucapkan. Setiap perubahan stok tercatat di riwayat. |
 | Prediksi stok habis | Penjualan harian dihaluskan dengan exponential smoothing untuk meramal kapan stok habis dan berapa yang perlu dibeli. |
 | Rencana belanja | Daftar belanja otomatis beserta perkiraan modal, bisa dikirim lewat WhatsApp. |
-| Cetak dan kirim struk | Dialog cetak (kertas 58 atau 80 mm, atau PDF), printer termal Bluetooth langsung (ESC/POS lewat Web Bluetooth), atau kirim struk digital ke WhatsApp. |
+| Cetak dan kirim struk | Dialog cetak (kertas 58 atau 80 mm, atau PDF), printer termal Bluetooth langsung (ESC/POS lewat Web Bluetooth), atau kirim struk digital ke WhatsApp: kasir mengetik nomor pembeli, WhatsApp langsung terbuka ke nomor itu dengan nota terisi. Nomor pembeli yang namanya tercatat diingat untuk berikutnya. |
 | Laporan | Omzet, laba kotor, rata-rata belanja, perbandingan dengan periode sebelumnya, grafik harian, barang terlaris, dan jam ramai. |
 | Buku utang | Utang dikelompokkan per pelanggan, bisa dilunasi per catatan atau sekaligus. |
 | Batalkan struk | Transaksi yang salah bisa dibatalkan dan stoknya kembali otomatis. |

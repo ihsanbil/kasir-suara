@@ -3,12 +3,13 @@ import { createPortal } from 'react-dom'
 import { Printer, Bluetooth, Share2, QrCode } from 'lucide-react'
 import { Sheet } from './Sheet.jsx'
 import { ReceiptQr } from './ReceiptQr.jsx'
+import { SendReceiptWa } from './SendReceiptWa.jsx'
 import { buildReceiptLines } from '../lib/receiptText.js'
 import { encodeReceipt } from '../lib/escpos.js'
 import { bluetoothSupported, printBytes, printerErrorMessage, connectedPrinterName } from '../services/printer.js'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { useToast } from '../hooks/useToast.jsx'
-import { receiptMessage, shareText } from '../lib/share.js'
+import { receiptMessage } from '../lib/share.js'
 
 /**
  * Tombol cetak dan kirim struk. Ada tiga jalan:
@@ -24,6 +25,7 @@ export function PrintReceipt({ transaction, compact = false }) {
   const [printing, setPrinting] = useState(false)
   const [busy, setBusy] = useState(false)
   const [qrOpen, setQrOpen] = useState(false)
+  const [waOpen, setWaOpen] = useState(false)
   const paperWidth = Number(settings.paperWidth) || 58
   const lines = buildReceiptLines(transaction, { storeName: settings.storeName, paperWidth })
 
@@ -68,7 +70,7 @@ export function PrintReceipt({ transaction, compact = false }) {
         <button
           type="button"
           className={`btn btn-quiet ${size}`}
-          onClick={() => shareText(receiptMessage(lines), `Struk ${settings.storeName}`)}
+          onClick={() => setWaOpen(true)}
         >
           <Share2 size={18} aria-hidden="true" />
           Kirim ke WhatsApp
@@ -87,6 +89,14 @@ export function PrintReceipt({ transaction, compact = false }) {
         description={`Total ${new Intl.NumberFormat('id-ID').format(transaction.total)} rupiah`}
       >
         {qrOpen && <ReceiptQr transaction={transaction} storeName={settings.storeName} />}
+      </Sheet>
+      <Sheet
+        open={waOpen}
+        onClose={() => setWaOpen(false)}
+        title="Kirim nota ke WhatsApp"
+        description={`Total ${new Intl.NumberFormat('id-ID').format(transaction.total)} rupiah`}
+      >
+        {waOpen && <SendReceiptWa transaction={transaction} text={receiptMessage(lines)} onDone={() => setWaOpen(false)} />}
       </Sheet>
       {printing &&
         createPortal(

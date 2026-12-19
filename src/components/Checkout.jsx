@@ -10,7 +10,7 @@ import { suggestCash } from '../lib/cash.js'
 import { knownCustomers } from '../services/debts.js'
 import { PAYMENT_METHODS } from '../db/database.js'
 import { useSettings } from '../hooks/useSettings.jsx'
-import { DUE_CHOICES, normalizePhone } from '../lib/debtReminder.js'
+import { DUE_CHOICES, displayPhone, normalizePhone } from '../lib/debtReminder.js'
 import { recordDebtContact, contactKey } from '../services/debtContacts.js'
 
 /**
@@ -138,7 +138,7 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
                 autoComplete="off"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder={known?.phone ? `+${known.phone}` : '0812 3456 7890'}
+                placeholder={known?.phone ? displayPhone(known.phone) : '0812 3456 7890'}
                 aria-invalid={phone.trim() !== '' && !normalizePhone(phone)}
               />
             )}
