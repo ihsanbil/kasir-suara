@@ -29,6 +29,7 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 | Saran paket barang | Analisis keranjang belanja (support, confidence, lift) menemukan barang yang sering dibeli bersama, lalu menyarankan paket hemat dan tawaran di kasir. |
 | Peta jualan keliling | Untuk pedagang gerobak atau motor: lokasi tiap transaksi dikelompokkan per tempat, lalu peta menunjukkan tempat dan jam paling laku serta jadwal mangkal terbaik. |
 | Resep dan bahan baku | Seporsi Indomie telur mengurangi stok mi dan telur. Stok menu dihitung sebagai porsi yang masih bisa dibuat, modal dihitung dari bahan. |
+| QRIS bernominal | Pemilik mengunggah foto QRIS statis sekali. Saat bayar, kasir membuat kode QRIS dengan nominal sudah terisi (standar EMVCo, tag 54 dan cek CRC16), jadi pembeli tidak salah ketik jumlah. Uang tetap masuk ke rekening QRIS pemilik, tanpa payment gateway berbayar. |
 | Buku kas | Pengeluaran lewat suara ("keluar beli gas dua puluh dua ribu"), laba bersih, target omzet harian, tutup kasir dengan hitung uang per pecahan, dan rekap harian ke WhatsApp. |
 
 ## Fitur dasar
@@ -51,6 +52,7 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 | Batalkan struk | Transaksi yang salah bisa dibatalkan dan stoknya kembali otomatis. |
 | Data aman di perangkat | Cadangan dan pemulihan JSON, ekspor transaksi ke CSV. |
 | Bisa dipasang dan offline | PWA: bisa dipasang di layar utama HP dan tetap jalan tanpa internet. |
+| Pengingat | Lonceng di kepala aplikasi mengumpulkan hal yang perlu diurus dari catatan toko sendiri: stok habis atau hampir habis, utang lebih dari seminggu, target tercapai, kasir belum ditutup, dan cadangan data. |
 | Ramah pemula | Tiga langkah kenalan (nama, jenis usaha, cara mulai), menu menyesuaikan jenis usaha, huruf besar, dan spektrum suara yang bergerak saat aplikasi mendengar. |
 
 ## Alur program
@@ -205,6 +207,12 @@ Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih d
 - Gambar peta butuh internet; daftar tempat dan jadwal tetap terbaca tanpa internet.
 - Sebagian HP Android tidak mengizinkan dua pengguna mikrofon sekaligus. Bila terjadi, spektrum suara otomatis memakai gerakan tiruan supaya pengenalan suara tetap jalan.
 - Skor di Rapor Usaha adalah penilaian sederhana aplikasi, bukan penilaian resmi bank.
+- QRIS bernominal tidak bisa memastikan uang sudah masuk, karena aplikasi web tidak boleh membaca notifikasi HP. Kasir tetap mengecek notifikasi di aplikasi QRIS sebelum menyimpan transaksi.
+
+## Rencana pengembangan
+
+- Versi aplikasi Android yang membaca notifikasi pembayaran QRIS (dengan izin pemilik), sehingga status bayar langsung berubah saat uang masuk.
+- Sinkronisasi cadangan antar-HP untuk warung dengan lebih dari satu kasir.
 
 ## Deklarasi penggunaan AI
 

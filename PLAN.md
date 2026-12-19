@@ -123,4 +123,6 @@ Aturan lapisan: `pages` boleh memanggil `components`, `hooks`, dan `services`. `
 - [x] Resep dan bahan baku
 - [x] Ramah pemula: kenalan tiga langkah, jenis usaha mengatur menu, menu Lainnya, huruf besar
 - [x] Uji asap semua halaman dan penjaga galat per halaman
-- [ ] Mode tanpa layar dan kamera uang dicoba langsung di HP
+- [x] Pengingat di lonceng menggantikan ikon pengaturan ganda
+- [x] QRIS statis menjadi QRIS bernominal (diuji dengan QRIS GoPay asli: terbaca, nominal masuk, CRC valid)
+- [ ] Mode tanpa layar, kamera uang, dan QRIS bernominal dicoba langsung di HP
