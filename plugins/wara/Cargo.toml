@@ -1,0 +1,12 @@
+[package]
+name = "tauri-plugin-wara"
+version = "0.1.0"
+description = "Fitur khusus Android untuk Wara: pengenalan suara, cetak, simpan file"
+edition = "2021"
+links = "tauri-plugin-wara"
+
+[dependencies]
+tauri = { version = "2.13", features = [] }
+
+[build-dependencies]
+tauri-plugin = { version = "2.8", features = ["build"] }

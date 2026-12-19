@@ -1,0 +1,254 @@
+import { useEffect } from 'react'
+import { DesktopSiteHint } from './DesktopSiteHint.jsx'
+import { NavLink, Link, useLocation } from 'react-router-dom'
+import { SectionTabs, sectionOf } from './SectionTabs.jsx'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { NotebookPen, ArrowLeftRight, Database, ChartColumn, ReceiptText, WifiOff, LockKeyhole, LockKeyholeOpen, PanelLeftClose, PanelLeftOpen, House, Store } from 'lucide-react'
+import { db } from '../db/database.js'
+import { isLowStock } from '../services/products.js'
+import { groupDebts } from '../services/debts.js'
+import { useOnline } from '../hooks/useOnline.js'
+import { useSettings } from '../hooks/useSettings.jsx'
+import { formatDateLong } from '../lib/format.js'
+import { startTracking, stopTracking } from '../services/location.js'
+import { NotificationBell } from './NotificationBell.jsx'
+import { useRole, lockOwner } from '../hooks/useRole.js'
+import { useCloud } from '../hooks/useCloud.js'
+import { isOwnerRoute } from '../lib/roles.js'
+import { ProfileMenu } from './ProfileMenu.jsx'
+import { AuthNotice } from './AuthNotice.jsx'
+import { greeting } from '../lib/greeting.js'
+
+/**
+ * Kerangka halaman: kepala, navigasi bawah di HP, dan rel samping di layar lebar.
+ * Navigasi menampilkan lencana jumlah stok menipis dan pelanggan yang berutang.
+ */
+export function AppShell({ children }) {
+  const online = useOnline()
+  const location = useLocation()
+  const { settings, update } = useSettings()
+  const { pinSet, isOwner } = useRole()
+  const cloud = useCloud()
+  // Menu samping di layar lebar bisa diciutkan jadi ikon saja; pilihan diingat di perangkat ini.
+  const slim = Boolean(settings.sidebarCollapsed)
+  const toggleSidebar = () => update('sidebarCollapsed', !slim)
+  // Pedagang keliling: pantau lokasi selama aplikasi terbuka, hanya bila dinyalakan.
+  useEffect(() => {
+    if (!settings.trackLocation) return undefined
+    startTracking()
+    return stopTracking
+  }, [settings.trackLocation])
+  const lowStock = useLiveQuery(async () => (await db.products.toArray()).filter(isLowStock).length, [], 0)
+  const debtors = useLiveQuery(
+    async () => groupDebts(await db.transactions.where('status').equals('utang').toArray()).length,
+    [],
+    0,
+  )
+
+  // Lima menu mengikuti siklus data warung. Pengaturan ada di menu profil di kepala.
+  const nav = [
+    { to: '/beranda', label: 'Beranda', icon: House },
+    { to: '/', label: 'Kasir', icon: ReceiptText, end: true },
+    { to: '/transaksi', label: 'Transaksi', icon: ArrowLeftRight, badge: debtors, badgeLabel: 'pelanggan berutang', section: 'transaksi' },
+    { to: '/produk', label: 'Data master', short: 'Data', icon: Database, badge: lowStock, badgeLabel: 'produk stoknya menipis', section: 'master' },
+    { to: '/laporan', label: 'Laporan', icon: ChartColumn, section: 'laporan' },
+  ]
+  // Mode kasir: menu pemilik disembunyikan, diganti satu tombol untuk membuka dengan PIN.
+  const allowed = isOwner
+    ? nav
+    : [...nav.filter((item) => !isOwnerRoute(item.to)), { to: '/utang', label: 'Utang', icon: NotebookPen, badge: debtors, badgeLabel: 'pelanggan berutang' }, { to: '/pengaturan', label: 'Pemilik', icon: LockKeyhole }]
+  const mobileNav = allowed
+  const current = sectionOf(location.pathname)
+  const activeFor = (item, isActive) => isActive || (item.section && item.section === current)
+  const desktopNav = allowed
+
+  return (
+    <div className={`min-h-dvh lg:grid print:block ${slim ? 'lg:grid-cols-[84px_1fr]' : 'lg:grid-cols-[232px_1fr]'}`}>
+      <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-kertas focus:px-4 focus:py-2">
+        Lompat ke konten
+      </a>
+
+      {/* Rel samping, hanya di layar lebar */}
+      <aside className={`sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-rolling py-6 [scrollbar-width:none] text-white lg:flex print:hidden ${slim ? 'px-3' : 'px-4'}`}>
+        {/* Logo dan tombol ciutkan menu berdampingan; nama warung tampil lengkap di kepala halaman. */}
+        <div className={`flex items-center ${slim ? 'flex-col gap-3' : 'gap-3'}`}>
+          <img src="/icon.svg" alt="Wara" className="size-10 shrink-0" />
+          {!slim && <p className="flex-1 text-sedang font-bold">Wara</p>}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-expanded={!slim}
+            aria-label={slim ? 'Tampilkan nama menu' : 'Ciutkan menu'}
+            title={slim ? 'Tampilkan nama menu' : 'Ciutkan menu'}
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
+          >
+            {slim ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
+          </button>
+        </div>
+        <nav className="mt-6 flex flex-col gap-1" aria-label="Menu utama">
+          {desktopNav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              title={slim ? item.label : undefined}
+              aria-label={slim ? item.label : undefined}
+              className={({ isActive }) =>
+                `relative flex min-h-11 items-center gap-3 rounded-xl font-semibold transition-colors ${slim ? 'justify-center' : 'px-3'} ${
+                  activeFor(item, isActive) ? 'bg-white text-rolling' : 'text-white/85 hover:bg-white/10'
+                }`
+              }
+            >
+              <item.icon size={20} aria-hidden="true" />
+              {!slim && <span className="flex-1">{item.label}</span>}
+              {slim ? (
+                item.badge > 0 && (
+                  <span className="absolute -top-1 -right-1">
+                    <Badge count={item.badge} label={item.badgeLabel} />
+                  </span>
+                )
+              ) : (
+                <Badge count={item.badge} label={item.badgeLabel} />
+              )}
+            </NavLink>
+          ))}
+        </nav>
+        {!slim && <p className="mt-auto pt-4 text-kecil text-white/70">{cloud.user ? 'Data tersimpan di akun dan di perangkat ini.' : 'Data tersimpan di perangkat ini.'}</p>}
+      </aside>
+
+      <div className="flex min-h-dvh min-w-0 flex-col">
+        <header className="sticky top-0 z-20 flex items-center gap-3 bg-rolling px-4 py-3 text-white lg:hidden print:hidden">
+          <Brand storeName={settings.storeName} compact />
+          {!online && <OfflinePill />}
+          {pinSet && !isOwner && <RoleButton isOwner={false} dark />}
+          <NotificationBell dark />
+          <ProfileMenu dark />
+        </header>
+        <header className="sticky top-0 z-20 hidden items-center gap-4 border-b border-garis bg-lantai/90 px-8 py-3 backdrop-blur lg:flex print:hidden">
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-bold">
+              {greeting()}
+              {settings.ownerName?.trim() ? `, ${settings.ownerName.trim().split(/\s+/)[0]}` : ''}
+            </p>
+            <p className="flex min-w-0 items-center gap-1.5 text-kecil text-abu">
+              <Store size={14} className="shrink-0 text-rolling" aria-hidden="true" />
+              <span className="font-semibold text-rolling">{settings.storeName}</span>
+              <span aria-hidden="true">·</span>
+              <span className="whitespace-nowrap">{formatDateLong(new Date())}</span>
+            </p>
+          </div>
+          {!online && <OfflinePill dark />}
+          {pinSet && !isOwner && <RoleButton isOwner={false} />}
+          <NotificationBell />
+          <ProfileMenu />
+        </header>
+
+        <DesktopSiteHint />
+        <AuthNotice className="mx-4 mt-3 lg:mx-8" />
+        {cloud.conflict && isOwner && (
+          <div className="mx-4 mt-3 rounded-xl bg-terpal-soft px-4 py-3 text-kecil lg:mx-8" role="alert">
+            Data di akun dan di HP ini sama-sama berubah.{' '}
+            <Link to="/pengaturan#akun" className="font-semibold underline">
+              Pilih data yang dipakai
+            </Link>
+          </div>
+        )}
+        <main id="konten" className="min-w-0 flex-1 px-4 pt-4 pb-28 lg:px-8 lg:pb-10 print:p-0">
+          {isOwner && <SectionTabs />}
+          {children}
+        </main>
+
+        {/* Navigasi bawah, hanya di HP */}
+        <nav
+          style={{ gridTemplateColumns: `repeat(${mobileNav.length}, minmax(0, 1fr))` }}
+          className="fixed inset-x-0 bottom-0 z-30 grid border-t border-garis bg-kertas pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
+          aria-label="Menu utama"
+        >
+          {mobileNav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.8rem] font-semibold ${
+                  activeFor(item, isActive) ? 'text-rolling' : 'text-abu'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className={`flex h-8 w-14 items-center justify-center rounded-full ${activeFor(item, isActive) ? 'bg-rolling-soft' : ''}`}>
+                    <item.icon size={20} aria-hidden="true" />
+                  </span>
+                  {item.short ?? item.label}
+                  {item.badge > 0 && (
+                    <span className="absolute top-1.5 left-1/2 ml-2.5">
+                      <Badge count={item.badge} label={item.badgeLabel} />
+                    </span>
+                  )}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+    </div>
+  )
+}
+
+/** Pemilik yang sedang terbuka bisa mengunci kembali ke mode kasir; kasir melihat labelnya. */
+function RoleButton({ isOwner, dark = false }) {
+  if (!isOwner) {
+    return (
+      <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-kecil font-semibold ${dark ? 'bg-white/15 text-white' : 'bg-lantai text-tinta'}`}>
+        <LockKeyhole size={14} aria-hidden="true" />
+        Mode kasir
+      </span>
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={lockOwner}
+      className={`flex min-h-10 items-center gap-1.5 rounded-full px-3 text-kecil font-semibold ${dark ? 'bg-white/15 text-white' : 'bg-kertas text-tinta ring-1 ring-garis'}`}
+    >
+      <LockKeyholeOpen size={16} aria-hidden="true" />
+      {dark ? 'Kunci' : 'Kunci ke mode kasir'}
+    </button>
+  )
+}
+
+function Brand({ storeName, compact = false }) {
+  return (
+    <div className={`flex min-w-0 items-center gap-3 ${compact ? 'flex-1' : ''}`}>
+      <img src="/icon.svg" alt="" className={compact ? 'size-9' : 'size-11'} />
+      <div className="min-w-0">
+        <p className="truncate font-bold leading-tight">{storeName}</p>
+        <p className="text-kecil text-white/75">Wara</p>
+      </div>
+    </div>
+  )
+}
+
+function Badge({ count, label }) {
+  if (!count) return null
+  return (
+    <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-cabai px-1.5 text-[0.7rem] leading-5 font-bold text-white">
+      {count}
+      <span className="sr-only"> {label}</span>
+    </span>
+  )
+}
+
+function OfflinePill({ dark = false }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-kecil font-semibold ${
+        dark ? 'bg-tinta text-white' : 'bg-white/15 text-white'
+      }`}
+    >
+      <WifiOff size={14} aria-hidden="true" />
+      Offline
+    </span>
+  )
+}

@@ -1,0 +1,311 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-600.css';
+
+/*
+ * Token visual Wara.
+ * Warnanya diambil dari dunia warung: hijau rolling door, kuning terpal,
+ * kertas struk printer kasir, dan merah cabai untuk peringatan.
+ */
+@theme {
+  --color-rolling: #0e5a4a;
+  --color-rolling-dark: #0a4337;
+  --color-rolling-soft: #d9eae3;
+  --color-terpal: #f4b400;
+  --color-terpal-soft: #fff1c2;
+  --color-tinta: #17211e;
+  --color-abu: #52625d;
+  --color-lantai: #eef2ef;
+  --color-garis: #d3dcd8;
+  /* Garis tepi kolom isian: kontras minimal 3:1 terhadap putih (WCAG 1.4.11). */
+  --color-tepi: #7d8d87;
+  --color-kertas: #ffffff;
+  --color-cabai: #b8321b;
+  --color-cabai-soft: #fbe4df;
+
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-struk: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Skala huruf berbasis rasio 1,2 dari 16 px. */
+  --text-kecil: 0.8125rem;
+  --text-kecil--line-height: 1.35;
+  --text-isi: 0.9375rem;
+  --text-isi--line-height: 1.5;
+  --text-sedang: 1.125rem;
+  --text-sedang--line-height: 1.35;
+  --text-judul: 1.5rem;
+  --text-judul--line-height: 1.2;
+  --text-besar: 2.25rem;
+  --text-besar--line-height: 1.05;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-lantai text-tinta font-sans text-isi antialiased;
+    font-feature-settings: 'tnum' 1; /* angka sama lebar supaya harga rapi berjajar */
+  }
+  /* Cincin fokus gelap di latar terang, kuning di latar hijau atau hitam, supaya selalu kontras. */
+  :focus-visible {
+    outline: 3px solid var(--color-tinta);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  .bg-rolling :focus-visible,
+  .bg-tinta:focus-visible,
+  .bg-rolling:focus-visible,
+  .toast :focus-visible {
+    outline-color: var(--color-terpal);
+  }
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+@layer components {
+  /* ---------- Tombol ---------- */
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition-colors select-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-rolling text-white hover:bg-rolling-dark;
+  }
+  .btn-terpal {
+    @apply bg-terpal text-tinta hover:brightness-95;
+  }
+  .btn-quiet {
+    @apply bg-kertas text-tinta ring-1 ring-garis hover:bg-rolling-soft;
+  }
+  .btn-ghost {
+    @apply text-rolling hover:bg-rolling-soft;
+  }
+  .btn-danger {
+    @apply bg-kertas text-cabai ring-1 ring-cabai/40 hover:bg-cabai-soft;
+  }
+  .icon-btn {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-tinta transition-colors hover:bg-rolling-soft;
+  }
+
+  /* ---------- Isian formulir ---------- */
+  .field-label {
+    @apply mb-1.5 block text-kecil font-semibold text-tinta;
+  }
+  .field-hint {
+    @apply mt-1 text-kecil text-abu;
+  }
+  .input {
+    @apply min-h-11 w-full rounded-xl border border-tepi bg-kertas px-3.5 text-isi text-tinta placeholder:text-abu/70 focus:border-rolling focus:ring-2 focus:ring-rolling/25 focus:outline-none;
+  }
+
+  /* ---------- Panel ---------- */
+  .panel {
+    @apply rounded-2xl bg-kertas ring-1 ring-garis;
+  }
+
+  /*
+   * Struk kertas termal: elemen paling khas di aplikasi.
+   * Tepi atas dan bawah bergerigi seperti kertas yang disobek dari printer
+   * kasir, dibuat dengan mask conic-gradient tanpa gambar.
+   */
+  .struk-wrap {
+    /* Bayangan diberi di pembungkus, karena mask di .struk ikut memotong bayangan. */
+    filter: drop-shadow(0 1px 0 var(--color-garis)) drop-shadow(0 6px 14px rgb(14 90 74 / 0.12));
+  }
+  .struk {
+    --gerigi: 7px;
+    @apply bg-kertas font-struk text-tinta;
+    padding-block: calc(var(--gerigi) + 1rem);
+    -webkit-mask:
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--gerigi)) 51% repeat-x,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--gerigi)) 51% repeat-x;
+    mask:
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--gerigi)) 51% repeat-x,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--gerigi)) 51% repeat-x;
+  }
+  .struk-rule {
+    @apply my-3 border-t-2 border-dashed border-garis;
+  }
+  .struk-line-enter {
+    animation: struk-masuk 260ms ease-out;
+  }
+
+  /* ---------- Tombol mikrofon ---------- */
+  .mic {
+    @apply relative inline-flex size-16 shrink-0 items-center justify-center rounded-full bg-rolling text-white transition-colors hover:bg-rolling-dark disabled:bg-abu/40;
+  }
+  .mic[data-listening='true'] {
+    @apply bg-terpal text-tinta;
+  }
+  .mic[data-listening='true']::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 9999px;
+    border: 3px solid var(--color-terpal);
+    animation: dengar 1.1s ease-out infinite;
+  }
+
+  /* ---------- Rapor usaha ---------- */
+  .rapor-h {
+    @apply mt-6 mb-2 border-b border-garis pb-1 font-bold;
+    break-after: avoid;
+  }
+
+  /* ---------- Sheet (dialog) ---------- */
+  .sheet {
+    @apply m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-lantai p-0 text-tinta;
+  }
+  .sheet::backdrop {
+    background: rgb(23 33 30 / 0.45);
+  }
+  .sheet[open] {
+    animation: sheet-naik 220ms ease-out;
+  }
+  @media (min-width: 768px) {
+    .sheet {
+      @apply m-auto max-h-[86dvh] w-[min(560px,92vw)] rounded-3xl;
+    }
+  }
+
+  /* ---------- Notifikasi ---------- */
+  .toast-region {
+    @apply pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:bottom-6;
+  }
+  .toast {
+    @apply pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-tinta py-2.5 pr-2 pl-4 text-isi text-white shadow-lg;
+    animation: sheet-naik 200ms ease-out;
+  }
+  .toast-error {
+    @apply bg-cabai;
+  }
+  .toast-action {
+    @apply min-h-9 rounded-lg px-3 font-semibold text-terpal hover:bg-white/10;
+  }
+  .toast-close {
+    @apply inline-flex size-9 items-center justify-center rounded-lg text-white/70 hover:bg-white/10;
+  }
+
+  /* Pilihan bersegmen (metode bayar, rentang laporan) */
+  .segmented {
+    @apply inline-flex rounded-xl bg-lantai p-1 ring-1 ring-garis;
+  }
+  .segmented button {
+    @apply min-h-10 flex-1 rounded-lg px-3 text-kecil font-semibold whitespace-nowrap text-abu transition-colors;
+  }
+  .segmented button[aria-pressed='true'] {
+    @apply bg-kertas text-tinta shadow-sm ring-1 ring-garis;
+  }
+}
+
+@keyframes dengar {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes struk-masuk {
+  from {
+    transform: translateY(-6px);
+    background: var(--color-terpal-soft);
+  }
+  to {
+    transform: none;
+    background: transparent;
+  }
+}
+@keyframes muncul {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.terpal {
+  /* Terpal warung: garis kuning dan putih, ujung bawahnya melengkung per lembar. */
+  height: 22px;
+  background: repeating-linear-gradient(90deg, var(--color-terpal) 0 18px, #fff 18px 36px);
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat,
+    radial-gradient(circle 9px at 50% 0, #000 96%, #0000) bottom / 18px 9px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat,
+    radial-gradient(circle 9px at 50% 0, #000 96%, #0000) bottom / 18px 9px repeat-x;
+}
+.muncul {
+  animation: muncul 360ms ease-out both;
+}
+@keyframes sheet-naik {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/*
+ * Cetak struk. Saat mencetak, hanya area struk yang terlihat, selebar kertas
+ * printer kasir (58 atau 80 mm). Di layar, area ini tidak pernah tampil.
+ */
+.print-area {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  .rapor {
+    font-size: 11px;
+  }
+  /* Saat struk termal dicetak, hanya area cetak yang tampil. */
+  body:has(> .print-area) > *:not(.print-area),
+  dialog {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .print-area {
+    display: block;
+    width: var(--paper, 58mm);
+    padding: 2mm 1mm;
+    color: #000;
+  }
+  .print-area pre {
+    margin: 0;
+    font-family: var(--font-struk);
+    /* 32 huruf mono harus muat di kertas 58 mm (sekitar 48 mm area cetak). */
+    font-size: 8.4pt;
+    line-height: 1.3;
+    white-space: pre;
+  }
+  .print-strong {
+    font-weight: 600;
+  }
+}
+

@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-halt"
+description = "Enables the halt command without any pre-configured scope."
+commands.allow = ["halt"]
+
+[[permission]]
+identifier = "deny-halt"
+description = "Denies the halt command without any pre-configured scope."
+commands.deny = ["halt"]

@@ -1,0 +1,12 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Semua fitur Android Wara: suara, cetak, simpan file"
+permissions = [
+  "allow-available",
+  "allow-listen",
+  "allow-halt",
+  "allow-cancel",
+  "allow-print",
+  "allow-save",
+]

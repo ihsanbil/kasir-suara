@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0E5A4A"/>
+  <!-- struk dengan tepi bergerigi -->
+  <path d="M150 104h212v284l-26.5 20-26.5-20-26.5 20-26.5-20-26.5 20-26.5-20-26.5 20-26.5-20z" fill="#FFFFFF"/>
+  <!-- gelombang suara -->
+  <g stroke="#F4B400" stroke-width="22" stroke-linecap="round">
+    <line x1="196" y1="216" x2="196" y2="272"/>
+    <line x1="236" y1="176" x2="236" y2="312"/>
+    <line x1="276" y1="200" x2="276" y2="288"/>
+    <line x1="316" y1="228" x2="316" y2="260"/>
+  </g>
+  <line x1="190" y1="148" x2="322" y2="148" stroke="#0E5A4A" stroke-width="12" stroke-linecap="round" opacity=".35"/>
+</svg>

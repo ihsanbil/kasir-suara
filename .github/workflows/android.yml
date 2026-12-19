@@ -1,0 +1,102 @@
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VERSI: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: NDK
+        run: |
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Tes inti Rust
+        working-directory: src-tauri
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev librsvg2-dev > /dev/null
+          mkdir -p ../web/dist && [ -f ../web/dist/index.html ] || echo '<html></html>' > ../web/dist/index.html
+          cargo test --lib
+
+      - name: Bangun tampilan web Wara
+        run: |
+          npm ci
+          rm -rf web/dist
+          npm ci --prefix web
+          npm run build --prefix web
+
+      - name: Nomor versi
+        run: |
+          jq --arg v "$VERSI" '.version = $v' src-tauri/tauri.conf.json > /tmp/conf.json
+          mv /tmp/conf.json src-tauri/tauri.conf.json
+
+      - name: Siapkan proyek Android
+        run: |
+          npx tauri android init --ci
+          npx tauri icon src-tauri/icons/source.svg
+
+      - name: Bangun APK
+        run: npx tauri android build --apk --target aarch64 --target armv7 --ci
+
+      - name: Tanda tangani APK
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
+          echo "APK mentah: $APK"
+          "$BT/zipalign" -p -f 4 "$APK" /tmp/aligned.apk
+          "$BT/apksigner" sign --ks signing/wara-debug.keystore --ks-pass pass:android --key-pass pass:android \
+            --ks-key-alias androiddebugkey --out "Wara-$VERSI.apk" /tmp/aligned.apk
+          "$BT/apksigner" verify "Wara-$VERSI.apk"
+          ls -la "Wara-$VERSI.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wara-${{ env.VERSI }}
+          path: Wara-${{ env.VERSI }}.apk
+
+      - name: Rilis
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSI }}
+          name: Wara ${{ env.VERSI }}
+          body: APK Wara untuk Android. Unduh file .apk di bawah, buka di HP, lalu pasang.
+          files: Wara-${{ env.VERSI }}.apk
