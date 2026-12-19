@@ -31,6 +31,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
+        // Permintaan ke asisten AI selalu ke server, tidak pernah dari cache.
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],

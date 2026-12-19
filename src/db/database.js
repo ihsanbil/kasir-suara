@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS = {
   speakTotal: true,
   autoApply: false,
   paperWidth: 58,
+  speakAgent: true,
 }
 
 /** Satuan yang bisa dipilih saat menambah produk. */

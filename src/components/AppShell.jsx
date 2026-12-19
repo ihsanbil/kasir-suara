@@ -1,6 +1,6 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff } from 'lucide-react'
+import { Bot, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff } from 'lucide-react'
 import { db } from '../db/database.js'
 import { isLowStock } from '../services/products.js'
 import { groupDebts } from '../services/debts.js'
@@ -24,11 +24,13 @@ export function AppShell({ children }) {
 
   const nav = [
     { to: '/', label: 'Kasir', icon: ReceiptText, end: true },
+    { to: '/asisten', label: 'Asisten', icon: Bot },
     { to: '/produk', label: 'Produk', icon: Package, badge: lowStock, badgeLabel: 'produk stoknya menipis' },
     { to: '/laporan', label: 'Laporan', icon: ChartColumn },
     { to: '/utang', label: 'Utang', icon: NotebookPen, badge: debtors, badgeLabel: 'pelanggan berutang' },
-    { to: '/pengaturan', label: 'Atur', icon: Settings },
+    { to: '/pengaturan', label: 'Pengaturan', icon: Settings, desktopOnly: true },
   ]
+  const mobileNav = nav.filter((item) => !item.desktopOnly)
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
@@ -52,7 +54,7 @@ export function AppShell({ children }) {
               }
             >
               <item.icon size={20} aria-hidden="true" />
-              <span className="flex-1">{item.label === 'Atur' ? 'Pengaturan' : item.label}</span>
+              <span className="flex-1">{item.label}</span>
               <Badge count={item.badge} label={item.badgeLabel} />
             </NavLink>
           ))}
@@ -64,6 +66,9 @@ export function AppShell({ children }) {
         <header className="sticky top-0 z-20 flex items-center gap-3 bg-rolling px-4 py-3 text-white lg:hidden">
           <Brand storeName={settings.storeName} compact />
           {!online && <OfflinePill />}
+          <Link to="/pengaturan" className="icon-btn text-white hover:bg-white/10" aria-label="Pengaturan">
+            <Settings size={20} aria-hidden="true" />
+          </Link>
         </header>
         <div className="hidden items-center justify-between px-8 pt-6 lg:flex">
           <p className="text-abu">{formatDateLong(new Date())}</p>
@@ -79,7 +84,7 @@ export function AppShell({ children }) {
           className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-garis bg-kertas pb-[env(safe-area-inset-bottom)] lg:hidden"
           aria-label="Menu utama"
         >
-          {nav.map((item) => (
+          {mobileNav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
