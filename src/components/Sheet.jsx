@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { X } from 'lucide-react'
 
 /**
@@ -8,6 +8,8 @@ import { X } from 'lucide-react'
  */
 export function Sheet({ open, onClose, title, description, children, footer }) {
   const ref = useRef(null)
+  // Id unik, karena lembar bisa bertumpuk (misalnya Struk QR di atas Transaksi tersimpan).
+  const titleId = useId()
 
   useEffect(() => {
     const dialog = ref.current
@@ -29,13 +31,13 @@ export function Sheet({ open, onClose, title, description, children, footer }) {
         // Klik di area gelap di luar lembar menutup dialog.
         if (e.target === ref.current) onClose()
       }}
-      aria-labelledby="sheet-title"
+      aria-labelledby={titleId}
     >
       {open && (
         <div className="flex max-h-[inherit] flex-col">
           <header className="flex items-start gap-3 border-b border-garis bg-kertas px-5 pt-5 pb-4">
             <div className="min-w-0 flex-1">
-              <h2 id="sheet-title" className="text-sedang font-bold">
+              <h2 id={titleId} className="text-sedang font-bold">
                 {title}
               </h2>
               {description && <p className="mt-0.5 text-kecil text-abu">{description}</p>}
