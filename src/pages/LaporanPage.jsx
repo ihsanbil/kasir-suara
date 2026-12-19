@@ -272,7 +272,7 @@ function TransactionHistory({ transactions, days, onVoid }) {
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           <span>Batalkan struk ini dan kembalikan stoknya?</span>
                           <button type="button" className="btn btn-danger min-h-9" onClick={() => onVoid(trx)}>
-                            Ya, batalkan
+                            Batalkan struk ini
                           </button>
                           <button type="button" className="btn btn-ghost min-h-9" onClick={() => setConfirmId(null)}>
                             Tidak jadi

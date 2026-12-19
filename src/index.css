@@ -18,6 +18,8 @@
   --color-abu: #52625d;
   --color-lantai: #eef2ef;
   --color-garis: #d3dcd8;
+  /* Garis tepi kolom isian: kontras minimal 3:1 terhadap putih (WCAG 1.4.11). */
+  --color-tepi: #7d8d87;
   --color-kertas: #ffffff;
   --color-cabai: #b8321b;
   --color-cabai-soft: #fbe4df;
@@ -46,10 +48,17 @@
     @apply bg-lantai text-tinta font-sans text-isi antialiased;
     font-feature-settings: 'tnum' 1; /* angka sama lebar supaya harga rapi berjajar */
   }
+  /* Cincin fokus gelap di latar terang, kuning di latar hijau atau hitam, supaya selalu kontras. */
   :focus-visible {
-    outline: 3px solid var(--color-terpal);
+    outline: 3px solid var(--color-tinta);
     outline-offset: 2px;
     border-radius: 6px;
+  }
+  .bg-rolling :focus-visible,
+  .bg-tinta:focus-visible,
+  .bg-rolling:focus-visible,
+  .toast :focus-visible {
+    outline-color: var(--color-terpal);
   }
   input,
   select,
@@ -90,7 +99,7 @@
     @apply mt-1 text-kecil text-abu;
   }
   .input {
-    @apply min-h-11 w-full rounded-xl border border-garis bg-kertas px-3.5 text-isi text-tinta placeholder:text-abu/70 focus:border-rolling focus:ring-2 focus:ring-rolling/25 focus:outline-none;
+    @apply min-h-11 w-full rounded-xl border border-tepi bg-kertas px-3.5 text-isi text-tinta placeholder:text-abu/70 focus:border-rolling focus:ring-2 focus:ring-rolling/25 focus:outline-none;
   }
 
   /* ---------- Panel ---------- */

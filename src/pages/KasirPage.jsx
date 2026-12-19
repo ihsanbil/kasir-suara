@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Keyboard, ChevronUp, PackagePlus, Sparkles, Plus } from 'lucide-react'
+import { Keyboard, ChevronUp, PackagePlus, Sparkles, Plus, X, Mic } from 'lucide-react'
 import { db } from '../db/database.js'
 import { useCart } from '../hooks/useCart.js'
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition.js'
@@ -193,7 +193,7 @@ export default function KasirPage() {
   )
 
   return (
-    <div className="max-w-7xl lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
+    <div className="max-w-7xl pb-24 lg:grid lg:pb-0 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
       <div className="flex min-w-0 flex-col gap-6">
         {/* Panel suara untuk layar lebar */}
         <section className="panel hidden p-5 lg:block" aria-labelledby="judul-suara">
@@ -226,7 +226,13 @@ export default function KasirPage() {
           </div>
         </section>
 
-        <h1 className="sr-only lg:hidden">Kasir</h1>
+        <div className="flex items-start gap-3 rounded-2xl bg-rolling-soft px-4 py-3 lg:hidden">
+          <Mic size={18} className="mt-0.5 shrink-0 text-rolling" aria-hidden="true" />
+          <h1 className="text-kecil">
+            <span className="font-semibold">Tekan mikrofon di bawah dan sebut pesanan</span>, misalnya{' '}
+            <span className="font-struk">"dua es teh sama satu indomie goreng"</span>.
+          </h1>
+        </div>
         <ProductGrid products={products} cartLines={cart.lines} onAdd={addManual} />
       </div>
 
@@ -247,10 +253,19 @@ export default function KasirPage() {
         <div className="flex items-center gap-2.5">
           <MicButton speech={speech} disabled={micDisabled} disabledReason={micReason} />
           {typing ? (
-            <CommandInput autoFocus placeholder="2 es teh 1 indomie" onSubmit={(text) => {
-              handleTranscripts([text])
-              setTyping(false)
-            }} />
+            <>
+              <CommandInput
+                autoFocus
+                placeholder="2 es teh 1 indomie"
+                onSubmit={(text) => {
+                  handleTranscripts([text])
+                  setTyping(false)
+                }}
+              />
+              <button type="button" className="icon-btn" onClick={() => setTyping(false)} aria-label="Tutup kolom ketik">
+                <X size={20} aria-hidden="true" />
+              </button>
+            </>
           ) : (
             <button
               type="button"

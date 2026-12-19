@@ -102,7 +102,7 @@ export default function UtangPage() {
                               toast(`Semua utang ${group.name} sudah lunas`)
                             }}
                           >
-                            Ya, lunas semua
+                            Tandai semua lunas
                           </button>
                           <button type="button" className="btn btn-ghost min-h-10" onClick={() => setConfirmKey(null)}>
                             Tidak jadi

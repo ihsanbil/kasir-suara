@@ -85,7 +85,7 @@ export default function ProdukPage() {
         <p className="text-kecil text-abu">Sebut atau ketik nama barang dan jumlahnya, misalnya "indomie goreng dua puluh dan aqua satu dus".</p>
         <div className="mt-3 flex items-center gap-3">
           <MicButton speech={speech} disabled={!online} disabledReason="Input suara butuh internet." />
-          <CommandInput onSubmit={(text) => handleStockCommand([text])} placeholder="indomie goreng 20, telur 30" />
+          <CommandInput onSubmit={(text) => handleStockCommand([text])} label="Ketik stok masuk" placeholder="indomie goreng 20, telur 30" />
         </div>
         {(speech.listening || speech.error) && (
           <div className="mt-2">
@@ -189,6 +189,7 @@ function ProductRow({ product, onEdit, onRestock }) {
           <span className="truncate">{product.name}</span>
           {low && <TriangleAlert size={16} className="shrink-0 text-cabai" aria-label="Stok menipis" />}
         </p>
+        <p className="text-kecil font-semibold text-rolling sm:hidden">{rupiah(product.price)}</p>
         <p className="text-kecil text-abu">
           {product.category}
           {product.aliases?.length > 0 && <span>, dikenali juga sebagai {product.aliases.slice(0, 3).join(', ')}</span>}
@@ -255,7 +256,7 @@ function ProductForm({ product, categories, onClose, onSaved }) {
                   onSaved(`${product.name} dihapus`)
                 }}
               >
-                Ya, hapus
+                Hapus produk ini
               </button>
             ) : (
               <button type="button" className="btn btn-danger" onClick={() => setConfirmDelete(true)}>

@@ -39,7 +39,12 @@ export function MicButton({ speech, disabled, disabledReason, size = 'md' }) {
 }
 
 /** Kolom ketik perintah. Memakai parser yang sama dengan input suara. */
-export function CommandInput({ onSubmit, autoFocus = false, placeholder = 'Ketik perintah, misalnya 2 es teh 1 indomie goreng' }) {
+export function CommandInput({
+  onSubmit,
+  autoFocus = false,
+  label = 'Ketik perintah kasir',
+  placeholder = 'Ketik perintah, misalnya 2 es teh 1 indomie goreng',
+}) {
   const [text, setText] = useState('')
   const submit = (e) => {
     e.preventDefault()
@@ -54,7 +59,7 @@ export function CommandInput({ onSubmit, autoFocus = false, placeholder = 'Ketik
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={placeholder}
-        aria-label="Ketik perintah kasir"
+        aria-label={label}
         autoFocus={autoFocus}
         enterKeyHint="send"
       />

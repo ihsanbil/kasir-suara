@@ -51,6 +51,7 @@ function ConfirmSheet({ result, onApply, onRetry, onClose }) {
             type="button"
             className="btn btn-primary flex-[1.4]"
             disabled={nothingLeft}
+            autoFocus
             onClick={() => onApply({ ...parsed, items, removals, restocks })}
           >
             Masukkan ke struk
