@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Printer, Bluetooth, Share2 } from 'lucide-react'
+import { Printer, Bluetooth, Share2, QrCode } from 'lucide-react'
+import { Sheet } from './Sheet.jsx'
+import { ReceiptQr } from './ReceiptQr.jsx'
 import { buildReceiptLines } from '../lib/receiptText.js'
 import { encodeReceipt } from '../lib/escpos.js'
 import { bluetoothSupported, printBytes, printerErrorMessage, connectedPrinterName } from '../services/printer.js'
@@ -14,12 +16,14 @@ import { receiptMessage, shareText } from '../lib/share.js'
  *    atau printer termal lewat aplikasi seperti RawBT di Android.
  * 2. "Printer Bluetooth": langsung ke printer termal lewat Web Bluetooth.
  * 3. "Kirim ke WhatsApp": struk digital untuk pembeli, tanpa kertas.
+ * 4. "Struk QR": pembeli memindai kode QR dan struk terbuka di HP-nya.
  */
 export function PrintReceipt({ transaction, compact = false }) {
   const { settings } = useSettings()
   const toast = useToast()
   const [printing, setPrinting] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [qrOpen, setQrOpen] = useState(false)
   const paperWidth = Number(settings.paperWidth) || 58
   const lines = buildReceiptLines(transaction, { storeName: settings.storeName, paperWidth })
 
@@ -57,6 +61,10 @@ export function PrintReceipt({ transaction, compact = false }) {
           <Printer size={18} aria-hidden="true" />
           Cetak struk
         </button>
+        <button type="button" className={`btn btn-quiet ${size}`} onClick={() => setQrOpen(true)}>
+          <QrCode size={18} aria-hidden="true" />
+          Struk QR
+        </button>
         <button
           type="button"
           className={`btn btn-quiet ${size}`}
@@ -72,6 +80,14 @@ export function PrintReceipt({ transaction, compact = false }) {
           </button>
         )}
       </div>
+      <Sheet
+        open={qrOpen}
+        onClose={() => setQrOpen(false)}
+        title="Struk lewat kode QR"
+        description={`Total ${new Intl.NumberFormat('id-ID').format(transaction.total)} rupiah`}
+      >
+        {qrOpen && <ReceiptQr transaction={transaction} storeName={settings.storeName} />}
+      </Sheet>
       {printing &&
         createPortal(
           <div className="print-area" style={{ '--paper': `${paperWidth}mm` }}>

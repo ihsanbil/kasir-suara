@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell.jsx'
 import KasirPage from './pages/KasirPage.jsx'
 import ProdukPage from './pages/ProdukPage.jsx'
@@ -6,8 +6,12 @@ import LaporanPage from './pages/LaporanPage.jsx'
 import UtangPage from './pages/UtangPage.jsx'
 import PengaturanPage from './pages/PengaturanPage.jsx'
 import AsistenPage from './pages/AsistenPage.jsx'
+import StrukDigitalPage from './pages/StrukDigitalPage.jsx'
 
 export default function App() {
+  const location = useLocation()
+  // Struk digital dibuka oleh pembeli, jadi tampil tanpa menu kasir.
+  if (location.pathname === '/struk') return <StrukDigitalPage />
   return (
     <AppShell>
       <Routes>

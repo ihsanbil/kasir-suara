@@ -245,7 +245,8 @@
   display: none;
 }
 @media print {
-  body > *:not(.print-area),
+  /* Saat struk termal dicetak, hanya area cetak yang tampil. */
+  body:has(> .print-area) > *:not(.print-area),
   dialog {
     display: none !important;
   }
