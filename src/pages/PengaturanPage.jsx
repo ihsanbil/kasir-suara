@@ -205,6 +205,7 @@ export default function PengaturanPage() {
             onClick={async () => {
               const backup = await exportBackup()
               downloadFile(`cadangan-kasir-suara-${dayKey(new Date())}.json`, JSON.stringify(backup), 'application/json')
+              await update('lastBackupAt', Date.now())
               toast('File cadangan diunduh')
             }}
           >

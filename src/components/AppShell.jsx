@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { NavLink, Link } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid } from 'lucide-react'
 import { db } from '../db/database.js'
@@ -10,6 +10,7 @@ import { useSettings } from '../hooks/useSettings.jsx'
 import { formatDateLong } from '../lib/format.js'
 import { startTracking, stopTracking } from '../services/location.js'
 import { showsSalesMap } from '../lib/business.js'
+import { NotificationBell } from './NotificationBell.jsx'
 
 /**
  * Kerangka halaman: kepala, navigasi bawah di HP, dan rel samping di layar lebar.
@@ -81,13 +82,14 @@ export function AppShell({ children }) {
         <header className="sticky top-0 z-20 flex items-center gap-3 bg-rolling px-4 py-3 text-white lg:hidden print:hidden">
           <Brand storeName={settings.storeName} compact />
           {!online && <OfflinePill />}
-          <Link to="/pengaturan" className="icon-btn text-white hover:bg-white/10" aria-label="Pengaturan">
-            <Settings size={20} aria-hidden="true" />
-          </Link>
+          <NotificationBell dark />
         </header>
         <div className="hidden items-center justify-between px-8 pt-6 lg:flex print:hidden">
           <p className="text-abu">{formatDateLong(new Date())}</p>
-          {!online && <OfflinePill dark />}
+          <div className="flex items-center gap-3">
+            {!online && <OfflinePill dark />}
+            <NotificationBell />
+          </div>
         </div>
 
         <main id="konten" className="flex-1 px-4 pt-4 pb-28 lg:px-8 lg:pb-10 print:p-0">
