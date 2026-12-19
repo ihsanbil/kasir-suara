@@ -100,7 +100,8 @@ export default function OnlineBill({ token }) {
       if (result?.ok) {
         setSent(amount)
         setAmount(0)
-        await load()
+        setBill((b) => ({ ...b, claims: [{ amount, status: 'menunggu', at: new Date().toISOString() }, ...(b.claims ?? [])] }))
+        setTimeout(load, 1500)
       } else {
         setError(REASONS[result?.reason] ?? 'Belum bisa dikirim. Coba lagi.')
       }
@@ -166,6 +167,15 @@ export default function OnlineBill({ token }) {
             Bayar berapa?
           </h2>
           <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              aria-pressed={amount === payable && !typing}
+              className={`btn col-span-2 min-h-12 ${amount === payable && !typing ? 'btn-primary' : 'btn-quiet'}`}
+              onClick={() => pick(payable)}
+            >
+              <CircleCheck size={18} aria-hidden="true" />
+              Semua {rupiah(payable)}
+            </button>
             {choices.map((value) => (
               <button
                 key={value}
@@ -179,20 +189,11 @@ export default function OnlineBill({ token }) {
             ))}
             <button
               type="button"
-              aria-pressed={amount === payable && !typing}
-              className={`btn min-h-12 ${amount === payable && !typing ? 'btn-primary' : 'btn-quiet'}`}
-              onClick={() => pick(payable)}
-            >
-              <CircleCheck size={18} aria-hidden="true" />
-              Semua
-            </button>
-            <button
-              type="button"
               aria-pressed={typing}
-              className={`btn min-h-12 ${typing ? 'btn-primary' : 'btn-quiet'}`}
+              className={`btn min-h-12 ${choices.length % 2 === 0 ? 'col-span-2' : ''} ${typing ? 'btn-primary' : 'btn-quiet'}`}
               onClick={() => {
                 setTyping(true)
-                setAmount(Number(custom) || 0)
+                setAmount(Math.min(Number(custom) || 0, payable))
               }}
             >
               <Pencil size={18} aria-hidden="true" />
@@ -225,14 +226,12 @@ export default function OnlineBill({ token }) {
               <ol className="grid w-full grid-cols-3 gap-2 text-center text-kecil text-abu">
                 {[
                   [Download, 'Simpan'],
-                  [ScanLine, 'Pindai di e-wallet'],
-                  [CircleCheck, 'Tekan Sudah bayar'],
+                  [ScanLine, 'Pindai'],
+                  [CircleCheck, 'Sudah bayar'],
                 ].map(([Icon, label], i) => (
                   <li key={label} className="flex flex-col items-center gap-1 rounded-xl bg-lantai p-2">
                     <Icon size={20} className="text-rolling" aria-hidden="true" />
-                    <span>
-                      {i + 1}. {label}
-                    </span>
+                    <span>{label}</span>
                   </li>
                 ))}
               </ol>

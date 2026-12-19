@@ -87,7 +87,7 @@ export function SpeechTest() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="font-semibold">Tes suara</p>
-          <p className="text-kecil text-abu">Kalau mikrofon tidak mendengar, tekan ini lalu ucapkan "satu es teh". Catatannya menunjukkan di mana suara berhenti.</p>
+          <p className="text-kecil text-abu">Mikrofon tidak mendengar? Tekan ini, lalu ucapkan "satu es teh".</p>
         </div>
         {running ? (
           <button type="button" className="btn btn-quiet" onClick={() => recRef.current?.stop()}>

@@ -14,14 +14,14 @@ export function DebtPaymentPanel({ name, remaining, onPay, onClose }) {
   const [busy, setBusy] = useState(false)
   const choices = quickAmounts(remaining)
 
-  const option = (value, label, icon) => {
+  const option = (value, label, icon, wide = false) => {
     const active = !typing && amount === value
     return (
       <button
         key={label}
         type="button"
         aria-pressed={active}
-        className={`btn min-h-11 ${active ? 'btn-primary' : 'btn-quiet'}`}
+        className={`btn min-h-11 ${wide ? 'col-span-2' : ''} ${active ? 'btn-primary' : 'btn-quiet'}`}
         onClick={() => {
           setTyping(false)
           setAmount(value)
@@ -52,12 +52,12 @@ export function DebtPaymentPanel({ name, remaining, onPay, onClose }) {
         </button>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        {option(remaining, `Semua ${rupiah(remaining)}`, <CircleCheck size={18} aria-hidden="true" />)}
+        {option(remaining, `Semua ${rupiah(remaining)}`, <CircleCheck size={18} aria-hidden="true" />, true)}
         {choices.map((value) => option(value, rupiah(value)))}
         <button
           type="button"
           aria-pressed={typing}
-          className={`btn min-h-11 ${typing ? 'btn-primary' : 'btn-quiet'}`}
+          className={`btn min-h-11 ${choices.length % 2 === 0 ? 'col-span-2' : ''} ${typing ? 'btn-primary' : 'btn-quiet'}`}
           onClick={() => {
             setTyping(true)
             setAmount(Math.min(Number(custom) || 0, remaining))

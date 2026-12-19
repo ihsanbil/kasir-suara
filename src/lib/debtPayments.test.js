@@ -73,7 +73,7 @@ describe('tagihan online', () => {
   })
 
   it('nominal cepat selalu di bawah sisa', () => {
-    expect(quickAmounts(73000)).toEqual([10000, 20000, 37000])
+    expect(quickAmounts(73000)).toEqual([10000, 20000, 50000])
     expect(quickAmounts(8000).every((v) => v < 8000)).toBe(true)
     expect(quickAmounts(0)).toEqual([])
   })

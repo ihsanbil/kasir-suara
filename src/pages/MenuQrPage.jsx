@@ -76,7 +76,7 @@ export default function MenuQrPage() {
               Coba sebagai pembeli
             </Link>
           </div>
-          <p className="mt-3 text-kecil text-abu print:hidden">Kalau harga atau barang berubah, cetak ulang posternya. Harga akhir selalu mengikuti kasir.</p>
+          <p className="mt-3 text-kecil text-abu print:hidden">Harga ikut kasir. Cetak ulang kalau barang berubah.</p>
         </>
       )}
     </div>

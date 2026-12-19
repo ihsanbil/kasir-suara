@@ -100,7 +100,7 @@ function LegacyBill() {
               <Download size={18} aria-hidden="true" />
               Simpan gambar QRIS
             </button>
-            <p className="text-kecil text-abu">Setelah membayar, kabari warung lewat WhatsApp supaya utangmu dicatat lunas.</p>
+            <p className="text-kecil text-abu">Sudah bayar? Kabari warung lewat WhatsApp.</p>
           </section>
         ) : (
           <p className="flex items-start gap-2 rounded-xl bg-rolling-soft p-3 text-kecil">

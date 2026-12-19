@@ -81,7 +81,7 @@ export function QrisPay({ total }) {
           <div className="flex flex-col items-center gap-3 text-center">
             <img src={image} alt={`Kode QRIS ${rupiah(total)}`} className="w-full max-w-sm rounded-2xl bg-white p-2" style={{ imageRendering: 'pixelated' }} />
             <p className="text-judul font-bold">{rupiah(total)}</p>
-            <p className="text-abu">Pindai dengan aplikasi bank atau dompet digital apa pun. Nominal sudah terisi.</p>
+            <p className="text-abu">Pindai dari e-wallet atau m-banking. Nominal sudah terisi.</p>
           </div>
         )}
       </Sheet>

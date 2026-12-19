@@ -126,7 +126,7 @@ export function NotaImport({ products, onDone }) {
   if (stage === 'review') {
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-kecil text-abu">Barang yang sudah ada stoknya bertambah, barang yang belum ada langsung jadi produk baru. Kalau semuanya benar, cukup tekan tombol simpan di bawah. Hilangkan centang baris yang salah.</p>
+        <p className="text-kecil text-abu">Hilangkan centang baris yang salah, lalu simpan.</p>
         <ul className="flex flex-col gap-3">
           {rows.map((row) => {
             const product = byId.get(row.productId)
@@ -261,7 +261,7 @@ export function NotaImport({ products, onDone }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-abu">Foto nota belanja dari grosir. Aplikasi membaca barang, jumlah, dan harga belinya. Barang yang belum ada di toko langsung jadi produk baru.</p>
+      <p className="text-abu">Foto nota grosir: barang, jumlah, dan harga langsung terbaca.</p>
       {error && <p className="rounded-xl bg-cabai-soft p-3 text-kecil font-semibold text-cabai">{error}</p>}
       <button type="button" className="btn btn-primary" onClick={() => cameraRef.current?.click()}>
         <Camera size={18} aria-hidden="true" />
@@ -283,7 +283,7 @@ export function NotaImport({ products, onDone }) {
       </div>
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={onFile} tabIndex={-1} aria-hidden="true" />
       <input ref={galleryRef} type="file" accept="image/*" className="sr-only" onChange={onFile} tabIndex={-1} aria-hidden="true" />
-      <p className="text-kecil text-abu">Pertama kali dipakai, pembaca nota diunduh sekali (sekitar 5 MB). Setelah itu bisa tanpa internet.</p>
+      <p className="text-kecil text-abu">Unduh sekali 5 MB, lalu bisa tanpa internet.</p>
     </div>
   )
 }
