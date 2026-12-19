@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { ArrowLeft, Eye } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useCloud } from '../hooks/useCloud.js'
@@ -20,6 +21,13 @@ export function PreviewBar() {
   const navigate = useNavigate()
   const cloud = useCloud()
   const fromApp = new URLSearchParams(search).has('kembali')
+  // Mulai dari atas halaman, dan pulihkan judul tab saat kembali ke Wara.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    return () => {
+      document.title = 'Wara'
+    }
+  }, [])
   if (!fromApp && !cloud.user && !cloud.guest) return null
   return (
     <div className="sticky top-0 z-50 bg-tinta text-white print:hidden">
