@@ -19,6 +19,13 @@ describe('spektrum di HP', () => {
     expect(isMobileDevice()).toBe(true)
   })
 
+  it('tablet dengan Situs desktop (mengaku komputer) tetap dianggap tablet', () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36', maxTouchPoints: 5 })
+    vi.stubGlobal('window', { matchMedia: (q) => ({ matches: q === '(pointer: coarse)' }) })
+    expect(isMobileDevice()).toBe(true)
+    expect(prefersSynthetic()).toBe(true)
+  })
+
   it('laptop tetap boleh membaca mikrofon asli', () => {
     setAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36', false)
     expect(isMobileDevice()).toBe(false)

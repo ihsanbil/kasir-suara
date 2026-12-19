@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Stethoscope, Square } from 'lucide-react'
-import { isInAppBrowser, isMobileDevice } from '../hooks/micConflict.js'
+import { isDesktopSiteOnTouch, isInAppBrowser, isMobileDevice } from '../hooks/micConflict.js'
 
 const Recognition = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
 
@@ -34,6 +34,7 @@ export function SpeechTest() {
     const lines = []
     lines.push(`Perangkat: ${isMobileDevice() ? 'HP atau tablet' : 'komputer'}`)
     if (isInAppBrowser()) lines.push('Dibuka di dalam aplikasi lain, bukan di Chrome')
+    if (isDesktopSiteOnTouch()) lines.push('Mode Situs desktop di Chrome menyala')
     if (window.matchMedia?.('(display-mode: standalone)').matches) lines.push('Dibuka sebagai aplikasi terpasang')
     if (!window.isSecureContext) lines.push('Alamat tidak aman (bukan https)')
     return lines

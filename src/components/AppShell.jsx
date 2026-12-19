@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { DesktopSiteHint } from './DesktopSiteHint.jsx'
 import { NavLink } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid } from 'lucide-react'
@@ -78,7 +79,7 @@ export function AppShell({ children }) {
         <p className="mt-auto text-kecil text-white/70">Data tersimpan di perangkat ini.</p>
       </aside>
 
-      <div className="flex min-h-dvh flex-col">
+      <div className="flex min-h-dvh min-w-0 flex-col">
         <header className="sticky top-0 z-20 flex items-center gap-3 bg-rolling px-4 py-3 text-white lg:hidden print:hidden">
           <Brand storeName={settings.storeName} compact />
           {!online && <OfflinePill />}
@@ -92,7 +93,8 @@ export function AppShell({ children }) {
           </div>
         </div>
 
-        <main id="konten" className="flex-1 px-4 pt-4 pb-28 lg:px-8 lg:pb-10 print:p-0">
+        <DesktopSiteHint />
+        <main id="konten" className="min-w-0 flex-1 px-4 pt-4 pb-28 lg:px-8 lg:pb-10 print:p-0">
           {children}
         </main>
 

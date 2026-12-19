@@ -21,7 +21,27 @@ export function rememberMicConflict() {
 export function isMobileDevice() {
   if (typeof navigator === 'undefined') return false
   if (navigator.userAgentData?.mobile) return true
-  return /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent ?? '')
+  if (/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent ?? '')) return true
+  // Tablet Android dengan "Situs desktop" mengaku sebagai komputer. Layar sentuh
+  // tanpa mouse tetap dianggap HP atau tablet.
+  return isTouchOnly()
+}
+
+function isTouchOnly() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false
+  return (navigator.maxTouchPoints ?? 0) > 0 && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches
+}
+
+/**
+ * Chrome di tablet sering menyalakan "Situs desktop": halaman dibuat selebar
+ * layar komputer lalu diperbesar, sehingga isi terpotong di kanan. Terdeteksi
+ * dari layar sentuh yang lebar halamannya melebihi lebar layar.
+ */
+export function isDesktopSiteOnTouch() {
+  if (typeof window === 'undefined' || typeof screen === 'undefined') return false
+  if (!isTouchOnly()) return false
+  if (/Android|Mobi/i.test(navigator.userAgent ?? '')) return false
+  return document.documentElement.clientWidth > screen.width + 40
 }
 
 export const prefersSynthetic = () => {
