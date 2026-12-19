@@ -98,7 +98,7 @@ export default function ProdukPage() {
           </button>
         </div>
       </div>
-      <Sheet open={nota} onClose={() => setNota(false)} title="Foto nota belanja" description="Stok dan harga modal terisi dari nota grosir.">
+      <Sheet open={nota} onClose={() => setNota(false)} title="Foto nota belanja" description="Stok, harga modal, dan produk baru terisi dari nota grosir.">
         {nota && (
           <NotaImport
             products={rawProducts ?? []}
