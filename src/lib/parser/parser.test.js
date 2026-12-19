@@ -175,6 +175,12 @@ describe('parseCommand', () => {
     expect(result.unknown).toEqual(['martabak'])
   })
 
+  it('mengabaikan kata perintah seperti masukkan', () => {
+    const result = parseCommand('masukkan dua es teh ke struk', products)
+    expect(summary(result.items)).toEqual([['Es Teh', 2]])
+    expect(result.unknown).toEqual([])
+  })
+
   it('kalimat kosong menghasilkan isEmpty', () => {
     expect(parseCommand('halo', products).isEmpty).toBe(true)
   })

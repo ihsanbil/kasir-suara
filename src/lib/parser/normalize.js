@@ -21,7 +21,8 @@ export const FILLER_WORDS = new Set([
   'dong', 'sih', 'juga', 'lagi', 'itu', 'ini', 'nih', 'aja', 'saja', 'kasih',
   'jadi', 'sekalian', 'oke', 'ok', 'yaa', 'eh', 'em', 'hmm', 'buat', 'untuk',
   'sama', 'dan', 'terus', 'lalu', 'plus', 'trus', 'serta', 'ditambah', 'tambah',
-  'tambahin', 'rp', 'rupiah', 'perak',
+  'tambahin', 'rp', 'rupiah', 'perak', 'masukkan', 'masukin', 'tambahkan', 'catat', 'catatkan',
+  'input', 'ke', 'di', 'struk', 'pesanan', 'tolong',
 ])
 
 /** Kata sambung yang memisahkan beberapa pesanan dalam satu kalimat. */

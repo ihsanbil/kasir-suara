@@ -136,7 +136,7 @@ export default function AsistenPage() {
     if (state.local) {
       if (approved) {
         for (const p of state.proposals) await p.apply()
-        if (!silent) addMessages({ type: 'assistant', text: 'Sudah dijalankan.', local: true })
+        if (!silent) addMessages({ type: 'assistant', text: `Sudah dijalankan: ${state.proposals.map((p) => p.title.toLowerCase()).join(', ')}.`, local: true })
       } else if (!silent) addMessages({ type: 'assistant', text: 'Baik, tidak jadi.', local: true })
       return
     }
