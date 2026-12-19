@@ -125,4 +125,7 @@ Aturan lapisan: `pages` boleh memanggil `components`, `hooks`, dan `services`. `
 - [x] Uji asap semua halaman dan penjaga galat per halaman
 - [x] Pengingat di lonceng menggantikan ikon pengaturan ganda
 - [x] QRIS statis menjadi QRIS bernominal (diuji dengan QRIS GoPay asli: terbaca, nominal masuk, CRC valid)
-- [ ] Mode tanpa layar, kamera uang, dan QRIS bernominal dicoba langsung di HP
+- [x] Pesan sendiri lewat QR (menu di tautan, pesanan di kode QR, tanpa server)
+- [x] Tagih utang lewat WhatsApp dengan QRIS bernominal di halaman tagihan
+- [x] Foto nota grosir jadi stok, harga modal, dan pengeluaran belanja (Tesseract di browser)
+- [ ] Mode tanpa layar, kamera uang, QRIS bernominal, dan pindai pesanan dicoba langsung di HP

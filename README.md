@@ -21,6 +21,9 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 
 | Fitur | Keterangan |
 |---|---|
+| Pesan sendiri lewat QR | Pembeli memindai poster QR menu, memilih pesanan di HP-nya tanpa daftar atau pasang aplikasi, lalu HP-nya menampilkan kode QR pesanan. Kasir memindai kode itu dan semua barang langsung masuk struk. Menu ada di tautan dan pesanan ada di kode QR, jadi tidak perlu server. Harga selalu mengikuti kasir. |
+| Tagih utang, bayar QRIS | Tombol Tagih lewat WhatsApp mengirim pesan sopan berisi tautan tagihan. Pelanggan membuka rincian utangnya dan QRIS dengan nominal sisa utang, menyimpannya ke galeri, lalu membayar dari e-wallet atau m-banking. |
+| Foto nota jadi stok | Foto nota belanja grosir dibaca di HP memakai Tesseract (sumber terbuka, tanpa server). Barang dicocokkan dengan produk toko, pemilik memeriksa setiap baris, dan aplikasi memperingatkan bila harga modal naik sampai laba menipis. Stok, harga modal, dan pengeluaran belanja tercatat sekaligus. |
 | Mode kasir tanpa layar | Seluruh transaksi lewat percakapan: aplikasi membacakan pesanan, menunggu jawaban "ya" atau "tidak" (termasuk *nggih* dan *muhun*), lalu menyimpan dan menyebut kembalian. Untuk tangan yang sibuk atau kasir tunanetra. |
 | Kenali uang lewat kamera | Arahkan uang kertas ke kamera, nominalnya diucapkan, dijumlahkan, dan kembaliannya dihitung. Mengenali warna tiap pecahan tanpa AI dan bisa "diajari" dengan uang sendiri bila cahaya warung berbeda. |
 | Rapor Usaha | Catatan kasir diringkas menjadi laporan satu halaman siap cetak: omzet dan laba per bulan, hari buka, cara bayar, piutang, skor kesehatan usaha dari enam komponen, dan perkiraan cicilan yang aman. |
@@ -131,7 +134,9 @@ Semua gratis dan berjalan di browser.
 - Web Audio (AnalyserNode) untuk spektrum suara, getUserMedia dan Canvas untuk kamera uang
 - Web Bluetooth dan perintah ESC/POS untuk printer struk termal
 - Geolocation, Leaflet, dan peta OpenStreetMap untuk peta jualan
-- qrcode untuk kode QR struk digital
+- qrcode dan jsQR untuk membuat dan memindai kode QR (struk, menu, pesanan, tagihan)
+- Tesseract.js dengan data bahasa Indonesia untuk membaca foto nota, berjalan di browser
+- BarcodeDetector bawaan Chrome untuk memindai kode QR dari kamera
 - vite-plugin-pwa untuk mode offline dan pemasangan di HP
 - lucide-react untuk ikon, Plus Jakarta Sans dan IBM Plex Mono untuk huruf
 - Vitest untuk unit test
@@ -197,6 +202,10 @@ npm run preview    # mencoba versi produksi secara lokal
 6. Lihat hasilnya di Laporan, Produk (stok berkurang), dan Utang.
 7. Coba **Mode tanpa layar** di Kasir, **Hitung uang dengan kamera** saat bayar tunai, lalu buka **Rapor usaha** dan **Buku kas** (di HP lewat menu Lainnya).
 
+8. Buka **Menu pesan sendiri** (di HP lewat Lainnya), tekan **Coba sebagai pembeli**, pilih pesanan, lalu pindai kode pesanannya dari Kasir dengan **Pindai pesanan pembeli**.
+9. Di **Produk**, tekan **Foto nota belanja** lalu **Coba contoh nota**. Periksa hasilnya, lalu masukkan ke stok.
+10. Di **Utang**, buka salah satu pelanggan lalu tekan **Tagih lewat WhatsApp**.
+
 Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih dari contoh di bawahnya.
 
 ## Keterbatasan
@@ -207,6 +216,8 @@ Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih d
 - Gambar peta butuh internet; daftar tempat dan jadwal tetap terbaca tanpa internet.
 - Chrome Android tidak mengizinkan dua pengguna mikrofon sekaligus, jadi di HP dan tablet spektrum suara digerakkan oleh kata yang dikenali, bukan oleh mikrofon. Bila suara tidak terdengar, **Tes suara** di Pengaturan mencatat di langkah mana suara berhenti. Di tablet, matikan mode Situs desktop di Chrome supaya tampilan pas.
 - Skor di Rapor Usaha adalah penilaian sederhana aplikasi, bukan penilaian resmi bank.
+- Pembaca nota bisa salah membaca tulisan buram atau tulisan tangan. Karena itu setiap baris diperiksa pemilik dulu, dan tebakan yang kurang yakin tidak langsung dicentang. Pertama kali dipakai, mesin baca nota diunduh sekitar 5 MB.
+- Pesanan lewat QR memakai daftar menu saat poster dicetak. Kalau barang atau harga berubah, cetak ulang posternya; harga akhir selalu mengikuti kasir.
 - QRIS bernominal tidak bisa memastikan uang sudah masuk, karena aplikasi web tidak boleh membaca notifikasi HP. Kasir tetap mengecek notifikasi di aplikasi QRIS sebelum menyimpan transaksi.
 
 ## Rencana pengembangan
@@ -216,5 +227,5 @@ Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih d
 
 ## Deklarasi penggunaan AI
 
-Sesuai aturan lomba yang membolehkan AI pair-programming, kode aplikasi ini ditulis bersama asisten AI (Claude) selama masa lomba 17 sampai 23 Desember 2026, dengan arahan, pengujian, dan keputusan dari peserta. Aplikasinya sendiri tidak memakai layanan AI: parser suara, asisten, mode tanpa layar, pengenal uang, ramalan stok, analisis keranjang, rapor, dan laporan adalah logika yang ditulis langsung di kode dan diuji dengan unit test.
+Sesuai aturan lomba yang membolehkan AI pair-programming, kode aplikasi ini ditulis bersama asisten AI (Claude) selama masa lomba 17 sampai 23 Desember 2026, dengan arahan, pengujian, dan keputusan dari peserta. Aplikasinya sendiri tidak memakai layanan AI: parser suara, asisten, mode tanpa layar, pengenal uang, pembaca nota (mesin OCR sumber terbuka yang berjalan di HP, bukan layanan AI berbayar), ramalan stok, analisis keranjang, rapor, dan laporan adalah logika yang ditulis langsung di kode dan diuji dengan unit test.
 
