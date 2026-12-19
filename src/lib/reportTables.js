@@ -98,7 +98,7 @@ export function buildReport(kind, { transactions = [], expenses = [], openDebts 
   if (kind === 'pengeluaran') {
     const list = expenses.filter(inRange).sort((a, b) => a.createdAt - b.createdAt)
     return {
-      columns: [{ label: 'Waktu' }, { label: 'Keterangan' }, { label: 'Jenis' }, { label: 'Nominal', money: true }],
+      columns: [{ label: 'Waktu' }, { label: 'Keterangan', wrap: true }, { label: 'Jenis' }, { label: 'Nominal', money: true }],
       rows: list.map((e) => [formatDateTime(e.createdAt), e.note, EXPENSE_CATEGORIES[e.category]?.label ?? 'Lainnya', e.amount]),
       total: ['Total', `${formatNumber(list.length)} catatan`, '', list.reduce((s, e) => s + e.amount, 0)],
     }
@@ -127,7 +127,7 @@ export function buildReport(kind, { transactions = [], expenses = [], openDebts 
   const list = transactions.filter(inRange).sort((a, b) => a.createdAt - b.createdAt)
   const valid = counted(list)
   return {
-    columns: [{ label: 'Struk' }, { label: 'Waktu' }, { label: 'Barang' }, { label: 'Bayar' }, { label: 'Total', money: true }],
+    columns: [{ label: 'Struk' }, { label: 'Waktu' }, { label: 'Barang', wrap: true }, { label: 'Bayar' }, { label: 'Total', money: true }],
     rows: list.map((t) => [
       receiptNumber(t),
       formatDateTime(t.createdAt),
