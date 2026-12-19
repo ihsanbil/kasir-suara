@@ -233,10 +233,15 @@
   }
 }
 .terpal {
-  /* Terpal warung: garis hijau dan putih dengan tepi bergelombang. */
-  background:
-    radial-gradient(circle at 50% 0, transparent 9px, var(--color-lantai) 9.5px) 0 100% / 24px 8px repeat-x,
-    repeating-linear-gradient(90deg, var(--color-rolling) 0 24px, #fff 24px 48px);
+  /* Terpal warung: garis kuning dan putih, ujung bawahnya melengkung per lembar. */
+  height: 22px;
+  background: repeating-linear-gradient(90deg, var(--color-terpal) 0 18px, #fff 18px 36px);
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat,
+    radial-gradient(circle 9px at 50% 0, #000 96%, #0000) bottom / 18px 9px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat,
+    radial-gradient(circle 9px at 50% 0, #000 96%, #0000) bottom / 18px 9px repeat-x;
 }
 .muncul {
   animation: muncul 360ms ease-out both;

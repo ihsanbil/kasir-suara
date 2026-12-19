@@ -97,8 +97,8 @@ export default function LandingPage() {
   return (
     <div className="min-h-dvh bg-lantai text-tinta">
       {/* Terpal: ciri warung, garis hijau putih di atas halaman. */}
-      <div className="terpal h-4" aria-hidden="true" />
       <header className="bg-rolling text-white">
+        <div className="terpal" aria-hidden="true" />
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-4 md:px-8">
           <span className="grid size-10 place-items-center rounded-xl bg-white">
             <img src="/icon.svg" alt="" className="size-7" />
