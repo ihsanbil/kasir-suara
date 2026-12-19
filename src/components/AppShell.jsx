@@ -16,6 +16,7 @@ import { useRole, lockOwner } from '../hooks/useRole.js'
 import { useCloud } from '../hooks/useCloud.js'
 import { isOwnerRoute } from '../lib/roles.js'
 import { ProfileMenu } from './ProfileMenu.jsx'
+import { AuthNotice } from './AuthNotice.jsx'
 import { greeting } from '../lib/greeting.js'
 import { setGuest } from '../services/cloud.js'
 
@@ -143,6 +144,7 @@ export function AppShell({ children }) {
         </header>
 
         <DesktopSiteHint />
+        <AuthNotice className="mx-4 mt-3 lg:mx-8" />
         {cloud.conflict && isOwner && (
           <div className="mx-4 mt-3 rounded-xl bg-terpal-soft px-4 py-3 text-kecil lg:mx-8" role="alert">
             Data di akun dan di HP ini sama-sama berubah.{' '}

@@ -22,3 +22,13 @@ describe('arah sinkron akun', () => {
     expect(syncDirection({ remoteAt: t(11), lastSync: t(10), dirty: true, hasLocal: true })).toBe('conflict')
   })
 })
+
+describe('readAuthReturn', () => {
+  it('mengenali tautan aktivasi dan tautan kedaluwarsa', async () => {
+    const { readAuthReturn } = await import('./cloud.js')
+    expect(readAuthReturn('#access_token=abc&type=signup').tone).toBe('ok')
+    expect(readAuthReturn('#error=access_denied&error_description=Email+link+is+invalid').tone).toBe('error')
+    expect(readAuthReturn('#WzEsIldhcnVuZy')).toBe(null)
+    expect(readAuthReturn('')).toBe(null)
+  })
+})

@@ -27,7 +27,7 @@ const DEBOUNCE_MS = 6000
 
 // --- status sinkron yang bisa didengar komponen ---------------------------------
 const listeners = new Set()
-let status = { user: null, authReady: false, state: 'idle', lastSync: null, error: '', conflict: null }
+let status = { user: null, authReady: false, state: 'idle', lastSync: null, error: '', conflict: null, authNotice: null }
 
 function readSaved() {
   try {
@@ -89,16 +89,55 @@ const deviceName = () => {
 export function explainAuthError(error) {
   const message = String(error?.message ?? error ?? '')
   if (/invalid login credentials/i.test(message)) return 'Email atau kata sandinya belum cocok. Coba cek lagi ya.'
-  if (/email not confirmed/i.test(message)) return 'Emailnya belum dikonfirmasi. Buka email dari Wara, tekan tautannya, lalu masuk lagi.'
+  if (/email not confirmed/i.test(message)) return 'Emailnya belum diaktifkan. Masukkan kode yang dikirim ke emailmu.'
   if (/already registered|already exists/i.test(message)) return 'Email ini sudah terdaftar. Langsung masuk saja ya.'
+  if (/token has expired|invalid token|otp_expired|token.*invalid/i.test(message)) return 'Kodenya salah atau sudah kedaluwarsa. Cek lagi, atau kirim ulang kodenya.'
+  if (/not authorized/i.test(message)) return 'Email ini belum bisa menerima email konfirmasi dari Wara. Untuk sementara, coba lihat-lihat tanpa akun dulu.'
+  if (/email rate limit|over_email_send_rate_limit/i.test(message)) return 'Email konfirmasi sudah terlalu sering dikirim. Tunggu sekitar satu jam, lalu coba lagi ya.'
   if (/password/i.test(message) && /6/.test(message)) return 'Kata sandinya minimal 6 huruf atau angka.'
   if (/rate limit|too many/i.test(message)) return 'Kebanyakan percobaan. Tunggu beberapa menit, lalu coba lagi ya.'
   if (/fetch|network/i.test(message)) return 'Internetnya sedang putus. Coba lagi sebentar, data di HP ini tetap aman.'
   return message || 'Ada yang belum beres. Coba lagi ya.'
 }
 
+/** Tautan di email konfirmasi kembali ke halaman utama Wara, lalu langsung masuk. */
+const confirmRedirect = () => window.location.origin + '/'
+
+export function emailNotConfirmed(message) {
+  return /belum diaktifkan/i.test(String(message ?? ''))
+}
+
+/** Kirim ulang email konfirmasi pendaftaran. */
+export async function resendConfirmation(email) {
+  const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: confirmRedirect() } })
+  if (error) throw new Error(explainAuthError(error))
+}
+
+/** Aktifkan akun dengan kode dari email pendaftaran. Setelah berhasil, langsung masuk. */
+export async function verifySignupCode(email, code) {
+  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'signup' })
+  if (error) throw new Error(explainAuthError(error))
+}
+
+export const dismissAuthNotice = () => setStatus({ authNotice: null })
+
+/**
+ * Baca hasil tautan konfirmasi di alamat (#type=signup atau #error=...).
+ * Dipanggil sebelum Supabase membaca sesi dari alamat.
+ */
+export function readAuthReturn(hash) {
+  const params = new URLSearchParams(String(hash ?? '').replace(/^#/, ''))
+  if (params.get('error') || params.get('error_description')) {
+    return { tone: 'error', text: 'Tautan konfirmasinya sudah kedaluwarsa atau sudah dipakai. Masuk lagi, lalu kirim ulang email konfirmasi.' }
+  }
+  if (params.get('type') === 'signup' && params.get('access_token')) {
+    return { tone: 'ok', text: 'Emailmu sudah aktif. Selamat datang di Wara!' }
+  }
+  return null
+}
+
 export async function signUp(email, password) {
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + '/pengaturan' } })
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: confirmRedirect() } })
   if (error) throw new Error(explainAuthError(error))
   return { needsConfirm: !data.session }
 }
@@ -227,6 +266,12 @@ let started = false
 export function startCloudSync() {
   if (started) return
   started = true
+  const notice = readAuthReturn(window.location.hash)
+  if (notice) {
+    setStatus({ authNotice: notice })
+    // Pesan kesalahan dari tautan tidak dihapus Supabase sendiri, jadi bersihkan alamatnya.
+    if (notice.tone === 'error') window.history.replaceState(null, '', window.location.pathname)
+  }
   for (const name of SYNC_TABLES) {
     const table = db.table(name)
     table.hook('creating', scheduleUpload)

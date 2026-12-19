@@ -1,15 +1,18 @@
 import { useState } from 'react'
-import { Eye, EyeOff, LogIn, MailCheck, UserPlus } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, LogIn, MailCheck, RotateCw, ShieldCheck, UserPlus } from 'lucide-react'
 import { Field } from './ui.jsx'
-import { signIn, signUp } from '../services/cloud.js'
+import { emailNotConfirmed, resendConfirmation, signIn, signUp, verifySignupCode } from '../services/cloud.js'
 import { useToast } from '../hooks/useToast.jsx'
 
 const HEADINGS = {
-  daftar: ['Bikin akun dulu, gratis', 'Pakai email yang biasa kamu buka.'],
+  daftar: ['Bikin akun dulu, gratis', 'Pakai email yang biasa kamu buka. Kami kirim kode untuk mengaktifkannya.'],
   masuk: ['Selamat datang lagi', 'Masuk pakai email dan kata sandimu.'],
 }
 
-/** Formulir masuk dan daftar akun pemilik, dipakai di layar awal dan di Pengaturan. */
+/**
+ * Formulir masuk dan daftar akun pemilik, dipakai di layar awal dan di Pengaturan.
+ * Daftar wajib mengaktifkan email: setelah daftar, kode dari email diketik di sini.
+ */
 export function AuthForm({ large = false, initialMode = 'masuk' }) {
   const toast = useToast()
   const [mode, setMode] = useState(initialMode)
@@ -18,7 +21,10 @@ export function AuthForm({ large = false, initialMode = 'masuk' }) {
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [sentTo, setSentTo] = useState('')
+  // Email yang menunggu diaktifkan dengan kode.
+  const [pending, setPending] = useState('')
+  const [code, setCode] = useState('')
+  const [resent, setResent] = useState(false)
 
   const switchTo = (value) => {
     setMode(value)
@@ -29,14 +35,11 @@ export function AuthForm({ large = false, initialMode = 'masuk' }) {
     e.preventDefault()
     setBusy(true)
     setError('')
-    setSentTo('')
     try {
       if (mode === 'daftar') {
         const { needsConfirm } = await signUp(email.trim(), password)
-        if (needsConfirm) {
-          setSentTo(email.trim())
-          setMode('masuk')
-        } else toast('Akunmu sudah jadi. Selamat datang di Wara!')
+        if (needsConfirm) setPending(email.trim())
+        else toast('Akunmu sudah jadi. Selamat datang di Wara!')
       } else {
         await signIn(email.trim(), password)
         toast('Berhasil masuk. Selamat jualan!')
@@ -46,12 +49,101 @@ export function AuthForm({ large = false, initialMode = 'masuk' }) {
       setError(err.message)
       // Email sudah terdaftar: langsung pindahkan ke Masuk supaya tidak bingung.
       if (/sudah terdaftar/i.test(err.message)) setMode('masuk')
+      // Belum diaktifkan: buka langkah kode.
+      if (emailNotConfirmed(err.message)) setPending(email.trim())
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const verify = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await verifySignupCode(pending, code.trim())
+      toast('Emailmu sudah aktif. Selamat datang di Wara!')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const resend = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await resendConfirmation(pending)
+      setResent(true)
+      toast('Kode baru sudah dikirim')
+    } catch (err) {
+      setError(err.message)
     } finally {
       setBusy(false)
     }
   }
 
   const field = large ? 'input min-h-14 text-sedang' : 'input'
+  const errorBox = error && (
+    <p role="alert" className="rounded-xl bg-cabai-soft p-3 text-kecil font-semibold text-cabai muncul">
+      {error}
+    </p>
+  )
+
+  if (pending) {
+    return (
+      <form onSubmit={verify} className="flex flex-col gap-3 muncul">
+        <span className="grid size-14 place-items-center rounded-2xl bg-rolling-soft text-rolling">
+          <MailCheck size={28} aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className={`${large ? 'text-sedang' : ''} font-bold`}>Cek emailmu ya</h2>
+          <p className="text-abu">
+            Kami kirim kode aktivasi ke <strong className="break-all text-tinta">{pending}</strong>. Ketik kodenya di bawah. Kalau tidak ada, cek folder Spam atau Promosi.
+          </p>
+        </div>
+        <Field label="Kode dari email">
+          {(props) => (
+            <input
+              {...props}
+              className={`${field} text-center font-struk text-judul tracking-[0.4em]`}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="000000"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+              autoFocus
+            />
+          )}
+        </Field>
+        {errorBox}
+        <button type="submit" className={`btn btn-primary ${large ? 'min-h-14 text-sedang' : ''}`} disabled={busy || code.length < 6}>
+          <ShieldCheck size={20} aria-hidden="true" />
+          {busy ? 'Sebentar ya' : 'Aktifkan akun'}
+        </button>
+        <button type="button" className="btn btn-quiet" disabled={busy} onClick={resend}>
+          <RotateCw size={18} aria-hidden="true" />
+          {resent ? 'Kirim ulang lagi' : 'Kirim ulang kode'}
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          disabled={busy}
+          onClick={() => {
+            setPending('')
+            setCode('')
+            setError('')
+            setResent(false)
+          }}
+        >
+          <ArrowLeft size={18} aria-hidden="true" />
+          Ganti email
+        </button>
+      </form>
+    )
+  }
+
   const [heading, sub] = HEADINGS[mode]
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
@@ -80,16 +172,6 @@ export function AuthForm({ large = false, initialMode = 'masuk' }) {
         <div key={mode} className="muncul pt-1">
           <h2 className="text-sedang font-bold">{heading}</h2>
           <p className="text-abu">{sub}</p>
-        </div>
-      )}
-
-      {sentTo && (
-        <div className="flex items-start gap-3 rounded-xl bg-rolling-soft p-3 muncul" role="status">
-          <MailCheck size={22} className="mt-0.5 shrink-0 text-rolling" aria-hidden="true" />
-          <p>
-            <span className="block font-bold">Cek email kamu ya</span>
-            Kami kirim tautan ke <strong className="break-all">{sentTo}</strong>. Tekan tautannya, lalu kembali ke sini dan masuk.
-          </p>
         </div>
       )}
 
@@ -133,11 +215,7 @@ export function AuthForm({ large = false, initialMode = 'masuk' }) {
           </div>
         )}
       </Field>
-      {error && (
-        <p role="alert" className="rounded-xl bg-cabai-soft p-3 text-kecil font-semibold text-cabai muncul">
-          {error}
-        </p>
-      )}
+      {errorBox}
       <button type="submit" className={`btn btn-primary ${large ? 'min-h-14 text-sedang' : ''}`} disabled={busy || !email.trim() || password.length < 6}>
         {mode === 'daftar' ? <UserPlus size={20} aria-hidden="true" /> : <LogIn size={20} aria-hidden="true" />}
         {busy ? 'Sebentar ya' : mode === 'daftar' ? 'Daftar sekarang' : 'Masuk'}

@@ -12,7 +12,7 @@ import { CartProvider } from '../../hooks/CartContext.jsx'
 
 markAuthReadyForTests()
 describe('pengaturan awal', () => {
-  it('muncul sebagai jendela saat pertama dibuka dan berjalan empat langkah', async () => {
+  it('muncul sebagai jendela saat pertama dibuka dan berjalan dari PIN sampai barang', async () => {
     window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
     HTMLDialogElement.prototype.showModal ??= function () {
       this.open = true
@@ -31,6 +31,14 @@ describe('pengaturan awal', () => {
         </SettingsProvider>
       </MemoryRouter>,
     )
+    expect(await screen.findByRole('heading', { name: 'Buat PIN pemilik' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('PIN pemilik'), { target: { value: '2468' } })
+    fireEvent.change(screen.getByLabelText('Ulangi PIN'), { target: { value: '2468' } })
+    fireEvent.click(screen.getByRole('button', { name: /Pasang PIN/ }))
+    expect(await screen.findByRole('heading', { name: 'Catat kode cadangan ini' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Sudah saya catat/ }))
+    expect(await screen.findByRole('heading', { name: 'Isi profil warungmu' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Nama pemilik'), { target: { value: 'Sri Wahyuni' } })
     fireEvent.change(await screen.findByLabelText('Nama usaha'), { target: { value: 'Warung Bu Sri' } })
     fireEvent.click(screen.getByRole('button', { name: /Lanjut/ }))
     expect(await screen.findByRole('heading', { name: 'Jualannya seperti apa?' })).toBeTruthy()

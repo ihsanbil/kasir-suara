@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { UserCog, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { Field } from './ui.jsx'
-import { useRole, lockOwner } from '../hooks/useRole.js'
+import { useRole, lockOwner, unlockOwner } from '../hooks/useRole.js'
 import { removeOwnerPin, setOwnerPin } from '../services/ownerPin.js'
 import { validPin } from '../lib/roles.js'
 import { useToast } from '../hooks/useToast.jsx'
@@ -24,6 +24,8 @@ export function OwnerPinSettings() {
     e.preventDefault()
     if (!validPin(pin) || pin !== again) return
     const recovery = await setOwnerPin(pin)
+    // Yang baru memasang PIN tetap terbuka sebagai pemilik, supaya kode cadangan sempat dicatat.
+    unlockOwner()
     setCode(recovery)
     setPin('')
     setAgain('')
