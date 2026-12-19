@@ -214,14 +214,14 @@ npm run preview    # mencoba versi produksi secara lokal
 
 8. Buka **Data master** lalu **Menu pesan sendiri**, tekan **Coba sebagai pembeli**, pilih pesanan, lalu pindai kode pesanannya dari Kasir dengan **Pindai pesanan pembeli**.
 9. Di **Transaksi** lalu **Stok masuk**, tekan **Foto nota belanja** lalu **Coba contoh nota**. Barang yang sudah ada bertambah stoknya, yang belum ada jadi produk baru. Tekan satu tombol simpan.
-10. Di **Transaksi** lalu **Utang**, bagian **Tagihan jatuh tempo** di atas menampilkan Pak Darto. Buka namanya, isi nomor WhatsApp (pakai nomor sendiri saat mencoba), lalu tekan **Ingatkan**. Saat mencatat utang baru di Kasir, nomor WhatsApp pelanggan wajib diisi.
+10. Di **Transaksi** lalu **Utang**, bagian **Tagihan jatuh tempo** di atas menampilkan Pak Darto. Buka namanya, isi nomor WhatsApp (pakai nomor sendiri saat mencoba), lalu tekan **Ingatkan**. Saat mencatat utang baru di Kasir, nomor WhatsApp pelanggan dan tanggal bayar wajib diisi. Buka tautan tagihannya, pilih nominal cicilan, tekan **Sudah bayar**, lalu kembali ke Buku utang dan tekan **Terima** di bagian **Bayaran QRIS masuk**.
 
 Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih dari contoh di bawahnya.
 
 ## Keterbatasan
 
 - Pengenalan suara di Chrome memakai layanan Google, jadi butuh internet. Saat offline, tombol produk dan kolom ketik tetap bisa dipakai.
-- Data tersimpan di browser perangkat. Gunakan fitur cadangan sebelum ganti HP atau menghapus data browser.
+- Data tersimpan di browser perangkat dan disalin ke akun saat ada internet. Sebelum menghapus data browser, pastikan sinkron sudah selesai atau unduh cadangan.
 - Kamera uang mengenali warna, bukan gambar, sehingga tidak bisa mendeteksi uang palsu dan bisa keliru di cahaya ekstrem. Ajari kamera sekali di tempat jualan untuk hasil terbaik.
 - Gambar peta butuh internet; daftar tempat dan jadwal tetap terbaca tanpa internet.
 - Chrome Android tidak mengizinkan dua pengguna mikrofon sekaligus, jadi di HP dan tablet spektrum suara digerakkan oleh kata yang dikenali, bukan oleh mikrofon. Bila suara tidak terdengar, **Tes suara** di Pengaturan mencatat di langkah mana suara berhenti. Di tablet, matikan mode Situs desktop di Chrome supaya tampilan pas.
@@ -235,8 +235,8 @@ Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih d
 
 ## Rencana pengembangan
 
-- Versi aplikasi Android yang membaca notifikasi pembayaran QRIS (dengan izin pemilik), sehingga status bayar langsung berubah saat uang masuk.
-- Sinkronisasi cadangan antar-HP untuk warung dengan lebih dari satu kasir.
+- Versi aplikasi Android (sedang dikembangkan dengan Tauri 2) yang membaca notifikasi pembayaran QRIS dengan izin pemilik, sehingga status bayar langsung berubah saat uang masuk.
+- Konfirmasi cicilan QRIS otomatis di versi Android, tanpa pemilik menekan Terima.
 
 ## Deklarasi penggunaan AI
 
