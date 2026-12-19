@@ -8,8 +8,10 @@ import { db } from '../db/database.js'
 export function sanitizeProduct(input) {
   const name = String(input.name ?? '').trim()
   if (!name) throw new Error('Nama produk wajib diisi.')
-  const price = Math.round(Number(input.price))
-  if (!Number.isFinite(price) || price <= 0) throw new Error('Harga jual harus lebih dari nol.')
+  const isIngredient = Boolean(input.isIngredient)
+  const price = Math.round(Number(input.price) || 0)
+  // Bahan baku tidak dijual, jadi boleh tanpa harga jual.
+  if (!isIngredient && (!Number.isFinite(price) || price <= 0)) throw new Error('Harga jual harus lebih dari nol.')
   const cost = Math.round(Number(input.cost) || 0)
   if (cost < 0) throw new Error('Harga modal tidak boleh negatif.')
   const stock = Number(input.stock) || 0
@@ -21,9 +23,19 @@ export function sanitizeProduct(input) {
     (a) => a !== name.toLowerCase(),
   )
 
+  // Resep: hanya untuk produk jual, takaran harus lebih dari nol, satu bahan sekali saja.
+  const seen = new Set()
+  const recipe = isIngredient
+    ? []
+    : (Array.isArray(input.recipe) ? input.recipe : [])
+        .map((part) => ({ productId: Number(part.productId), qty: Number(part.qty) }))
+        .filter((part) => part.productId && part.qty > 0 && !seen.has(part.productId) && seen.add(part.productId))
+
   return {
     name,
     price,
+    isIngredient,
+    recipe,
     cost,
     stock,
     minStock,
@@ -94,7 +106,8 @@ export function stockHistory(productId, limit = 20) {
   return db.stockMoves.where('productId').equals(productId).reverse().limit(limit).toArray()
 }
 
-/** Produk dengan stok di bawah atau sama dengan batas minimum. */
+/** Produk dengan stok di bawah atau sama dengan batas minimum. Produk beresep mengikuti bahannya. */
 export function isLowStock(product) {
+  if (product.recipe?.length) return false
   return product.minStock > 0 && product.stock <= product.minStock
 }

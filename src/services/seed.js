@@ -69,6 +69,20 @@ export async function seedSampleData() {
     )
     const products = SAMPLE_PRODUCTS.map((p, i) => ({ ...p, id: ids[i] }))
 
+    // Bahan baku dan resep: Indomie dan telur ceplok dimasak dari bahan, jadi
+    // yang berkurang saat terjual adalah stok mi instan dan telur.
+    const [miId, telurId] = await db.products.bulkAdd(
+      [
+        { name: 'Mi instan', price: 0, cost: 3000, stock: 48, minStock: 12, unit: 'bungkus', category: 'Bahan', aliases: ['mie instan'], isIngredient: true, recipe: [] },
+        { name: 'Telur', price: 0, cost: 2000, stock: 9, minStock: 10, unit: 'butir', category: 'Bahan', aliases: ['telor'], isIngredient: true, recipe: [] },
+      ].map((p) => ({ ...p, createdAt: now, updatedAt: now })),
+      { allKeys: true },
+    )
+    const recipes = { 'Indomie Goreng': [{ productId: miId, qty: 1 }], 'Indomie Rebus': [{ productId: miId, qty: 1 }], 'Telur Ceplok': [{ productId: telurId, qty: 1 }] }
+    for (const product of products) {
+      if (recipes[product.name]) await db.products.update(product.id, { recipe: recipes[product.name] })
+    }
+
     const transactions = []
     const expenses = []
     const expense = (daysAgo, hour, amount, category, note, fromDrawer = true) => {

@@ -46,7 +46,7 @@ export const DEFAULT_SETTINGS = {
 }
 
 /** Satuan yang bisa dipilih saat menambah produk. */
-export const UNITS = ['pcs', 'bungkus', 'gelas', 'botol', 'porsi', 'kg', 'liter', 'sachet', 'renteng', 'dus']
+export const UNITS = ['pcs', 'bungkus', 'gelas', 'botol', 'porsi', 'butir', 'kg', 'ons', 'gram', 'liter', 'sachet', 'renteng', 'dus']
 
 /** Metode pembayaran yang dikenal aplikasi. */
 export const PAYMENT_METHODS = {

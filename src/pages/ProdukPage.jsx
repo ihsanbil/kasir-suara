@@ -1,13 +1,14 @@
 import { useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, Search, PackagePlus, Pencil, TriangleAlert, Package, History } from 'lucide-react'
+import { Plus, Search, PackagePlus, Pencil, TriangleAlert, Package, History, CookingPot, Trash2, Wheat } from 'lucide-react'
 import { db, UNITS } from '../db/database.js'
 import { createProduct, updateProduct, deleteProduct, adjustStock, restockMany, isLowStock, stockHistory } from '../services/products.js'
 import { rupiah, formatNumber, formatDateTime } from '../lib/format.js'
 import { normalizeName } from '../lib/parser/normalize.js'
 import { pickBestTranscript } from '../lib/parser/index.js'
 import { forecastProduct, daysLeftLabel, HISTORY_DAYS, SOON_DAYS } from '../lib/forecast.js'
+import { withComputedStock, expandToStock, recipeCost, hasRecipe } from '../lib/recipe.js'
 import { useToast } from '../hooks/useToast.jsx'
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition.js'
 import { useOnline } from '../hooks/useOnline.js'
@@ -16,10 +17,14 @@ import { Field, MoneyInput, Segmented, EmptyState } from '../components/ui.jsx'
 import { MicButton, CommandInput, Transcript } from '../components/Voice.jsx'
 import { VoiceConfirm } from '../components/VoiceConfirm.jsx'
 
-const EMPTY_FORM = { name: '', price: 0, cost: 0, stock: 0, minStock: 5, unit: 'pcs', category: '', aliases: '' }
+const EMPTY_FORM = { name: '', price: 0, cost: 0, stock: 0, minStock: 5, unit: 'pcs', category: '', aliases: '', isIngredient: false, recipe: [] }
 
 export default function ProdukPage() {
-  const products = useLiveQuery(() => db.products.orderBy('name').toArray(), [])
+  const rawProducts = useLiveQuery(() => db.products.orderBy('name').toArray(), [])
+  // Stok produk beresep dihitung dari bahannya (berapa porsi yang bisa dibuat).
+  const products = useMemo(() => (rawProducts ? withComputedStock(rawProducts) : undefined), [rawProducts])
+  const byId = useMemo(() => new Map((rawProducts ?? []).map((p) => [p.id, p])), [rawProducts])
+  const usage = useMemo(() => expandToStock(recentSales, byId), [recentSales, byId])
   const recentSales = useLiveQuery(
     () => db.transactions.where('createdAt').aboveOrEqual(Date.now() - HISTORY_DAYS * 86_400_000).toArray(),
     [],
@@ -39,7 +44,7 @@ export default function ProdukPage() {
     // Kata "stok masuk" ditambahkan di depan, jadi cukup sebut "indomie goreng dua puluh".
     const best = pickBestTranscript(
       transcripts.map((t) => (/^(stok masuk|tambah stok|restok)/i.test(t) ? t : `stok masuk ${t}`)),
-      products ?? [],
+      (products ?? []).filter((p) => !hasRecipe(p)),
     )
     if (!best?.parsed.restocks.length) {
       toast(`Tidak ada produk yang dikenali dari "${transcripts[0]}".`, { tone: 'error' })
@@ -55,6 +60,8 @@ export default function ProdukPage() {
     const q = normalizeName(query)
     return (products ?? []).filter((p) => {
       if (filter === 'menipis' && !isLowStock(p)) return false
+      if (filter === 'semua' && p.isIngredient) return false
+      if (filter === 'bahan' && !p.isIngredient) return false
       if (!q) return true
       return [p.name, p.category, ...(p.aliases ?? [])].some((s) => normalizeName(s).includes(q))
     })
@@ -119,6 +126,7 @@ export default function ProdukPage() {
           options={[
             { value: 'semua', label: 'Semua' },
             { value: 'menipis', label: `Stok menipis (${lowCount})` },
+            { value: 'bahan', label: `Bahan baku (${products.filter((p) => p.isIngredient).length})` },
           ]}
         />
       </div>
@@ -135,7 +143,11 @@ export default function ProdukPage() {
         </div>
       ) : visible.length === 0 ? (
         <p className="mt-8 text-center text-abu">
-          {filter === 'menipis' ? 'Semua stok masih aman.' : `Tidak ada produk yang cocok dengan "${query}".`}
+          {filter === 'menipis'
+            ? 'Semua stok masih aman.'
+            : filter === 'bahan' && !query
+              ? 'Belum ada bahan baku. Tambahkan bahan seperti telur atau mi instan, lalu pakai di resep produk.'
+              : `Tidak ada produk yang cocok dengan "${query}".`}
         </p>
       ) : (
         <ul className="panel mt-4 divide-y divide-garis overflow-hidden">
@@ -143,7 +155,7 @@ export default function ProdukPage() {
             <ProductRow
               key={product.id}
               product={product}
-              forecast={forecastProduct(product, recentSales)}
+              forecast={forecastProduct(product, product.isIngredient ? usage : recentSales)}
               onEdit={() => setEditing(product)}
               onRestock={() => setRestocking(product)}
             />
@@ -153,7 +165,9 @@ export default function ProdukPage() {
 
       {editing && (
         <ProductForm
-          product={editing === 'new' ? null : editing}
+          product={editing === 'new' ? null : byId.get(editing.id) ?? editing}
+          allProducts={rawProducts}
+          defaultIngredient={filter === 'bahan'}
           categories={[...new Set(products.map((p) => p.category))]}
           onClose={closeEditor}
           onSaved={(message) => {
@@ -200,8 +214,18 @@ function ProductRow({ product, forecast, onEdit, onRestock }) {
         <p className="flex items-center gap-2 font-semibold">
           <span className="truncate">{product.name}</span>
           {low && <TriangleAlert size={16} className="shrink-0 text-cabai" aria-label="Stok menipis" />}
+          {hasRecipe(product) && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-terpal-soft px-2 py-0.5 text-[0.72rem] font-semibold">
+              <CookingPot size={12} aria-hidden="true" /> Resep
+            </span>
+          )}
+          {product.isIngredient && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rolling-soft px-2 py-0.5 text-[0.72rem] font-semibold text-rolling">
+              <Wheat size={12} aria-hidden="true" /> Bahan
+            </span>
+          )}
         </p>
-        <p className="text-kecil font-semibold text-rolling sm:hidden">{rupiah(product.price)}</p>
+        {!product.isIngredient && <p className="text-kecil font-semibold text-rolling sm:hidden">{rupiah(product.price)}</p>}
         <p className="text-kecil text-abu">
           {product.category}
           {product.aliases?.length > 0 && <span>, dikenali juga sebagai {product.aliases.slice(0, 3).join(', ')}</span>}
@@ -213,17 +237,25 @@ function ProductRow({ product, forecast, onEdit, onRestock }) {
         )}
       </div>
       <div className="hidden text-right sm:block">
-        <p className="font-semibold">{rupiah(product.price)}</p>
-        {margin !== null && <p className="text-kecil text-abu">untung {rupiah(margin)}</p>}
+        {product.isIngredient ? (
+          <p className="text-kecil text-abu">modal {rupiah(product.cost)} per {product.unit}</p>
+        ) : (
+          <>
+            <p className="font-semibold">{rupiah(product.price)}</p>
+            {margin !== null && <p className="text-kecil text-abu">untung {rupiah(margin)}</p>}
+          </>
+        )}
       </div>
       <div className="w-24 text-right">
         <p className={`font-bold ${low || product.stock <= 0 ? 'text-cabai' : ''}`}>{formatNumber(product.stock)}</p>
-        <p className="text-kecil text-abu">{product.unit}</p>
+        <p className="text-kecil text-abu">{hasRecipe(product) ? `${product.unit} bisa dibuat` : product.unit}</p>
       </div>
       <div className="flex">
-        <button type="button" className="icon-btn text-rolling" onClick={onRestock} aria-label={`Tambah stok ${product.name}`} title="Tambah stok">
-          <PackagePlus size={20} aria-hidden="true" />
-        </button>
+        {!hasRecipe(product) && (
+          <button type="button" className="icon-btn text-rolling" onClick={onRestock} aria-label={`Tambah stok ${product.name}`} title="Tambah stok">
+            <PackagePlus size={20} aria-hidden="true" />
+          </button>
+        )}
         <button type="button" className="icon-btn" onClick={onEdit} aria-label={`Ubah ${product.name}`} title="Ubah">
           <Pencil size={18} aria-hidden="true" />
         </button>
@@ -232,10 +264,16 @@ function ProductRow({ product, forecast, onEdit, onRestock }) {
   )
 }
 
-function ProductForm({ product, categories, onClose, onSaved }) {
+function ProductForm({ product, categories, allProducts, defaultIngredient, onClose, onSaved }) {
   const [form, setForm] = useState(() =>
-    product ? { ...product, aliases: (product.aliases ?? []).join(', ') } : EMPTY_FORM,
+    product
+      ? { ...product, aliases: (product.aliases ?? []).join(', '), recipe: product.recipe ?? [], isIngredient: Boolean(product.isIngredient) }
+      : { ...EMPTY_FORM, isIngredient: defaultIngredient, unit: defaultIngredient ? 'butir' : 'pcs' },
   )
+  const ingredients = allProducts.filter((p) => p.isIngredient && p.id !== product?.id)
+  const byId = new Map(allProducts.map((p) => [p.id, p]))
+  const usesRecipe = !form.isIngredient && form.recipe.length > 0
+  const costFromRecipe = recipeCost(form.recipe.filter((r) => r.productId && r.qty > 0), byId)
   const [error, setError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const history = useLiveQuery(() => (product ? stockHistory(product.id) : []), [product?.id], [])
@@ -244,11 +282,13 @@ function ProductForm({ product, categories, onClose, onSaved }) {
   const submit = async (e) => {
     e.preventDefault()
     try {
+      // Modal produk beresep dihitung dari harga bahan.
+      const data = usesRecipe ? { ...form, cost: costFromRecipe } : form
       if (product) {
-        await updateProduct(product.id, form)
+        await updateProduct(product.id, data)
         onSaved(`${form.name} disimpan`)
       } else {
-        await createProduct(form)
+        await createProduct(data)
         onSaved(`${form.name} ditambahkan`)
       }
     } catch (err) {
@@ -302,22 +342,102 @@ function ProductForm({ product, categories, onClose, onSaved }) {
             <input {...props} className="input" value={form.name} onChange={(e) => set('name')(e.target.value)} placeholder="Misalnya Es Teh" autoFocus={!product} required />
           )}
         </Field>
-        <Field label="Harga jual">
-          {(props) => <MoneyInput {...props} value={form.price} onChange={set('price')} placeholder="0" />}
-        </Field>
-        <Field label="Harga modal" hint="Untuk menghitung laba. Boleh dikosongkan.">
-          {(props) => <MoneyInput {...props} value={form.cost} onChange={set('cost')} placeholder="0" />}
-        </Field>
-        <Field label="Stok sekarang">
-          {(props) => (
-            <input {...props} type="number" inputMode="decimal" className="input" value={form.stock} onChange={(e) => set('stock')(e.target.value)} />
-          )}
-        </Field>
-        <Field label="Ingatkan bila stok di bawah">
-          {(props) => (
-            <input {...props} type="number" inputMode="numeric" min="0" className="input" value={form.minStock} onChange={(e) => set('minStock')(e.target.value)} />
-          )}
-        </Field>
+        <div className="col-span-2">
+          <Segmented
+            label="Jenis barang"
+            value={form.isIngredient ? 'bahan' : 'jual'}
+            onChange={(v) => set('isIngredient')(v === 'bahan')}
+            options={[
+              { value: 'jual', label: 'Dijual ke pembeli' },
+              { value: 'bahan', label: 'Bahan baku' },
+            ]}
+            className="w-full"
+          />
+          <p className="field-hint">{form.isIngredient ? 'Bahan baku tidak muncul di kasir. Stoknya berkurang saat produk yang memakainya terjual.' : 'Muncul di kasir dan dikenali saat disebut.'}</p>
+        </div>
+        {!form.isIngredient && (
+          <Field label="Harga jual">
+            {(props) => <MoneyInput {...props} value={form.price} onChange={set('price')} placeholder="0" />}
+          </Field>
+        )}
+        {usesRecipe ? (
+          <div>
+            <p className="field-label">Harga modal</p>
+            <p className="flex min-h-12 items-center rounded-xl bg-lantai px-3.5 font-semibold ring-1 ring-garis">{rupiah(costFromRecipe)}</p>
+            <p className="field-hint">Dihitung dari harga bahan di resep.</p>
+          </div>
+        ) : (
+          <Field label={form.isIngredient ? `Harga modal per ${form.unit}` : 'Harga modal'} hint="Untuk menghitung laba. Boleh dikosongkan.">
+            {(props) => <MoneyInput {...props} value={form.cost} onChange={set('cost')} placeholder="0" />}
+          </Field>
+        )}
+
+        {!form.isIngredient && (
+          <div className="col-span-2 rounded-2xl bg-lantai p-3 ring-1 ring-garis">
+            <p className="flex items-center gap-2 font-semibold">
+              <CookingPot size={18} className="text-rolling" aria-hidden="true" /> Resep
+              <span className="font-normal text-abu">(boleh dilewati)</span>
+            </p>
+            <p className="text-kecil text-abu">Untuk makanan atau minuman racikan. Saat terjual, stok bahannya yang berkurang.</p>
+            {ingredients.length === 0 ? (
+              <p className="mt-2 text-kecil">Belum ada bahan baku. Tambahkan dulu lewat tombol Tambah produk dengan jenis Bahan baku.</p>
+            ) : (
+              <>
+                <ul className="mt-3 flex flex-col gap-2">
+                  {form.recipe.map((part, index) => (
+                    <li key={index} className="flex items-center gap-2">
+                      <select
+                        className="input min-w-0 flex-1"
+                        aria-label={`Bahan ke-${index + 1}`}
+                        value={part.productId || ''}
+                        onChange={(e) => set('recipe')(form.recipe.map((r, i) => (i === index ? { ...r, productId: Number(e.target.value) } : r)))}
+                      >
+                        <option value="">Pilih bahan</option>
+                        {ingredients.map((ing) => (
+                          <option key={ing.id} value={ing.id}>
+                            {ing.name}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="any"
+                        className="input w-20"
+                        aria-label={`Takaran bahan ke-${index + 1}`}
+                        value={part.qty}
+                        onChange={(e) => set('recipe')(form.recipe.map((r, i) => (i === index ? { ...r, qty: Number(e.target.value) } : r)))}
+                      />
+                      <span className="w-14 truncate text-kecil text-abu">{byId.get(part.productId)?.unit ?? ''}</span>
+                      <button type="button" className="icon-btn text-abu" onClick={() => set('recipe')(form.recipe.filter((_, i) => i !== index))} aria-label={`Hapus bahan ke-${index + 1}`}>
+                        <Trash2 size={17} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-kecil font-semibold text-rolling" onClick={() => set('recipe')([...form.recipe, { productId: 0, qty: 1 }])}>
+                  <Plus size={16} aria-hidden="true" /> Tambah bahan
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {!usesRecipe && (
+          <>
+            <Field label="Stok sekarang">
+              {(props) => (
+                <input {...props} type="number" inputMode="decimal" className="input" value={form.stock} onChange={(e) => set('stock')(e.target.value)} />
+              )}
+            </Field>
+            <Field label="Ingatkan bila stok di bawah">
+              {(props) => (
+                <input {...props} type="number" inputMode="numeric" min="0" className="input" value={form.minStock} onChange={(e) => set('minStock')(e.target.value)} />
+              )}
+            </Field>
+          </>
+        )}
         <Field label="Satuan">
           {(props) => (
             <select {...props} className="input" value={form.unit} onChange={(e) => set('unit')(e.target.value)}>

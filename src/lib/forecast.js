@@ -12,6 +12,7 @@
  * - berapa yang perlu dibeli supaya cukup untuk COVER_DAYS hari ke depan
  */
 import { dayKey, startOfDay } from './format.js'
+import { expandToStock, hasRecipe } from './recipe.js'
 
 /** Bobot hari terbaru. 0,3 cukup responsif tanpa terlalu terpengaruh satu hari ramai. */
 export const ALPHA = 0.3
@@ -78,8 +79,12 @@ export function forecastProduct(product, transactions, today = new Date()) {
  * dalam SOON_DAYS hari. Diurutkan dari yang paling cepat habis.
  */
 export function shoppingList(products, transactions, today = new Date()) {
+  // Yang dibeli adalah barang bergudang: penjualan produk beresep diubah menjadi pemakaian bahan.
+  const byId = new Map(products.map((p) => [p.id, p]))
+  const usage = expandToStock(transactions, byId)
   return products
-    .map((product) => ({ product, ...forecastProduct(product, transactions, today) }))
+    .filter((product) => !hasRecipe(product))
+    .map((product) => ({ product, ...forecastProduct(product, usage, today) }))
     .filter(
       ({ product, daysLeft, suggestQty }) =>
         suggestQty > 0 && ((daysLeft !== null && daysLeft <= SOON_DAYS) || (product.minStock > 0 && product.stock <= product.minStock)),

@@ -13,6 +13,7 @@ import { speak } from '../hooks/speak.js'
 import { pickBestTranscript, confidenceLevel } from '../lib/parser/index.js'
 import { routeQuestion } from '../lib/assistant.js'
 import { isExpenseCommand } from '../lib/expense.js'
+import { withComputedStock } from '../lib/recipe.js'
 import { rupiah, formatNumber } from '../lib/format.js'
 import { terbilangRupiah } from '../lib/terbilang.js'
 import { saveSale } from '../services/transactions.js'
@@ -33,7 +34,8 @@ import { HandsFree } from '../components/HandsFree.jsx'
 const EXAMPLES = ['dua es teh sama satu indomie goreng', 'tiga gorengan, bayar dua puluh ribu', 'hapus kopi', 'omzet hari ini berapa?']
 
 export default function KasirPage() {
-  const products = useLiveQuery(() => db.products.orderBy('name').toArray(), [])
+  // Bahan baku tidak dijual di kasir; stok produk beresep dihitung dari bahannya.
+  const products = useLiveQuery(async () => withComputedStock(await db.products.orderBy('name').toArray()).filter((p) => !p.isIngredient), [])
   const cart = useCartContext()
   const online = useOnline()
   // Struk dan pembayaran hanya dirender di satu tempat: kolom kanan atau lembar bawah.

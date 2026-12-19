@@ -13,12 +13,13 @@ import { normalizeName } from '../lib/parser/normalize.js'
 import { rupiah, formatNumber } from '../lib/format.js'
 import { groupDebts, settleCustomer } from '../services/debts.js'
 import { restockMany } from '../services/products.js'
+import { withComputedStock } from '../lib/recipe.js'
 
 /** Data toko yang dibutuhkan asisten, dibaca dari database lokal (31 hari terakhir). */
 export async function loadStoreData() {
   const since = Date.now() - 31 * 86_400_000
   const [products, transactions] = await Promise.all([
-    db.products.orderBy('name').toArray(),
+    db.products.orderBy('name').toArray().then(withComputedStock),
     db.transactions.where('createdAt').aboveOrEqual(since).toArray(),
   ])
   return { products, transactions }
