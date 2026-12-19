@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import QRCode from 'qrcode'
-import { Printer, ExternalLink, ScanLine, Smartphone, ShoppingBag } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Printer, Eye, ScanLine, Smartphone, ShoppingBag } from 'lucide-react'
 import { db } from '../db/database.js'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { menuProducts, menuUrl, MAX_MENU_ITEMS } from '../lib/selfOrder.js'
@@ -70,10 +71,10 @@ export default function MenuQrPage() {
               <Printer size={18} aria-hidden="true" />
               Cetak poster
             </button>
-            <a className="btn btn-quiet" href={url} target="_blank" rel="noopener">
-              <ExternalLink size={18} aria-hidden="true" />
+            <Link className="btn btn-quiet" to={`/menu?kembali=/qr-menu${new URL(url).hash}`}>
+              <Eye size={18} aria-hidden="true" />
               Coba sebagai pembeli
-            </a>
+            </Link>
           </div>
           <p className="mt-3 text-kecil text-abu print:hidden">Kalau harga atau barang berubah, cetak ulang posternya. Harga akhir selalu mengikuti kasir.</p>
         </>

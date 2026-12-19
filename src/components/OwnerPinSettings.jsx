@@ -34,7 +34,7 @@ export function OwnerPinSettings() {
   const digits = (setter) => (e) => setter(e.target.value.replace(/\D/g, '').slice(0, 6))
 
   return (
-    <section className="panel p-5" aria-labelledby="judul-peran">
+    <section id="pin" className="panel scroll-mt-24 p-5" aria-labelledby="judul-peran">
       <h2 id="judul-peran" className="mb-1 flex items-center gap-2 font-bold">
         <UserCog size={18} aria-hidden="true" /> Pemilik dan kasir
       </h2>

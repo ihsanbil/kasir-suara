@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck, Printer, MessageSquareText, Type, Check, RotateCcw } from 'lucide-react'
 import { BUSINESS_KINDS } from '../lib/business.js'
 import { QrisSettings } from '../components/QrisSettings.jsx'
@@ -41,6 +42,11 @@ export default function PengaturanPage() {
   const [confirmClear, setConfirmClear] = useState(false)
   const [storeName, setStoreName] = useState(settings.storeName)
   const productCount = useLiveQuery(() => db.products.count(), [], 0)
+  const { hash } = useLocation()
+  // Dari menu profil: langsung gulir ke bagian yang dipilih (#profil, #pin, #akun).
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [hash])
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
@@ -52,7 +58,7 @@ export default function PengaturanPage() {
         </button>
       </div>
 
-      <section className="panel p-5" aria-labelledby="judul-toko">
+      <section id="profil" className="panel scroll-mt-24 p-5" aria-labelledby="judul-toko">
         <h2 id="judul-toko" className="mb-3 flex items-center gap-2 font-bold">
           <Store size={18} aria-hidden="true" /> Profil usaha
         </h2>

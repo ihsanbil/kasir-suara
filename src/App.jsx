@@ -22,6 +22,7 @@ import PetaPage from './pages/PetaPage.jsx'
 import MenuPesanPage from './pages/MenuPesanPage.jsx'
 import TagihanPage from './pages/TagihanPage.jsx'
 import MenuQrPage from './pages/MenuQrPage.jsx'
+import { PreviewBar } from './components/PreviewBar.jsx'
 
 export default function App() {
   const location = useLocation()
@@ -30,10 +31,28 @@ export default function App() {
   const { isOwner } = useRole()
   const cloud = useCloud()
   // Struk digital dibuka oleh pembeli, jadi tampil tanpa menu kasir.
-  if (location.pathname === '/struk') return <StrukDigitalPage />
+  if (location.pathname === '/struk')
+    return (
+      <>
+        <PreviewBar />
+        <StrukDigitalPage />
+      </>
+    )
   // Menu pesan sendiri dan tagihan juga dibuka oleh pembeli di HP-nya.
-  if (location.pathname === '/menu') return <MenuPesanPage />
-  if (location.pathname === '/tagihan') return <TagihanPage />
+  if (location.pathname === '/menu')
+    return (
+      <>
+        <PreviewBar />
+        <MenuPesanPage />
+      </>
+    )
+  if (location.pathname === '/tagihan')
+    return (
+      <>
+        <PreviewBar />
+        <TagihanPage />
+      </>
+    )
   if (!ready || !cloud.authReady) return null
   // Layar pertama: masuk atau daftar akun, atau coba dulu tanpa akun.
   if (!cloud.user && !cloud.guest) return <LoginPage />

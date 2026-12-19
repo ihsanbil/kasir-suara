@@ -15,6 +15,7 @@ import { NotificationBell } from './NotificationBell.jsx'
 import { useRole, lockOwner } from '../hooks/useRole.js'
 import { useCloud } from '../hooks/useCloud.js'
 import { isOwnerRoute } from '../lib/roles.js'
+import { ProfileMenu } from './ProfileMenu.jsx'
 
 /**
  * Kerangka halaman: kepala, navigasi bawah di HP, dan rel samping di layar lebar.
@@ -112,24 +113,27 @@ export function AppShell({ children }) {
             </NavLink>
           ))}
         </nav>
-        {!slim && <p className="mt-auto pt-4 text-kecil text-white/70">Data tersimpan di perangkat ini.</p>}
+        {!slim && <p className="mt-auto pt-4 text-kecil text-white/70">{cloud.user ? 'Data tersimpan di akun dan di perangkat ini.' : 'Data tersimpan di perangkat ini.'}</p>}
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
         <header className="sticky top-0 z-20 flex items-center gap-3 bg-rolling px-4 py-3 text-white lg:hidden print:hidden">
           <Brand storeName={settings.storeName} compact />
           {!online && <OfflinePill />}
-          {pinSet && <RoleButton isOwner={isOwner} dark />}
+          {pinSet && !isOwner && <RoleButton isOwner={false} dark />}
           <NotificationBell dark />
+          <ProfileMenu dark />
         </header>
-        <div className="hidden items-center justify-between px-8 pt-6 lg:flex print:hidden">
-          <p className="text-abu">{formatDateLong(new Date())}</p>
-          <div className="flex items-center gap-3">
-            {!online && <OfflinePill dark />}
-            {pinSet && <RoleButton isOwner={isOwner} />}
-            <NotificationBell />
+        <header className="sticky top-0 z-20 hidden items-center gap-4 border-b border-garis bg-lantai/90 px-8 py-3 backdrop-blur lg:flex print:hidden">
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-bold">{settings.storeName}</p>
+            <p className="text-kecil text-abu">{formatDateLong(new Date())}</p>
           </div>
-        </div>
+          {!online && <OfflinePill dark />}
+          {pinSet && !isOwner && <RoleButton isOwner={false} />}
+          <NotificationBell />
+          <ProfileMenu />
+        </header>
 
         <DesktopSiteHint />
         {cloud.conflict && isOwner && (
