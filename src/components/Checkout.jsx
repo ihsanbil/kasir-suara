@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, ScanLine } from 'lucide-react'
+import { Check, ScanLine, CalendarDays } from 'lucide-react'
 import { Sheet } from './Sheet.jsx'
 import { MoneyCamera } from './MoneyCamera.jsx'
 import { QrisPay } from './QrisPay.jsx'
 import { Segmented, MoneyInput, Field } from './ui.jsx'
-import { rupiah } from '../lib/format.js'
+import { rupiah, dayKey, formatDateLong } from '../lib/format.js'
 import { suggestCash } from '../lib/cash.js'
 import { knownCustomers } from '../services/debts.js'
 import { PAYMENT_METHODS } from '../db/database.js'
 import { useSettings } from '../hooks/useSettings.jsx'
-import { DUE_CHOICES, displayPhone, normalizePhone } from '../lib/debtReminder.js'
+import { displayPhone, normalizePhone } from '../lib/debtReminder.js'
 import { recordDebtContact, contactKey } from '../services/debtContacts.js'
 
 /**
@@ -24,10 +24,17 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
   const customers = useLiveQuery(knownCustomers, [], [])
   const { settings } = useSettings()
   const [phone, setPhone] = useState('')
-  const [dueDays, setDueDays] = useState(7)
+  const [due, setDue] = useState('')
+  const today = dayKey(new Date())
   // Pelanggan lama: nomor WA yang pernah dicatat terisi sendiri.
   const known = settings.debtContacts?.[contactKey(customer)]
   const phoneOk = Boolean(normalizePhone(phone) || (!phone.trim() && known?.phone))
+  // Pelanggan yang masih punya jatuh tempo: tanggalnya terisi, bisa diganti.
+  const knownDue = known?.due && known.due >= today ? known.due : ''
+  useEffect(() => {
+    setDue(knownDue)
+  }, [knownDue])
+  const dueOk = Boolean(due) && due >= today
 
   // Nominal dari perintah suara ("bayar lima puluh ribu") ikut mengisi kolom ini.
   const paid = payment === 'exact' ? total : payment ?? 0
@@ -39,7 +46,7 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
   }, [payment])
 
   const canSave =
-    total > 0 && !saving && (method === 'qris' || (method === 'tunai' && paid >= total) || (method === 'utang' && customer.trim() && phoneOk))
+    total > 0 && !saving && (method === 'qris' || (method === 'tunai' && paid >= total) || (method === 'utang' && customer.trim() && phoneOk && dueOk))
 
   return (
     <form
@@ -47,7 +54,7 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
       onSubmit={async (e) => {
         e.preventDefault()
         if (!canSave) return
-        if (method === 'utang') await recordDebtContact(customer, { phone: phone || known?.phone, days: dueDays })
+        if (method === 'utang') await recordDebtContact(customer, { phone: phone || known?.phone, due })
         onSave({ method, paid, customer })
       }}
     >
@@ -144,13 +151,27 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
             )}
           </Field>
           {phone.trim() !== '' && !normalizePhone(phone) && <p className="-mt-2 text-kecil font-semibold text-cabai">Nomor belum lengkap. Contoh: 0812 3456 7890.</p>}
-          <p className="-mb-2 font-semibold">Ingatkan bayar dalam</p>
-          <Segmented
-            label="Ingatkan bayar dalam"
-            value={dueDays}
-            onChange={setDueDays}
-            options={DUE_CHOICES.map((d) => ({ value: d, label: `${d} hari` }))}
-          />
+          <label className="flex flex-col gap-1.5">
+            <span className="flex items-center gap-2 font-semibold">
+              <CalendarDays size={18} className="text-rolling" aria-hidden="true" />
+              Bayar paling lambat
+            </span>
+            <input
+              className="input min-h-13 text-sedang font-semibold"
+              type="date"
+              required
+              min={today}
+              value={due}
+              aria-invalid={Boolean(due) && !dueOk}
+              onChange={(e) => setDue(e.target.value)}
+              onClick={(e) => e.currentTarget.showPicker?.()}
+            />
+            {dueOk ? (
+              <span className="text-kecil text-abu">{formatDateLong(`${due}T12:00:00`)}</span>
+            ) : (
+              <span className="text-kecil font-semibold text-cabai">{due ? 'Pilih hari ini atau sesudahnya' : 'Ketuk untuk pilih tanggal'}</span>
+            )}
+          </label>
         </>
       )}
 

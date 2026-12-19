@@ -16,7 +16,7 @@ async function load() {
 const save = (value) => db.settings.put({ key: KEY, value })
 
 /** Dipanggil saat transaksi utang disimpan. */
-export async function recordDebtContact(name, { phone, days }) {
+export async function recordDebtContact(name, { phone, due, days }) {
   const key = keyOf(name)
   if (!key) return
   const all = await load()
@@ -25,7 +25,7 @@ export async function recordDebtContact(name, { phone, days }) {
   const stillOwes = open.some((trx) => keyOf(trx.customer) === key)
   const existing = all[key] ?? {}
   const base = stillOwes ? existing : { phone: existing.phone }
-  await save({ ...all, [key]: mergeContact(base, { phone, days }) })
+  await save({ ...all, [key]: mergeContact(base, { phone, due, days }) })
 }
 
 /** Mengubah nomor atau tanggal jatuh tempo dari Buku utang. */

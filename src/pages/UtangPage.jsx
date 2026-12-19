@@ -7,7 +7,7 @@ import { paidOf, remainingOf } from '../lib/debtPayments.js'
 import { acceptClaim, publishBill, refreshBill, rejectClaim } from '../services/billLinks.js'
 import { dropClaim, refreshClaims, useBillClaims } from '../hooks/useBillClaims.js'
 import { DebtPaymentPanel } from '../components/DebtPaymentPanel.jsx'
-import { rupiah, formatNumber, formatDateTime } from '../lib/format.js'
+import { rupiah, formatNumber, formatDateTime, dayKey } from '../lib/format.js'
 import { useToast } from '../hooks/useToast.jsx'
 import { EmptyState } from '../components/ui.jsx'
 import { useSettings } from '../hooks/useSettings.jsx'
@@ -289,7 +289,9 @@ export default function UtangPage() {
                           <input
                             className="input"
                             type="date"
+                            min={dayKey(new Date())}
                             value={contact.due ?? ''}
+                            onClick={(e) => e.currentTarget.showPicker?.()}
                             onChange={async (e) => {
                               await updateDebtContact(group.key, { due: e.target.value })
                               toast(e.target.value ? `Jatuh tempo ${group.name} diubah` : `Jatuh tempo ${group.name} dihapus`)
