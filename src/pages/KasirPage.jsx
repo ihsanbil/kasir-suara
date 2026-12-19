@@ -141,7 +141,7 @@ export default function KasirPage() {
     setScanning(false)
     const order = decodeOrder(text)
     if (!order) {
-      toast('Ini bukan kode pesanan Kasir Suara. Minta pembeli menekan Selesai pesan dulu.', { tone: 'error' })
+      toast('Ini bukan kode pesanan Wara. Minta pembeli menekan Selesai pesan dulu.', { tone: 'error' })
       return
     }
     const { matched, missing } = matchOrder(order, products)

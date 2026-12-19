@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Kasir Suara UMKM - aplikasi kasir berbasis suara untuk warung dan UMKM",
+  "description": "Wara - aplikasi kasir berbasis suara untuk warung dan UMKM",
   "scripts": {
     "predev": "node scripts/copy-ocr.mjs",
     "dev": "vite",

@@ -19,7 +19,7 @@ export async function exportBackup() {
 /** Mengganti seluruh data dengan isi file cadangan. Diperiksa dulu sebelum menimpa. */
 export async function importBackup(json) {
   if (json?.app !== 'kasir-suara' || typeof json.data !== 'object') {
-    throw new Error('File ini bukan cadangan Kasir Suara.')
+    throw new Error('File ini bukan cadangan Wara.')
   }
   for (const table of TABLES) {
     if (OPTIONAL.has(table) && json.data[table] === undefined) json.data[table] = []

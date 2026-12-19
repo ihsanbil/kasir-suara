@@ -1,12 +1,12 @@
-# Rencana Pengembangan Kasir Suara
+# Rencana Pengembangan Wara
 
-Dokumen ini adalah rencana kerja dan standar wajib proyek **Kasir Suara**, aplikasi kasir berbasis suara untuk warung dan UMKM. Dibuat untuk lomba PADECO 2026 kategori Vibe Coding (tema produktivitas). Semua keputusan di bawah wajib diikuti selama pengembangan dan dicek ulang sebelum pengumpulan.
+Dokumen ini adalah rencana kerja dan standar wajib proyek **Wara**, aplikasi kasir berbasis suara untuk warung dan UMKM. Dibuat untuk lomba PADECO 2026 kategori Vibe Coding (tema produktivitas). Semua keputusan di bawah wajib diikuti selama pengembangan dan dicek ulang sebelum pengumpulan.
 
 ## 1. Masalah dan solusi
 
 Pemilik warung mencatat penjualan sambil melayani pembeli. Tangan sibuk, pembeli antre, dan pencatatan sering dilewati. Akibatnya stok habis tanpa disadari, omzet tidak tercatat, dan utang pelanggan tercecer di buku tulis.
 
-Kasir Suara membuat pencatatan secepat bicara. Pemilik cukup bilang *"dua es teh sama satu indomie goreng"* dan aplikasi menyusun struk, menghitung total, mengurangi stok, lalu menyimpan transaksi. Tanpa biaya: tidak ada AI berbayar, tidak ada server, dan data tersimpan di perangkat sendiri.
+Wara membuat pencatatan secepat bicara. Pemilik cukup bilang *"dua es teh sama satu indomie goreng"* dan aplikasi menyusun struk, menghitung total, mengurangi stok, lalu menyimpan transaksi. Tanpa biaya: tidak ada AI berbayar, tidak ada server, dan data tersimpan di perangkat sendiri.
 
 ## 2. Siapa penggunanya
 

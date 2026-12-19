@@ -227,7 +227,7 @@ export default function PengaturanPage() {
             className="btn btn-quiet"
             onClick={async () => {
               const backup = await exportBackup()
-              downloadFile(`cadangan-kasir-suara-${dayKey(new Date())}.json`, JSON.stringify(backup), 'application/json')
+              downloadFile(`cadangan-wara-${dayKey(new Date())}.json`, JSON.stringify(backup), 'application/json')
               await update('lastBackupAt', Date.now())
               toast('File cadangan diunduh')
             }}
@@ -299,7 +299,7 @@ export default function PengaturanPage() {
         </div>
       </section>
 
-      <p className="pb-4 text-center text-kecil text-abu">Kasir Suara dibuat untuk PADECO 2026 oleh Ihsan Bilhaq.
+      <p className="pb-4 text-center text-kecil text-abu">Wara dibuat untuk PADECO 2026 oleh Ihsan Bilhaq.
         <br />
         Versi {new Date(__BUILD_TIME__).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
       </p>

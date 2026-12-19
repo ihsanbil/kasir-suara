@@ -184,7 +184,7 @@ export default function RaporPage() {
         <footer className="mt-6 flex items-end justify-between gap-6 border-t border-garis pt-4 text-kecil text-abu">
           <p className="flex max-w-md items-start gap-2">
             <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-            Disusun otomatis oleh Kasir Suara dari {formatNumber(rapor.count)} transaksi yang dicatat di aplikasi. Skor ini penilaian sederhana aplikasi, bukan penilaian resmi bank. Keputusan pinjaman tetap di bank atau koperasi.
+            Disusun otomatis oleh Wara dari {formatNumber(rapor.count)} transaksi yang dicatat di aplikasi. Skor ini penilaian sederhana aplikasi, bukan penilaian resmi bank. Keputusan pinjaman tetap di bank atau koperasi.
           </p>
           <div className="w-44 shrink-0 text-center">
             <div className="h-14 border-b border-tinta" />

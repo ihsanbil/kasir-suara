@@ -76,6 +76,6 @@ export function dailyRecap({ storeName, date, revenue, count, grossProfit, opera
     lines.push(`Uang di laci: ${idr(closing.counted)} (${diff === 0 ? 'pas' : diff > 0 ? `lebih ${idr(diff)}` : `kurang ${idr(-diff)}`})`)
   }
   if (best.length) lines.push('', `Terlaris: ${best.map((b) => `${b.name} ${b.qty}`).join(', ')}`)
-  lines.push('', 'Dikirim dari Kasir Suara')
+  lines.push('', 'Dikirim dari Wara')
   return lines.join('\n')
 }

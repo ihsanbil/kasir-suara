@@ -44,7 +44,7 @@ export function SetupWizard({ onNavigate }) {
     await saveProfile()
     await update('onboarded', true)
     await update('setupDone', true)
-    speak(`Selamat datang di ${name.trim() || 'Kasir Suara'}. Tekan tombol mikrofon untuk mulai.`)
+    speak(`Selamat datang di ${name.trim() || 'Wara'}. Tekan tombol mikrofon untuk mulai.`)
     onNavigate?.(to)
   }
 

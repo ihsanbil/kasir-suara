@@ -1,10 +1,10 @@
-# Kasir Suara
+# Wara
 
-Aplikasi kasir untuk warung dan UMKM yang bisa dipakai cukup dengan bicara. Pemilik warung tinggal bilang *"dua es teh sama satu indomie goreng, bayar dua puluh ribu"*, lalu aplikasi menyusun struk, menghitung kembalian, mengurangi stok, dan mencatat penjualan.
+**Wara** (dari *warung* dan *suara*) adalah aplikasi kasir untuk warung dan UMKM yang bisa dipakai cukup dengan bicara. Pemilik warung tinggal bilang *"dua es teh sama satu indomie goreng, bayar dua puluh ribu"*, lalu aplikasi menyusun struk, menghitung kembalian, mengurangi stok, dan mencatat penjualan.
 
 Ada juga **Asisten** yang bisa diajak bicara: *"barang apa yang harus dibeli besok?"* atau *"catat stok masuk aqua dua puluh empat"*. Pertanyaan langsung dijawab dari data toko, sedangkan setiap perubahan baru dijalankan setelah pemilik menekan **Setujui**.
 
-Lebih dari kasir: Kasir Suara juga bisa dipakai tanpa melihat layar, mengenali uang kertas lewat kamera, mencatat pengeluaran dengan suara, dan menyusun **Rapor Usaha** dari catatan jualan untuk mengajukan modal ke bank atau koperasi.
+Lebih dari kasir: Wara juga bisa dipakai tanpa melihat layar, mengenali uang kertas lewat kamera, mencatat pengeluaran dengan suara, dan menyusun **Rapor Usaha** dari catatan jualan untuk mengajukan modal ke bank atau koperasi.
 
 Gratis sepenuhnya: tanpa AI berbayar, tanpa server, data tersimpan di HP sendiri, dan tetap jalan tanpa internet. Dirancang untuk pemilik warung yang jarang memakai HP: jendela pengaturan awal saat pertama dibuka, lima tombol menu, dan pilihan huruf besar.
 
@@ -15,7 +15,7 @@ Gratis sepenuhnya: tanpa AI berbayar, tanpa server, data tersimpan di HP sendiri
 
 ## Masalah yang diselesaikan
 
-Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pembeli. Akibatnya omzet tidak tercatat, stok habis tanpa disadari, dan utang pelanggan tercecer di buku tulis. Kasir Suara membuat pencatatan secepat bicara, jadi tidak ada lagi alasan untuk melewatkannya.
+Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pembeli. Akibatnya omzet tidak tercatat, stok habis tanpa disadari, dan utang pelanggan tercecer di buku tulis. Wara membuat pencatatan secepat bicara, jadi tidak ada lagi alasan untuk melewatkannya.
 
 ## Yang membedakan
 

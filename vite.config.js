@@ -14,8 +14,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Kasir Suara',
-        short_name: 'Kasir Suara',
+        name: 'Wara, kasir suara warung',
+        short_name: 'Wara, kasir suara warung',
         description: 'Catat penjualan warung cukup dengan bicara.',
         lang: 'id',
         start_url: '/',

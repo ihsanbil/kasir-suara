@@ -62,7 +62,7 @@ export default function StrukDigitalPage() {
             <p className="text-center text-kecil text-abu print:hidden">
               Struk ini tersimpan di tautannya sendiri, tidak di server mana pun. Dibuat dengan{' '}
               <Link to="/" className="font-semibold text-rolling underline">
-                Kasir Suara
+                Wara
               </Link>
               .
             </p>

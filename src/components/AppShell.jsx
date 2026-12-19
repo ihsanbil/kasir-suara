@@ -200,7 +200,7 @@ function Brand({ storeName, compact = false }) {
       <img src="/icon.svg" alt="" className={compact ? 'size-9' : 'size-11'} />
       <div className="min-w-0">
         <p className="truncate font-bold leading-tight">{storeName}</p>
-        <p className="text-kecil text-white/75">Kasir Suara</p>
+        <p className="text-kecil text-white/75">Wara</p>
       </div>
     </div>
   )

@@ -87,7 +87,7 @@ export function encodeOrder(lines, customer = '') {
   return ORDER_PREFIX + pack([1, String(customer).trim().slice(0, 24), rows, Math.round(total)])
 }
 
-/** Membaca kode pesanan. Teks yang bukan pesanan Kasir Suara mengembalikan null. */
+/** Membaca kode pesanan. Teks yang bukan pesanan Wara mengembalikan null. */
 export function decodeOrder(text) {
   const value = String(text ?? '').trim()
   if (!value.startsWith(ORDER_PREFIX)) return null
