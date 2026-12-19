@@ -1,26 +1,21 @@
 /**
- * Pelaksana alat agen AI di sisi aplikasi.
+ * Aksi asisten: setiap perubahan data (isi struk, stok masuk, ubah harga,
+ * lunasi utang) disiapkan dulu sebagai "usulan" yang bisa dibaca pemilik,
+ * lalu baru dijalankan setelah pemilik menekan Setujui.
  *
- * Data toko tidak pernah dikirim utuh ke server. Saat Gemini meminta alat
- * baca, aplikasi menjalankannya di HP dan hanya mengirim ringkasan yang
- * diperlukan. Alat ubah disiapkan dulu sebagai "usulan" yang bisa dibaca
- * pemilik, dan baru dijalankan setelah disetujui.
+ * Usulan = { title, lines, warning?, apply }. Fungsi apply belum dipanggil
+ * sampai pemilik setuju, jadi tidak ada data yang berubah tanpa izin.
  */
 import { db } from '../db/database.js'
 import { resolveProduct } from './resolve.js'
-import { summarize, bestSellers } from '../lib/report.js'
-import { forecastProduct, shoppingList, daysLeftLabel } from '../lib/forecast.js'
-import { detectPeriod } from '../lib/assistant.js'
 import { similarity } from '../lib/parser/fuzzy.js'
 import { normalizeName } from '../lib/parser/normalize.js'
 import { rupiah, formatNumber } from '../lib/format.js'
 import { groupDebts, settleCustomer } from '../services/debts.js'
 import { restockMany } from '../services/products.js'
 
-const PERIOD_WORDS = { hari_ini: [], kemarin: ['kemarin'], '7_hari': ['minggu'], '30_hari': ['bulan'] }
-
-/** Data yang dibutuhkan alat, dibaca dari database lokal. */
-export async function loadAgentData() {
+/** Data toko yang dibutuhkan asisten, dibaca dari database lokal (31 hari terakhir). */
+export async function loadStoreData() {
   const since = Date.now() - 31 * 86_400_000
   const [products, transactions] = await Promise.all([
     db.products.orderBy('name').toArray(),
@@ -29,81 +24,6 @@ export async function loadAgentData() {
   return { products, transactions }
 }
 
-// ---------------------------------------------------------------------------
-// Alat baca
-// ---------------------------------------------------------------------------
-
-const READERS = {
-  lihat_produk: ({ products }) => ({
-    produk: products.map((p) => ({
-      nama: p.name,
-      harga: p.price,
-      stok: p.stock,
-      satuan: p.unit,
-      kategori: p.category,
-      nama_lain: p.aliases ?? [],
-    })),
-  }),
-
-  lihat_struk: ({ cart }) => ({
-    barang: cart.lines.map((l) => ({ nama: l.name, jumlah: l.qty, harga: l.price, subtotal: l.price * l.qty })),
-    total: cart.total,
-    uang_dibayar: cart.payment === 'exact' ? cart.total : cart.payment,
-  }),
-
-  laporan_penjualan: ({ transactions }, { periode = 'hari_ini' }) => {
-    const period = detectPeriod(PERIOD_WORDS[periode] ?? [])
-    const inRange = transactions.filter((t) => t.createdAt >= period.from && t.createdAt < period.to)
-    const s = summarize(inRange)
-    return {
-      periode: period.label,
-      omzet: s.revenue,
-      laba_kotor: s.grossProfit,
-      jumlah_transaksi: s.count,
-      rata_rata_belanja: s.average,
-      belum_dibayar: s.unpaid,
-      terlaris: bestSellers(inRange, 3).map((b) => ({ nama: b.name, terjual: b.qty })),
-    }
-  },
-
-  cek_stok: ({ products, transactions }, { produk }) => {
-    const product = resolveProduct(produk, products)
-    if (!product) return { error: `Produk "${produk}" tidak ada di daftar.` }
-    const f = forecastProduct(product, transactions)
-    return {
-      nama: product.name,
-      stok: product.stock,
-      satuan: product.unit,
-      batas_minimum: product.minStock,
-      laku_per_hari: Math.round(f.perDay * 10) / 10,
-      ramalan: daysLeftLabel(f.daysLeft) ?? 'belum pernah terjual',
-    }
-  },
-
-  rencana_belanja: ({ products, transactions }) => ({
-    belanja: shoppingList(products, transactions).map((r) => ({
-      nama: r.product.name,
-      sisa: r.product.stock,
-      beli: r.suggestQty,
-      satuan: r.product.unit,
-      perkiraan_modal: (r.product.cost || 0) * r.suggestQty,
-    })),
-  }),
-
-  daftar_utang: ({ transactions }) => ({
-    utang: groupDebts(transactions).map((g) => ({ pelanggan: g.name, total: g.total, jumlah_catatan: g.transactions.length })),
-  }),
-}
-
-export function runReadTool(name, args, ctx) {
-  const reader = READERS[name]
-  if (!reader) return { error: `Alat ${name} tidak dikenal.` }
-  return reader(ctx, args ?? {})
-}
-
-// ---------------------------------------------------------------------------
-// Alat ubah: disiapkan sebagai usulan, dijalankan setelah disetujui
-// ---------------------------------------------------------------------------
 
 /**
  * Mengubah daftar barang dari model menjadi produk sungguhan.
@@ -229,21 +149,11 @@ const PREPARERS = {
 }
 
 /**
- * Menyiapkan usulan dari permintaan alat ubah.
+ * Menyiapkan usulan untuk satu aksi.
  * @returns {{ title, lines, warning?, apply } | { error: string }}
  */
-export function prepareWriteTool(name, args, ctx) {
+export function prepareAction(name, args, ctx) {
   const prepare = PREPARERS[name]
-  if (!prepare) return { error: `Alat ${name} tidak dikenal.` }
+  if (!prepare) return { error: `Aksi ${name} tidak dikenal.` }
   return prepare(ctx, args ?? {})
-}
-
-/** Nama alat dalam bahasa manusia, untuk ditampilkan saat agen bekerja. */
-export const TOOL_LABELS = {
-  lihat_produk: 'Melihat daftar produk',
-  lihat_struk: 'Melihat isi struk',
-  laporan_penjualan: 'Membaca laporan penjualan',
-  cek_stok: 'Mengecek stok',
-  rencana_belanja: 'Menghitung rencana belanja',
-  daftar_utang: 'Membuka buku utang',
 }

@@ -2,9 +2,9 @@
 
 Aplikasi kasir untuk warung dan UMKM yang bisa dipakai cukup dengan bicara. Pemilik warung tinggal bilang *"dua es teh sama satu indomie goreng, bayar dua puluh ribu"*, lalu aplikasi menyusun struk, menghitung kembalian, mengurangi stok, dan mencatat penjualan.
 
-Ada juga **asisten AI** (Gemini versi gratis) yang bisa diajak bicara: *"barang apa yang harus dibeli besok?"* atau *"catat stok masuk indomie dua dus"*. Asisten boleh membaca data toko kapan saja, tetapi setiap perubahan baru dijalankan setelah pemilik menekan **Setujui** (human-in-the-loop).
+Ada juga **Asisten** yang bisa diajak bicara: *"barang apa yang harus dibeli besok?"* atau *"catat stok masuk aqua dua puluh empat"*. Pertanyaan langsung dijawab dari data toko, sedangkan setiap perubahan baru dijalankan setelah pemilik menekan **Setujui**.
 
-Biayanya nol rupiah: Gemini memakai kuota gratis, hosting gratis di Vercel, data tersimpan di HP sendiri, dan kasir tetap jalan tanpa internet.
+Gratis sepenuhnya: tanpa AI berbayar, tanpa server, data tersimpan di HP sendiri, dan tetap jalan tanpa internet.
 
 - **Link aplikasi:** https://kasir-suara.vercel.app
 - **Lomba:** PADECO 2026, kategori Vibe Coding, tema produktivitas
@@ -19,7 +19,7 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 
 | Fitur | Keterangan |
 |---|---|
-| Asisten AI | Agen Gemini yang membaca data toko lewat alat (stok, laporan, utang, rencana belanja) dan mengusulkan aksi (isi struk, stok masuk, ubah harga, lunasi utang). Setiap aksi menunggu persetujuan pemilik. Bila offline atau kuota habis, asisten pindah ke mode lokal. |
+| Asisten | Menjawab pertanyaan seperti omzet, laba, stok, utang, barang terlaris, jam ramai, dan rencana belanja. Perintah yang mengubah data tampil sebagai kartu usulan dengan tombol Setujui dan Tolak. Berjalan di HP tanpa internet. |
 | Kasir suara | Sebut pesanan dalam bahasa Indonesia sehari-hari. Hasilnya ditampilkan di layar konfirmasi sebelum masuk struk. |
 | Perintah lengkap | Menambah, mengurangi, menghapus barang, membayar ("bayar lima puluh ribu"), mengosongkan struk, dan mencatat stok masuk. |
 | Tahan salah dengar | "indomi", "kopi kapalapi", dan "teh es" tetap dikenali sebagai Indomie, Kopi Kapal Api, dan Es Teh. |
@@ -74,35 +74,22 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
    buku utang ikut berubah otomatis
 ```
 
-### Cara kerja agen AI (human-in-the-loop)
+### Cara kerja Asisten
 
 ```
- Pemilik: "barang apa yang mau habis? sekalian catat stok masuk aqua 24"
-        │
-        ▼
- Aplikasi (src/agent/runAgent.js) mengirim percakapan ke /api/agent
-        │
-        ▼
- Vercel Function (api/agent.js) menambah instruksi sistem dan daftar alat,
- lalu meneruskan ke Gemini. API key hanya ada di server.
-        │
-        ▼
- Gemini menjawab dengan teks, atau meminta alat:
-   ├─ alat baca (lihat_produk, cek_stok, laporan_penjualan, rencana_belanja,
-   │  daftar_utang, lihat_struk): dijalankan di HP, hasilnya dikirim balik
-   └─ alat ubah (tambah_ke_struk, catat_stok_masuk, ubah_harga,
-      tandai_utang_lunas, ...): agen BERHENTI dan menampilkan kartu usulan
-            ├─ Setujui: aksi dijalankan, hasilnya dikirim ke Gemini
-            └─ Tolak  : Gemini diberi tahu, tidak ada data yang berubah
-        │
-        ▼
- Gemini menutup dengan jawaban singkat, yang juga dibacakan dengan suara.
+ Pemilik: "stok kerupuk tinggal berapa?"      Pemilik: "catat stok masuk aqua 24"
+        │                                              │
+        ▼                                              ▼
+ lib/assistant.js mengenali pertanyaan        parser kasir membaca perintah
+ lalu memilih fungsi jawaban (stok, omzet,    lalu asisten/actions.js menyiapkan
+ laba, utang, terlaris, belanja, jam ramai)   kartu usulan, belum mengubah apa pun
+        │                                              │
+        ▼                                              ▼
+ Jawaban tampil dan dibacakan                 Pemilik menekan Setujui atau Tolak
+                                              Setujui: aksi dijalankan dan dicatat
 ```
 
-- Data toko tidak disimpan di server. Server hanya meneruskan percakapan.
-- Nama produk dari Gemini dicocokkan lagi dengan pencocok ejaan aplikasi, jadi model tidak bisa memasukkan produk yang tidak ada.
-- Agen dibatasi 6 putaran per permintaan, dan server membatasi 20 permintaan per menit per alamat IP.
-- Bila Gemini tidak bisa dihubungi, `src/agent/localAgent.js` melayani permintaan yang sama dengan parser dan asisten buatan sendiri, tetap dengan kartu persetujuan.
+Usulan berbentuk `{ title, lines, apply }`. Fungsi `apply` baru dipanggil setelah pemilik setuju, jadi tidak ada data yang berubah tanpa izin.
 
 ### Cara kerja parser suara
 
@@ -121,7 +108,6 @@ Semua gratis dan berjalan di browser.
 
 - React 19, Vite, Tailwind CSS 4
 - Dexie (IndexedDB) untuk database di perangkat
-- Google Gemini API (kuota gratis) dengan function calling untuk agen AI, lewat Vercel Function
 - Web Speech API untuk suara ke teks, Speech Synthesis untuk teks ke suara
 - Web Bluetooth dan perintah ESC/POS untuk printer struk termal
 - vite-plugin-pwa untuk mode offline dan pemasangan di HP
@@ -132,10 +118,8 @@ Semua gratis dan berjalan di browser.
 ## Struktur kode
 
 ```
-api/
-└── agent.js       Vercel Function: penghubung aman ke Gemini
 src/
-├── agent/         agen AI: deklarasi alat, pelaksana alat, agent loop, mode lokal
+├── asisten/       logika halaman Asisten: memilah pertanyaan dan perintah, kartu usulan
 ├── db/            skema database dan konstanta
 ├── services/      logika bisnis: produk, transaksi, utang, cadangan, data contoh
 ├── lib/
@@ -165,19 +149,10 @@ npm install
 npm run dev        # buka http://localhost:5173
 ```
 
-Untuk mengaktifkan asisten AI saat menjalankan sendiri, buat API key gratis di Google AI Studio, lalu jalankan dengan Vercel CLI supaya folder `api/` ikut berjalan:
-
-```bash
-echo "GEMINI_API_KEY=isi_key_kamu" > .env.local
-npx vercel dev
-```
-
-Tanpa key, asisten otomatis memakai mode lokal.
-
 Perintah lain:
 
 ```bash
-npm test           # unit test parser, agen, ramalan, laporan, struk, dan lainnya
+npm test           # unit test parser, asisten, ramalan, laporan, struk, dan lainnya
 npm run build      # membuat versi produksi di folder dist
 npm run preview    # mencoba versi produksi secara lokal
 ```
@@ -188,7 +163,7 @@ npm run preview    # mencoba versi produksi secara lokal
 2. Di halaman Kasir, tekan **Isi data contoh** untuk mengisi produk dan transaksi dua minggu terakhir.
 3. Tekan tombol mikrofon, izinkan mikrofon, lalu sebut misalnya *"dua es teh sama satu indomie goreng"*.
 4. Periksa layar konfirmasi, tekan **Masukkan ke struk**, pilih metode bayar, lalu **Simpan transaksi**.
-5. Buka **Asisten**, lalu tanya *"barang apa yang harus dibeli besok?"* atau minta *"masukkan tiga gorengan ke struk"*, dan tekan Setujui.
+5. Buka **Asisten**, lalu tanya *"barang apa yang harus dibeli besok?"* atau minta *"masukkan tiga gorengan"*, lalu tekan Setujui.
 6. Lihat hasilnya di Laporan, Produk (stok berkurang), dan Utang.
 
 Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih dari contoh di bawahnya.
@@ -196,10 +171,9 @@ Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih d
 ## Keterbatasan
 
 - Pengenalan suara di Chrome memakai layanan Google, jadi butuh internet. Saat offline, tombol produk dan kolom ketik tetap bisa dipakai.
-- Asisten AI butuh internet dan memakai kuota gratis Gemini yang terbatas per hari. Data percakapan di kuota gratis bisa dipakai Google untuk meningkatkan layanannya, jadi aplikasi hanya mengirim ringkasan data yang diperlukan.
 - Data tersimpan di browser perangkat. Gunakan fitur cadangan sebelum ganti HP atau menghapus data browser.
 
 ## Deklarasi penggunaan AI
 
-Sesuai aturan lomba yang membolehkan AI pair-programming, kode aplikasi ini ditulis bersama asisten AI (Claude) selama masa lomba 17 sampai 23 Desember 2026, dengan arahan, pengujian, dan keputusan dari peserta. Di dalam aplikasi, fitur asisten memakai Google Gemini API versi gratis. Parser suara, ramalan stok, dan laporan adalah logika buatan sendiri tanpa AI.
+Sesuai aturan lomba yang membolehkan AI pair-programming, kode aplikasi ini ditulis bersama asisten AI (Claude) selama masa lomba 17 sampai 23 Desember 2026, dengan arahan, pengujian, dan keputusan dari peserta. Aplikasinya sendiri tidak memakai layanan AI: parser suara, asisten, ramalan stok, dan laporan adalah logika yang ditulis langsung di kode.
 

@@ -1,6 +1,6 @@
 import { NavLink, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Bot, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff } from 'lucide-react'
+import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff } from 'lucide-react'
 import { db } from '../db/database.js'
 import { isLowStock } from '../services/products.js'
 import { groupDebts } from '../services/debts.js'
@@ -24,7 +24,7 @@ export function AppShell({ children }) {
 
   const nav = [
     { to: '/', label: 'Kasir', icon: ReceiptText, end: true },
-    { to: '/asisten', label: 'Asisten', icon: Bot },
+    { to: '/asisten', label: 'Asisten', icon: MessageSquareText },
     { to: '/produk', label: 'Produk', icon: Package, badge: lowStock, badgeLabel: 'produk stoknya menipis' },
     { to: '/laporan', label: 'Laporan', icon: ChartColumn },
     { to: '/utang', label: 'Utang', icon: NotebookPen, badge: debtors, badgeLabel: 'pelanggan berutang' },

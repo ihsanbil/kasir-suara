@@ -85,7 +85,7 @@ export default function KasirPage() {
       const best = pickBestTranscript(transcripts, products)
       if (!best || best.parsed.isEmpty) {
         // Bukan pesanan yang dikenali parser (misalnya pertanyaan "omzet hari ini berapa").
-        // Serahkan ke asisten AI yang bisa membaca data toko dan bertanya balik.
+        // Serahkan ke halaman Asisten yang bisa menjawab dari data toko.
         navigate('/asisten', { state: { ask: transcripts[0] } })
         return
       }

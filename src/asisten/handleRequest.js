@@ -1,17 +1,18 @@
 /**
- * Agen cadangan tanpa internet.
+ * Otak halaman Asisten. Sepenuhnya berjalan di HP, tanpa internet dan tanpa AI.
  *
- * Kalau Gemini tidak bisa dihubungi (offline, kuota habis, atau belum diatur),
- * permintaan tetap dilayani oleh parser dan asisten buatan sendiri. Hasilnya
- * diubah ke bentuk usulan yang sama, jadi pemilik tetap menyetujui dulu
- * sebelum ada data yang berubah.
+ * 1. Kalau kalimat berupa pertanyaan ("omzet hari ini berapa"), dijawab oleh
+ *    lib/assistant.js dari data toko.
+ * 2. Kalau berupa perintah ("masukkan dua es teh, bayar dua puluh ribu"),
+ *    dibaca oleh parser kasir lalu diubah menjadi usulan aksi.
+ * 3. Usulan baru dijalankan setelah pemilik menekan Setujui.
  */
 import { parseCommand } from '../lib/parser/index.js'
 import { answerQuestion } from '../lib/assistant.js'
-import { prepareWriteTool } from './tools.js'
+import { prepareAction } from './actions.js'
 
 /** @returns {{ text?: string, proposals?: object[] }} */
-export function runLocalAgent(text, ctx) {
+export function handleRequest(text, ctx) {
   const answer = answerQuestion(text, ctx)
   if (answer) return { text: answer.text, speech: answer.speech }
 
@@ -28,7 +29,7 @@ export function runLocalAgent(text, ctx) {
   if (parsed.restocks.length) calls.push(['catat_stok_masuk', { barang: toItems(parsed.restocks).map((i) => ({ ...i, jumlah: i.jumlah || 1 })) }])
   if (typeof parsed.payment === 'number') calls.push(['isi_uang_dibayar', { nominal: parsed.payment }])
 
-  const proposals = calls.map(([name, args]) => prepareWriteTool(name, args, ctx)).filter((p) => !p.error)
+  const proposals = calls.map(([name, args]) => prepareAction(name, args, ctx)).filter((p) => !p.error)
   if (parsed.unknown.length && proposals[0]) proposals[0].warning = `Tidak dikenali: ${parsed.unknown.join(', ')}`
   return proposals.length ? { proposals } : { text: 'Maaf, barang itu tidak ada di daftar produk.' }
 }

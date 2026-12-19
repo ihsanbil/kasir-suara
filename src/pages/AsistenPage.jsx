@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, Link } from 'react-router-dom'
-import { Bot, Check, X, Eye, TriangleAlert, RotateCcw, ReceiptText, WifiOff } from 'lucide-react'
+import { MessageSquareText, Check, X, TriangleAlert, RotateCcw, ReceiptText } from 'lucide-react'
 import { useCartContext } from '../hooks/CartContext.jsx'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition.js'
 import { useOnline } from '../hooks/useOnline.js'
 import { speak } from '../hooks/speak.js'
-import { continueAgent, resolveApproval, createServerModel, AgentUnavailableError } from '../agent/runAgent.js'
-import { runLocalAgent } from '../agent/localAgent.js'
-import { loadAgentData, TOOL_LABELS } from '../agent/tools.js'
-import { formatDateLong, rupiah, formatNumber } from '../lib/format.js'
+import { handleRequest } from '../asisten/handleRequest.js'
+import { loadStoreData } from '../asisten/actions.js'
+import { rupiah, formatNumber } from '../lib/format.js'
 import { MicButton, CommandInput, Transcript } from '../components/Voice.jsx'
 
 const SUGGESTIONS = [
@@ -26,13 +25,18 @@ function loadSession() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY))
     // Usulan yang belum diputuskan tidak bisa dipulihkan (fungsinya tidak tersimpan), jadi dibuang.
-    if (saved) return { ...saved, messages: saved.messages.filter((m) => m.type !== 'proposal' || m.decided) }
+    if (Array.isArray(saved)) return saved.filter((m) => m.type !== 'proposal' || m.decided)
   } catch {
     /* sesi baru */
   }
-  return { messages: [], contents: [], localOnly: false }
+  return []
 }
 
+/**
+ * Halaman Asisten: mengobrol dengan toko lewat suara atau ketikan.
+ * Pertanyaan langsung dijawab. Perintah yang mengubah data tampil sebagai
+ * kartu usulan dan baru dijalankan setelah pemilik menekan Setujui.
+ */
 export default function AsistenPage() {
   const cart = useCartContext()
   const cartRef = useRef(cart)
@@ -42,122 +46,55 @@ export default function AsistenPage() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  const [session, setSession] = useState(loadSession)
-  const [pending, setPending] = useState(null) // state agen yang menunggu persetujuan
-  const [busy, setBusy] = useState(false)
+  const [messages, setMessages] = useState(loadSession)
+  const [pending, setPending] = useState(null) // usulan yang menunggu keputusan
   const listRef = useRef(null)
-  // Riwayat untuk Gemini juga disimpan di ref, supaya langkah berurutan dalam satu
-  // aksi (misalnya menolak usulan lama lalu mengirim pesan baru) membaca versi terbaru.
-  const contentsRef = useRef(session.contents)
 
   useEffect(() => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages))
     listRef.current?.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [session])
+  }, [messages])
 
-  const addMessages = (...items) => setSession((s) => ({ ...s, messages: [...s.messages, ...items] }))
-  const setContents = (contents) => {
-    contentsRef.current = contents
-    setSession((s) => ({ ...s, contents }))
+  const addMessages = (...items) => setMessages((list) => [...list, ...items])
+
+  const reply = (text, speech) => {
+    addMessages({ type: 'assistant', text })
+    if (settings.speakAgent) speak(speech ?? text)
   }
 
-  const getContext = useCallback(async () => ({ ...(await loadAgentData()), cart: cartRef.current }), [])
-
-  const deps = useCallback(
-    () => ({
-      callModel: createServerModel({ storeName: settings.storeName, today: formatDateLong(new Date()) }),
-      getContext,
-      onActivity: (tool) => addMessages({ type: 'activity', text: TOOL_LABELS[tool] ?? tool }),
-    }),
-    [settings.storeName, getContext],
+  /** Pemilik menyetujui atau menolak usulan yang sedang tampil. */
+  const decide = useCallback(
+    async (approved, { silent = false } = {}) => {
+      const proposals = pending
+      if (!proposals) return
+      setPending(null)
+      setMessages((list) =>
+        list.map((m) => (m.type === 'proposal' && !m.decided ? { ...m, decided: approved ? 'setuju' : 'tolak' } : m)),
+      )
+      if (silent) return
+      if (!approved) return reply('Baik, tidak jadi. Tidak ada yang diubah.')
+      try {
+        for (const p of proposals) await p.apply()
+        reply(`Sudah dijalankan: ${proposals.map((p) => p.title.toLowerCase()).join(', ')}.`)
+      } catch (error) {
+        reply(`Gagal dijalankan: ${error.message}`)
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pending, settings.speakAgent],
   )
 
-  /** Menampilkan hasil satu putaran agen: jawaban atau usulan yang perlu disetujui. */
-  const handleResult = (result) => {
-    setContents(result.contents)
-    if (result.status === 'needs_approval') {
-      setPending(result)
-      addMessages(...result.pending.proposals.map((p) => toProposalMessage(p)))
-    } else {
-      setPending(null)
-      addMessages({ type: 'assistant', text: result.text })
-      if (settings.speakAgent) speak(result.text)
-    }
-  }
-
-  /** Jalur cadangan tanpa Gemini. */
-  const runLocal = async (text, reason) => {
-    const ctx = await getContext()
-    const local = runLocalAgent(text, ctx)
-    if (reason) addMessages({ type: 'note', text: reason })
-    if (local.proposals) {
-      setPending({ local: true, proposals: local.proposals })
-      addMessages(...local.proposals.map((p) => toProposalMessage(p)))
-    } else {
-      addMessages({ type: 'assistant', text: local.text, local: true })
-      if (settings.speakAgent) speak(local.speech ?? local.text)
-    }
-  }
-
   const send = async (text) => {
-    if (!text.trim() || busy) return
-    if (pending) await decide(false, { silent: true }) // pesan baru berarti usulan lama dilewati
+    if (!text.trim()) return
+    // Pesan baru berarti usulan lama dilewati tanpa dijalankan.
+    if (pending) await decide(false, { silent: true })
     addMessages({ type: 'user', text })
-    setBusy(true)
-    try {
-      if (session.localOnly || !online) {
-        await runLocal(text, !online ? 'Sedang offline, jadi saya jawab dengan mode lokal.' : null)
-        return
-      }
-      const contents = [...contentsRef.current, { role: 'user', parts: [{ text }] }]
-      handleResult(await continueAgent(contents, deps()))
-    } catch (error) {
-      if (error instanceof AgentUnavailableError) {
-        if (error.code === 'not_configured') setSession((s) => ({ ...s, localOnly: true }))
-        await runLocal(text, `${error.message} Saya jawab dengan mode lokal.`)
-      } else {
-        addMessages({ type: 'note', text: 'Terjadi kesalahan. Coba ulangi permintaanmu.' })
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  /** Pemilik menyetujui atau menolak usulan agen. */
-  const decide = async (approved, { silent = false } = {}) => {
-    const state = pending
-    if (!state) return
-    setPending(null)
-    setSession((s) => ({
-      ...s,
-      messages: s.messages.map((m) => (m.type === 'proposal' && !m.decided ? { ...m, decided: approved ? 'setuju' : 'tolak' } : m)),
-    }))
-
-    if (state.local) {
-      if (approved) {
-        for (const p of state.proposals) await p.apply()
-        if (!silent) addMessages({ type: 'assistant', text: `Sudah dijalankan: ${state.proposals.map((p) => p.title.toLowerCase()).join(', ')}.`, local: true })
-      } else if (!silent) addMessages({ type: 'assistant', text: 'Baik, tidak jadi.', local: true })
-      return
-    }
-    if (silent && !approved) {
-      // Tetap beri tahu model bahwa usulan dilewati, supaya riwayat percakapan valid.
-      setBusy(true)
-      try {
-        const result = await resolveApproval(state, false, { ...deps(), callModel: async () => [{ text: 'Baik, usulan tadi saya batalkan.' }] })
-        setContents(result.contents)
-      } finally {
-        setBusy(false)
-      }
-      return
-    }
-    setBusy(true)
-    try {
-      handleResult(await resolveApproval(state, approved, deps()))
-    } catch (error) {
-      addMessages({ type: 'note', text: error.message || 'Asisten berhenti. Coba ulangi permintaanmu.' })
-    } finally {
-      setBusy(false)
+    const result = handleRequest(text, { ...(await loadStoreData()), cart: cartRef.current })
+    if (result.proposals) {
+      setPending(result.proposals)
+      addMessages(...result.proposals.map(toProposalMessage))
+    } else {
+      reply(result.text, result.speech)
     }
   }
 
@@ -177,18 +114,16 @@ export default function AsistenPage() {
 
   const reset = () => {
     setPending(null)
-    contentsRef.current = []
-    setSession({ messages: [], contents: [], localOnly: false })
+    setMessages([])
   }
 
-  const { messages } = session
   return (
     <div className="flex max-w-3xl flex-col">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-judul font-bold">Asisten</h1>
           <p className="text-abu">
-            Minta dicatatkan pesanan, stok masuk, atau tanya soal toko. Setiap perubahan menunggu persetujuanmu.
+            Tanya soal toko atau minta dicatatkan pesanan dan stok masuk. Setiap perubahan menunggu persetujuanmu, dan semuanya jalan tanpa internet.
           </p>
         </div>
         {messages.length > 0 && (
@@ -198,13 +133,6 @@ export default function AsistenPage() {
           </button>
         )}
       </div>
-
-      {(session.localOnly || !online) && (
-        <p className="mt-3 flex items-center gap-2 rounded-xl bg-terpal-soft px-3 py-2 text-kecil">
-          <WifiOff size={16} aria-hidden="true" />
-          Mode lokal: jawaban memakai aturan bawaan aplikasi tanpa Gemini.
-        </p>
-      )}
 
       <ol ref={listRef} className="mt-5 flex flex-col gap-3 pb-40 lg:pb-32" aria-live="polite" aria-label="Percakapan dengan asisten">
         {messages.length === 0 && (
@@ -220,14 +148,8 @@ export default function AsistenPage() {
           </li>
         )}
         {messages.map((message, i) => (
-          <MessageItem key={i} message={message} active={message.type === 'proposal' && !message.decided} busy={busy} onDecide={decide} />
+          <MessageItem key={i} message={message} active={message.type === 'proposal' && !message.decided} onDecide={decide} />
         ))}
-        {busy && (
-          <li className="flex items-center gap-2 text-kecil text-abu">
-            <Bot size={16} className="animate-pulse" aria-hidden="true" />
-            Asisten sedang berpikir
-          </li>
-        )}
       </ol>
 
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-garis bg-kertas/95 px-3 py-2.5 backdrop-blur lg:bottom-0 lg:left-[232px] lg:px-8 lg:py-4">
@@ -238,7 +160,7 @@ export default function AsistenPage() {
             </div>
           )}
           <div className="flex items-center gap-2.5">
-            <MicButton speech={speech} disabled={!online || busy} disabledReason={busy ? 'Tunggu asisten selesai' : 'Input suara butuh internet'} />
+            <MicButton speech={speech} disabled={!online} disabledReason="Input suara butuh internet. Kamu tetap bisa mengetik." />
             <CommandInput onSubmit={send} label="Tulis pesan untuk asisten" placeholder="Tulis atau sebut permintaanmu" />
           </div>
           {cart.lines.length > 0 && (
@@ -258,7 +180,7 @@ function toProposalMessage(proposal) {
   return { type: 'proposal', title: proposal.title, lines: proposal.lines, warning: proposal.warning ?? null }
 }
 
-function MessageItem({ message, active, busy, onDecide }) {
+function MessageItem({ message, active, onDecide }) {
   if (message.type === 'user') {
     return (
       <li className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-rolling px-4 py-2.5 text-white">
@@ -266,17 +188,6 @@ function MessageItem({ message, active, busy, onDecide }) {
         {message.text}
       </li>
     )
-  }
-  if (message.type === 'activity') {
-    return (
-      <li className="flex items-center gap-2 pl-1 text-kecil text-abu">
-        <Eye size={14} aria-hidden="true" />
-        {message.text}
-      </li>
-    )
-  }
-  if (message.type === 'note') {
-    return <li className="rounded-xl bg-terpal-soft px-3 py-2 text-kecil">{message.text}</li>
   }
   if (message.type === 'proposal') {
     return (
@@ -297,11 +208,11 @@ function MessageItem({ message, active, busy, onDecide }) {
           )}
           {active ? (
             <div className="mt-3 flex gap-2 font-sans">
-              <button type="button" className="btn btn-primary min-h-10 flex-1" onClick={() => onDecide(true)} disabled={busy}>
+              <button type="button" className="btn btn-primary min-h-10 flex-1" onClick={() => onDecide(true)}>
                 <Check size={16} aria-hidden="true" />
                 Setujui
               </button>
-              <button type="button" className="btn btn-quiet min-h-10 flex-1" onClick={() => onDecide(false)} disabled={busy}>
+              <button type="button" className="btn btn-quiet min-h-10 flex-1" onClick={() => onDecide(false)}>
                 <X size={16} aria-hidden="true" />
                 Tolak
               </button>
@@ -320,7 +231,7 @@ function MessageItem({ message, active, busy, onDecide }) {
   return (
     <li className="flex max-w-[85%] gap-2.5">
       <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-rolling-soft text-rolling" aria-hidden="true">
-        <Bot size={16} />
+        <MessageSquareText size={16} />
       </span>
       <p className="rounded-2xl rounded-tl-md bg-kertas px-4 py-2.5 ring-1 ring-garis">
         <span className="sr-only">Asisten: </span>

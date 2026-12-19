@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck, Printer, Bot } from 'lucide-react'
+import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck, Printer, MessageSquareText } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/database.js'
 import { useSettings } from '../hooks/useSettings.jsx'
@@ -100,7 +100,7 @@ export default function PengaturanPage() {
           }
         />
         <Toggle
-          icon={Bot}
+          icon={MessageSquareText}
           label="Bacakan jawaban asisten"
           description="Jawaban asisten diucapkan dengan suara, supaya kamu tidak perlu melihat layar."
           checked={settings.speakAgent}
