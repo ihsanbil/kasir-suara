@@ -1,15 +1,9 @@
 import { ArrowRight, BookOpenCheck, CloudCheck, Mic } from 'lucide-react'
 import { AuthForm } from '../components/AuthForm.jsx'
 import { setGuest } from '../services/cloud.js'
+import { greeting } from '../lib/greeting.js'
 
-/** Sapaan menurut jam di HP, supaya layar pertama terasa seperti disapa orang. */
-export function greeting(date = new Date()) {
-  const h = date.getHours()
-  if (h < 11) return 'Selamat pagi'
-  if (h < 15) return 'Selamat siang'
-  if (h < 18) return 'Selamat sore'
-  return 'Selamat malam'
-}
+export { greeting }
 
 const POINTS = [
   [Mic, 'Cukup ngomong, jualan langsung tercatat'],

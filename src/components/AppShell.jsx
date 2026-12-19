@@ -16,6 +16,7 @@ import { useRole, lockOwner } from '../hooks/useRole.js'
 import { useCloud } from '../hooks/useCloud.js'
 import { isOwnerRoute } from '../lib/roles.js'
 import { ProfileMenu } from './ProfileMenu.jsx'
+import { greeting } from '../lib/greeting.js'
 
 /**
  * Kerangka halaman: kepala, navigasi bawah di HP, dan rel samping di layar lebar.
@@ -126,7 +127,10 @@ export function AppShell({ children }) {
         </header>
         <header className="sticky top-0 z-20 hidden items-center gap-4 border-b border-garis bg-lantai/90 px-8 py-3 backdrop-blur lg:flex print:hidden">
           <div className="min-w-0 flex-1">
-            <p className="truncate font-bold">{settings.storeName}</p>
+            <p className="truncate font-bold">
+              {greeting()}
+              {settings.ownerName?.trim() ? `, ${settings.ownerName.trim().split(/\s+/)[0]}` : ''}
+            </p>
             <p className="text-kecil text-abu">{formatDateLong(new Date())}</p>
           </div>
           {!online && <OfflinePill dark />}
