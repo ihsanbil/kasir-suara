@@ -157,7 +157,10 @@ const UNIT_MAP = {
 const DRINK = /\b(aqua|air|teh|kopi|susu|jus|sirup|sprite|fanta|coca|cola|pocari|mizone|ultra|milo|nescafe|good\s?day|kapal\s?api|le\s?minerale|cleo|floridina|yakult|minuman|soda|tebs|frestea)\b/i
 const FOOD = /\b(mie|mi|indomie|sarimi|supermi|roti|biskuit|wafer|chitato|taro|kacang|beras|telur|gula|minyak|tepung|sarden|kecap|saos|sambal|snack|keripik|kerupuk|coklat|permen|bihun|sosis|nugget)\b/i
 
-const titleCase = (text) => text.replace(/\b\p{L}/gu, (c) => c.toUpperCase())
+/** Tebakan kategori dari nama barang. */
+export const guessCategory = (name) => (DRINK.test(name) ? 'Minuman' : FOOD.test(name) ? 'Makanan' : 'Lainnya')
+
+export const titleCase = (text) => text.replace(/\b\p{L}/gu, (c) => c.toUpperCase())
 
 /** Harga jual saran: modal ditambah 20%, dibulatkan ke atas ke Rp500 (Rp100 untuk barang murah). */
 export function suggestPrice(cost) {
@@ -182,7 +185,7 @@ export function newProductFromRow(row) {
     stock: Number(row.qty) || 0,
     minStock: 0,
     unit: UNIT_MAP[row.unit] ?? 'pcs',
-    category: DRINK.test(row.label) ? 'Minuman' : FOOD.test(row.label) ? 'Makanan' : 'Lainnya',
+    category: guessCategory(row.label),
     aliases: [],
   }
 }

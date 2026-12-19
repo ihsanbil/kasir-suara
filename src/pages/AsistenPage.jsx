@@ -5,7 +5,9 @@ import { useCartContext } from '../hooks/CartContext.jsx'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition.js'
 import { useOnline } from '../hooks/useOnline.js'
-import { speak } from '../hooks/speak.js'
+import { speak, speakAsync } from '../hooks/speak.js'
+import { describeDraft, isAddProductIntent, startFlow, stepFlow } from '../lib/productFlow.js'
+import { createProduct } from '../services/products.js'
 import { handleRequest } from '../asisten/handleRequest.js'
 import { loadStoreData } from '../asisten/actions.js'
 import { rupiah, formatNumber } from '../lib/format.js'
@@ -13,6 +15,7 @@ import { MicButton, CommandInput, Transcript } from '../components/Voice.jsx'
 
 const SUGGESTIONS = [
   'Omzet hari ini berapa?',
+  'Tambah produk',
   'Masukkan dua es teh dan satu indomie goreng',
   'Barang apa yang harus dibeli besok?',
   'Siapa saja yang masih utang?',
@@ -48,6 +51,11 @@ export default function AsistenPage() {
 
   const [messages, setMessages] = useState(loadSession)
   const [pending, setPending] = useState(null) // usulan yang menunggu keputusan
+  // Tanya jawab tambah produk yang sedang berjalan, dan apakah jawaban terakhir lewat suara.
+  const flowRef = useRef(null)
+  const [flowStep, setFlowStep] = useState(null)
+  const byVoice = useRef(false)
+  const speechRef = useRef(null)
   const listRef = useRef(null)
 
   useEffect(() => {
@@ -84,11 +92,43 @@ export default function AsistenPage() {
     [pending, settings.speakAgent],
   )
 
-  const send = async (text) => {
+  /** Pertanyaan tanya jawab diucapkan, lalu mikrofon dibuka lagi bila tadi menjawab dengan suara. */
+  const askNext = async (text) => {
+    addMessages({ type: 'assistant', text })
+    if (!settings.speakAgent) return
+    await speakAsync(text)
+    if (byVoice.current && flowRef.current) speechRef.current?.start()
+  }
+
+  const runFlow = async (text) => {
+    const { products } = await loadStoreData()
+    const result = flowRef.current ? stepFlow(flowRef.current, text, products) : startFlow()
+    flowRef.current = result.state
+    setFlowStep(result.state?.step ?? null)
+    if (result.finished?.length) {
+      const drafts = result.finished
+      const proposal = {
+        title: drafts.length === 1 ? `Tambah produk ${drafts[0].name}` : `Tambah ${drafts.length} produk baru`,
+        lines: drafts.map(describeDraft),
+        apply: async () => {
+          for (const d of drafts) await createProduct({ ...d, minStock: 0, aliases: [] })
+        },
+      }
+      setPending([proposal])
+      addMessages({ type: 'assistant', text: result.text }, toProposalMessage(proposal))
+      if (settings.speakAgent) speak(result.text)
+      return
+    }
+    await askNext(result.text)
+  }
+
+  const send = async (text, { voice = false } = {}) => {
     if (!text.trim()) return
+    byVoice.current = voice
     // Pesan baru berarti usulan lama dilewati tanpa dijalankan.
     if (pending) await decide(false, { silent: true })
     addMessages({ type: 'user', text })
+    if (flowRef.current || isAddProductIntent(text)) return runFlow(text)
     const result = handleRequest(text, { ...(await loadStoreData()), cart: cartRef.current })
     if (result.proposals) {
       setPending(result.proposals)
@@ -98,7 +138,8 @@ export default function AsistenPage() {
     }
   }
 
-  const speech = useSpeechRecognition({ onResult: (alternatives) => send(alternatives[0]) })
+  const speech = useSpeechRecognition({ onResult: (alternatives) => send(alternatives[0], { voice: true }) })
+  speechRef.current = speech
 
   // Permintaan yang diteruskan dari halaman kasir dijalankan sekali saat halaman dibuka.
   const handedOff = useRef(false)
@@ -114,6 +155,8 @@ export default function AsistenPage() {
 
   const reset = () => {
     setPending(null)
+    flowRef.current = null
+    setFlowStep(null)
     setMessages([])
   }
 
@@ -123,7 +166,7 @@ export default function AsistenPage() {
         <div>
           <h1 className="text-judul font-bold">Asisten</h1>
           <p className="text-abu">
-            Tanya soal toko atau minta dicatatkan pesanan dan stok masuk. Setiap perubahan menunggu persetujuanmu, dan semuanya jalan tanpa internet.
+            Tanya soal toko, minta dicatatkan pesanan dan stok masuk, atau bilang "tambah produk" untuk menambah barang lewat tanya jawab. Setiap perubahan menunggu persetujuanmu, dan semuanya jalan tanpa internet.
           </p>
         </div>
         {messages.length > 0 && (
@@ -152,11 +195,20 @@ export default function AsistenPage() {
         ))}
       </ol>
 
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-garis bg-kertas/95 px-3 py-2.5 backdrop-blur lg:bottom-0 lg:left-[232px] lg:px-8 lg:py-4">
+      <div className={`fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-garis bg-kertas/95 px-3 py-2.5 backdrop-blur lg:bottom-0 lg:px-8 lg:py-4 ${settings.sidebarCollapsed ? 'lg:left-[84px]' : 'lg:left-[232px]'}`}>
         <div className="mx-auto w-full max-w-3xl">
           {(speech.listening || speech.error) && (
             <div className="mb-2 px-1">
               <Transcript speech={speech} idleText="" />
+            </div>
+          )}
+          {flowStep && (
+            <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Jawaban cepat">
+              {(flowStep === 'more' ? ['Ya', 'Tidak'] : flowStep === 'cost' || flowStep === 'unit' ? ['Lewati', 'Batal'] : ['Batal']).map((chip) => (
+                <button key={chip} type="button" className="btn btn-quiet min-h-10 px-4" onClick={() => send(chip)}>
+                  {chip}
+                </button>
+              ))}
             </div>
           )}
           <div className="flex items-center gap-2.5">
