@@ -13,6 +13,10 @@ import { markAuthReadyForTests } from '../../services/cloud.js'
 
 afterEach(cleanup)
 
+// jsdom belum punya dialog.showModal; lembar (Sheet) memakainya.
+HTMLDialogElement.prototype.showModal ??= function () { this.open = true }
+HTMLDialogElement.prototype.close ??= function () { this.open = false }
+
 const at = (h) => new Date(2026, 11, 19, h, 0)
 
 describe('greeting', () => {

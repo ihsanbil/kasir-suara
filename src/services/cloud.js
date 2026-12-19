@@ -86,11 +86,13 @@ const deviceName = () => {
   return 'Perangkat lain'
 }
 
+const ALREADY_REGISTERED_TEXT = 'Email ini sudah terdaftar. Silakan masuk dengan kata sandinya.'
+
 export function explainAuthError(error) {
   const message = String(error?.message ?? error ?? '')
   if (/invalid login credentials/i.test(message)) return 'Email atau kata sandinya belum cocok. Coba cek lagi ya.'
   if (/email not confirmed/i.test(message)) return 'Emailnya belum diaktifkan. Masukkan kode yang dikirim ke emailmu.'
-  if (/already registered|already exists/i.test(message)) return 'Email ini sudah terdaftar. Langsung masuk saja ya.'
+  if (/already registered|already exists/i.test(message)) return ALREADY_REGISTERED_TEXT
   if (/token has expired|invalid token|otp_expired|token.*invalid/i.test(message)) return 'Kodenya salah atau sudah kedaluwarsa. Cek lagi, atau kirim ulang kodenya.'
   if (/not authorized/i.test(message)) return 'Email ini belum bisa menerima email konfirmasi dari Wara. Untuk sementara, coba lihat-lihat tanpa akun dulu.'
   if (/email rate limit|over_email_send_rate_limit/i.test(message)) return 'Email konfirmasi sudah terlalu sering dikirim. Tunggu sekitar satu jam, lalu coba lagi ya.'
@@ -139,7 +141,17 @@ export function readAuthReturn(hash) {
 export async function signUp(email, password) {
   const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: confirmRedirect() } })
   if (error) throw new Error(explainAuthError(error))
+  // Email yang sudah terdaftar dan aktif: Supabase menjawab tanpa kirim email, dengan
+  // daftar identitas kosong. Jangan buka layar kode, karena kodenya tidak akan datang.
+  if (isRepeatedSignup(data)) throw new Error(ALREADY_REGISTERED)
   return { needsConfirm: !data.session }
+}
+
+export const ALREADY_REGISTERED = ALREADY_REGISTERED_TEXT
+
+/** Jawaban daftar untuk email yang sudah aktif: ada user, tidak ada sesi, identitasnya kosong. */
+export function isRepeatedSignup(data) {
+  return Boolean(data?.user && !data.session && Array.isArray(data.user.identities) && data.user.identities.length === 0)
 }
 
 export async function signIn(email, password) {

@@ -32,3 +32,13 @@ describe('readAuthReturn', () => {
     expect(readAuthReturn('')).toBe(null)
   })
 })
+
+describe('isRepeatedSignup', () => {
+  it('mengenali email yang sudah aktif dari identitas kosong', async () => {
+    const { isRepeatedSignup } = await import('./cloud.js')
+    expect(isRepeatedSignup({ user: { identities: [] }, session: null })).toBe(true)
+    expect(isRepeatedSignup({ user: { identities: [{ id: 'a' }] }, session: null })).toBe(false)
+    expect(isRepeatedSignup({ user: { identities: [{ id: 'a' }] }, session: {} })).toBe(false)
+    expect(isRepeatedSignup({ user: null, session: null })).toBe(false)
+  })
+})

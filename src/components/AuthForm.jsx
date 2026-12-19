@@ -21,6 +21,8 @@ export function AuthForm({ large = false, initialMode = 'masuk' }) {
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Pemberitahuan ramah (bukan galat), misalnya email yang ternyata sudah terdaftar.
+  const [notice, setNotice] = useState('')
   // Email yang menunggu diaktifkan dengan kode.
   const [pending, setPending] = useState('')
   const [code, setCode] = useState('')
@@ -29,12 +31,14 @@ export function AuthForm({ large = false, initialMode = 'masuk' }) {
   const switchTo = (value) => {
     setMode(value)
     setError('')
+    setNotice('')
   }
 
   const submit = async (e) => {
     e.preventDefault()
     setBusy(true)
     setError('')
+    setNotice('')
     try {
       if (mode === 'daftar') {
         const { needsConfirm } = await signUp(email.trim(), password)
@@ -46,9 +50,15 @@ export function AuthForm({ large = false, initialMode = 'masuk' }) {
       }
       setPassword('')
     } catch (err) {
-      setError(err.message)
-      // Email sudah terdaftar: langsung pindahkan ke Masuk supaya tidak bingung.
-      if (/sudah terdaftar/i.test(err.message)) setMode('masuk')
+      // Email sudah terdaftar: beri tahu dengan tenang dan pindahkan ke Masuk,
+      // emailnya tetap terisi supaya tinggal ketik kata sandi.
+      if (/sudah terdaftar/i.test(err.message)) {
+        setMode('masuk')
+        setPassword('')
+        setNotice(email.trim())
+      } else {
+        setError(err.message)
+      }
       // Belum diaktifkan: buka langkah kode.
       if (emailNotConfirmed(err.message)) setPending(email.trim())
     } finally {
@@ -85,6 +95,15 @@ export function AuthForm({ large = false, initialMode = 'masuk' }) {
   }
 
   const field = large ? 'input min-h-14 text-sedang' : 'input'
+  const noticeBox = notice && (
+    <div role="status" className="flex gap-3 rounded-xl bg-rolling-soft p-3 text-kecil muncul">
+      <MailCheck size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
+      <p>
+        <span className="block font-bold">Email ini sudah terdaftar</span>
+        <span className="break-all">{notice}</span> sudah punya akun Wara. Silakan masuk dengan kata sandinya.
+      </p>
+    </div>
+  )
   const errorBox = error && (
     <p role="alert" className="rounded-xl bg-cabai-soft p-3 text-kecil font-semibold text-cabai muncul">
       {error}
@@ -215,6 +234,7 @@ export function AuthForm({ large = false, initialMode = 'masuk' }) {
           </div>
         )}
       </Field>
+      {noticeBox}
       {errorBox}
       <button type="submit" className={`btn btn-primary ${large ? 'min-h-14 text-sedang' : ''}`} disabled={busy || !email.trim() || password.length < 6}>
         {mode === 'daftar' ? <UserPlus size={20} aria-hidden="true" /> : <LogIn size={20} aria-hidden="true" />}
