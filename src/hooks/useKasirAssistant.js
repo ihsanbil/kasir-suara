@@ -17,7 +17,11 @@ import { speak, speakAsync } from './speak.js'
  * `listen` dipanggil untuk membuka mikrofon lagi saat tanya jawab berlanjut
  * dan jawaban sebelumnya diucapkan.
  */
-export function useKasirAssistant({ speakReplies = true, listen } = {}) {
+// Pertanyaan soal uang dan laporan hanya dijawab untuk pemilik.
+const OWNER_TOOLS = new Set(['laba', 'omzet', 'terlaris', 'jamRamai'])
+const OWNER_ONLY = 'Itu hanya untuk pemilik. Minta pemilik membuka lewat menu Pemilik dengan PIN.'
+
+export function useKasirAssistant({ speakReplies = true, listen, isOwner = true } = {}) {
   const [turn, setTurn] = useState(null)
   const flowRef = useRef(null)
   const byVoice = useRef(false)
@@ -88,6 +92,13 @@ export function useKasirAssistant({ speakReplies = true, listen } = {}) {
     async (text, { voice = false, fallback = false } = {}) => {
       if (!text?.trim()) return false
       byVoice.current = voice
+      const changesData = flowRef.current || isAddProductIntent(text) || isExpenseCommand(text)
+      if (changesData && !isOwner) {
+        flowRef.current = null
+        setTurn({ you: text, text: 'Menambah produk dan mencatat pengeluaran perlu PIN pemilik. Buka lewat menu Pemilik.', step: null, proposal: null })
+        say('Menambah produk dan mencatat pengeluaran perlu PIN pemilik.')
+        return true
+      }
       if (flowRef.current || isAddProductIntent(text)) {
         await runFlow(text)
         return true
@@ -97,6 +108,11 @@ export function useKasirAssistant({ speakReplies = true, listen } = {}) {
         return true
       }
       const answer = answerQuestion(text, await loadStoreData())
+      if (answer && !isOwner && OWNER_TOOLS.has(answer.tool)) {
+        setTurn({ you: text, text: OWNER_ONLY, step: null, proposal: null })
+        say(OWNER_ONLY)
+        return true
+      }
       if (answer) {
         setTurn({ you: text, text: answer.text, step: null, proposal: null })
         say(answer.text, answer.speech)
@@ -109,7 +125,7 @@ export function useKasirAssistant({ speakReplies = true, listen } = {}) {
       return true
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [speakReplies],
+    [speakReplies, isOwner],
   )
 
   const decide = useCallback(

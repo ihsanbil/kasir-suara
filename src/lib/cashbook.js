@@ -22,7 +22,8 @@ export function countDenominations(counts) {
 export function expectedCash({ opening = 0, sales = [], settled = [], expenses = [] }) {
   const cashSales = sales.filter((t) => t.method === 'tunai' && t.status !== 'batal').reduce((s, t) => s + t.total, 0)
   const qrisSales = sales.filter((t) => t.method === 'qris' && t.status !== 'batal').reduce((s, t) => s + t.total, 0)
-  const debtPaid = settled.filter((t) => t.status !== 'batal').reduce((s, t) => s + t.total, 0)
+  // Utang yang dilunasi lewat QRIS tidak masuk laci.
+  const debtPaid = settled.filter((t) => t.status !== 'batal' && t.settledVia !== 'qris').reduce((s, t) => s + t.total, 0)
   const expensesOut = expenses.filter((e) => e.fromDrawer !== false).reduce((s, e) => s + e.amount, 0)
   return { opening, cashSales, qrisSales, debtPaid, expensesOut, expected: opening + cashSales + debtPaid - expensesOut }
 }

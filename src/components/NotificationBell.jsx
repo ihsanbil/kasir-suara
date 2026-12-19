@@ -3,13 +3,21 @@ import { Link } from 'react-router-dom'
 import { Bell, PackageX, NotebookPen, Target, Wallet, ShieldCheck, ChevronRight, BellOff } from 'lucide-react'
 import { Sheet } from './Sheet.jsx'
 import { useNotifications } from '../hooks/useNotifications.js'
+import { useRole } from '../hooks/useRole.js'
+
+// Di mode kasir, pengingat soal omzet, laci, dan cadangan hanya untuk pemilik.
+const OWNER_KINDS = new Set(['target', 'kas', 'cadangan'])
 
 const ICONS = { stok: PackageX, utang: NotebookPen, target: Target, kas: Wallet, cadangan: ShieldCheck }
 const TONES = { cabai: 'bg-cabai-soft text-cabai', terpal: 'bg-terpal-soft text-tinta', rolling: 'bg-rolling-soft text-rolling' }
 
 /** Lonceng pengingat. Titik merah menunjukkan jumlah pengingat yang belum dilihat. */
 export function NotificationBell({ dark = false }) {
-  const { items, unseen, isSeen, markAllSeen } = useNotifications()
+  const all = useNotifications()
+  const { isOwner } = useRole()
+  const items = isOwner ? all.items : all.items.filter((n) => !OWNER_KINDS.has(n.kind))
+  const unseen = isOwner ? all.unseen : items.filter((n) => !all.isSeen(n.id)).length
+  const { isSeen, markAllSeen } = all
   const [open, setOpen] = useState(false)
   const close = () => {
     setOpen(false)

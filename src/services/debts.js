@@ -18,21 +18,24 @@ export function groupDebts(transactions) {
   return [...groups.values()].sort((a, b) => b.total - a.total)
 }
 
-/** Melunasi semua utang seorang pelanggan. */
-export async function settleCustomer(customerKey) {
+/**
+ * Melunasi semua utang seorang pelanggan.
+ * @param {'tunai'|'qris'} via cara bayar; hanya yang tunai masuk hitungan laci.
+ */
+export async function settleCustomer(customerKey, via = 'tunai') {
   const now = Date.now()
   return db.transaction('rw', db.transactions, async () => {
     const open = await db.transactions.where('status').equals('utang').toArray()
     for (const trx of open) {
       if (trx.customer.trim().toLowerCase() === customerKey) {
-        await db.transactions.update(trx.id, { status: 'lunas', paid: trx.total, settledAt: now })
+        await db.transactions.update(trx.id, { status: 'lunas', paid: trx.total, settledAt: now, settledVia: via })
       }
     }
   })
 }
 
 /** Melunasi satu transaksi utang. */
-export function settleTransaction(id) {
+export function settleTransaction(id, via = 'tunai') {
   return db.transactions
     .where('id')
     .equals(id)
@@ -40,6 +43,7 @@ export function settleTransaction(id) {
       trx.status = 'lunas'
       trx.paid = trx.total
       trx.settledAt = Date.now()
+      trx.settledVia = via
     })
 }
 

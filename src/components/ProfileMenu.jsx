@@ -74,7 +74,7 @@ export function ProfileMenu({ dark = false }) {
       onClick: async () => {
         setOpen(false)
         await signOut()
-        toast('Sudah keluar. Data tetap ada di HP ini.')
+        toast('Sudah keluar. Data warung tersimpan di akunmu.')
       },
     })
   }

@@ -85,7 +85,7 @@ export default function KasirPage() {
    * Selain itu, layar konfirmasi dibuka dulu.
    */
   const speechRef = useRef(null)
-  const assistant = useKasirAssistant({ speakReplies: settings.speakAgent !== false, listen: () => speechRef.current?.start() })
+  const assistant = useKasirAssistant({ speakReplies: settings.speakAgent !== false, listen: () => speechRef.current?.start(), isOwner })
 
   const handleTranscripts = useCallback(
     (transcripts, { voice = false } = {}) => {
