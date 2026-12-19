@@ -11,6 +11,7 @@ import { transactionsToCsv, downloadFile } from '../services/backup.js'
 import { useToast } from '../hooks/useToast.jsx'
 import { Segmented, EmptyState } from '../components/ui.jsx'
 import { RevenueBars, BusyHours } from '../components/Charts.jsx'
+import { PrintReceipt } from '../components/PrintReceipt.jsx'
 
 const RANGES = [
   { value: 1, label: 'Hari ini' },
@@ -267,6 +268,9 @@ function TransactionHistory({ transactions, days, onVoid }) {
                         </li>
                       ))}
                     </ul>
+                    <div className="mt-3">
+                      <PrintReceipt transaction={trx} compact />
+                    </div>
                     {!voided &&
                       (confirmId === trx.id ? (
                         <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS = {
   storeName: 'Warung Saya',
   speakTotal: true,
   autoApply: false,
+  paperWidth: 58,
 }
 
 /** Satuan yang bisa dipilih saat menambah produk. */

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck } from 'lucide-react'
+import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck, Printer } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/database.js'
 import { useSettings } from '../hooks/useSettings.jsx'
@@ -9,7 +9,8 @@ import { exportBackup, importBackup, clearAllData, downloadFile } from '../servi
 import { seedSampleData } from '../services/seed.js'
 import { dayKey } from '../lib/format.js'
 import { terbilangRupiah } from '../lib/terbilang.js'
-import { Field } from '../components/ui.jsx'
+import { Field, Segmented } from '../components/ui.jsx'
+import { bluetoothSupported } from '../services/printer.js'
 
 const speechSupported = typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
 
@@ -54,6 +55,27 @@ export default function PengaturanPage() {
             Simpan nama
           </button>
         </form>
+      </section>
+
+      <section className="panel p-5" aria-labelledby="judul-printer">
+        <h2 id="judul-printer" className="mb-1 flex items-center gap-2 font-bold">
+          <Printer size={18} aria-hidden="true" /> Printer struk
+        </h2>
+        <p className="mb-4 text-kecil text-abu">
+          {bluetoothSupported()
+            ? 'Struk bisa dicetak lewat dialog cetak browser atau langsung ke printer termal Bluetooth. Nyalakan Bluetooth dan printer sebelum mencetak.'
+            : 'Struk bisa dicetak lewat dialog cetak browser. Untuk printer termal Bluetooth, buka aplikasi di Chrome.'}
+        </p>
+        <p className="field-label">Lebar kertas</p>
+        <Segmented
+          label="Lebar kertas"
+          value={Number(settings.paperWidth) || 58}
+          onChange={(v) => update('paperWidth', v)}
+          options={[
+            { value: 58, label: '58 mm (paling umum)' },
+            { value: 80, label: '80 mm' },
+          ]}
+        />
       </section>
 
       <section className="panel p-5" aria-labelledby="judul-suara">

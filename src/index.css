@@ -236,3 +236,39 @@
     transition-duration: 1ms !important;
   }
 }
+
+/*
+ * Cetak struk. Saat mencetak, hanya area struk yang terlihat, selebar kertas
+ * printer kasir (58 atau 80 mm). Di layar, area ini tidak pernah tampil.
+ */
+.print-area {
+  display: none;
+}
+@media print {
+  body > *:not(.print-area),
+  dialog {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .print-area {
+    display: block;
+    width: var(--paper, 58mm);
+    padding: 2mm 1mm;
+    color: #000;
+  }
+  .print-area pre {
+    margin: 0;
+    font-family: var(--font-struk);
+    /* 32 huruf mono harus muat di kertas 58 mm (sekitar 48 mm area cetak). */
+    font-size: 8.4pt;
+    line-height: 1.3;
+    white-space: pre;
+  }
+  .print-strong {
+    font-weight: 600;
+  }
+}
+

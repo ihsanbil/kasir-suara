@@ -22,6 +22,7 @@ import { Checkout } from '../components/Checkout.jsx'
 import { MicButton, CommandInput, Transcript } from '../components/Voice.jsx'
 import { VoiceConfirm } from '../components/VoiceConfirm.jsx'
 import { Sheet } from '../components/Sheet.jsx'
+import { PrintReceipt } from '../components/PrintReceipt.jsx'
 import { EmptyState } from '../components/ui.jsx'
 
 const EXAMPLES = ['dua es teh sama satu indomie goreng', 'tiga gorengan, bayar dua puluh ribu', 'hapus kopi', 'stok masuk aqua dua puluh']
@@ -315,9 +316,12 @@ export default function KasirPage() {
         title="Transaksi tersimpan"
         description={lastSale?.method === 'utang' ? 'Dicatat di buku utang.' : 'Stok sudah dikurangi otomatis.'}
         footer={
-          <button type="button" className="btn btn-primary w-full" onClick={() => setLastSale(null)}>
-            Transaksi baru
-          </button>
+          <div className="flex flex-col gap-2">
+            {lastSale && <PrintReceipt transaction={lastSale} />}
+            <button type="button" className="btn btn-primary w-full" onClick={() => setLastSale(null)}>
+              Transaksi baru
+            </button>
+          </div>
         }
       >
         {lastSale && (
