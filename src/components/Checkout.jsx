@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, ScanLine } from 'lucide-react'
 import { Sheet } from './Sheet.jsx'
 import { MoneyCamera } from './MoneyCamera.jsx'
+import { QrisPay } from './QrisPay.jsx'
 import { Segmented, MoneyInput, Field } from './ui.jsx'
 import { rupiah } from '../lib/format.js'
 import { suggestCash } from '../lib/cash.js'
@@ -82,11 +83,7 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
         </div>
       )}
 
-      {method === 'qris' && (
-        <p className="rounded-xl bg-rolling-soft px-4 py-3 text-kecil">
-          Pastikan pembayaran {rupiah(total)} sudah masuk di aplikasi QRIS sebelum menyimpan.
-        </p>
-      )}
+      {method === 'qris' && <QrisPay total={total} />}
 
       {method === 'utang' && (
         <Field label="Nama pelanggan" hint="Utang tercatat di menu Utang dan bisa ditandai lunas nanti.">

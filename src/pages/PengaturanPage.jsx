@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck, Printer, MessageSquareText, Type, Check } from 'lucide-react'
 import { BUSINESS_KINDS } from '../lib/business.js'
+import { QrisSettings } from '../components/QrisSettings.jsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/database.js'
 import { useSettings } from '../hooks/useSettings.jsx'
@@ -113,6 +114,8 @@ export default function PengaturanPage() {
           onChange={(v) => update('largeText', v)}
         />
       </section>
+
+      <QrisSettings />
 
       <section className="panel p-5" aria-labelledby="judul-printer">
         <h2 id="judul-printer" className="mb-1 flex items-center gap-2 font-bold">
