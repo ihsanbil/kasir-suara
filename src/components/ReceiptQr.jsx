@@ -48,7 +48,7 @@ export function ReceiptQr({ transaction, storeName }) {
           <p className="text-kecil text-abu">Membuat kode QR</p>
         )}
       </div>
-      <p className="max-w-72 text-abu">Minta pembeli memindai dengan kamera HP. Struknya terbuka di browser mereka tanpa perlu aplikasi.</p>
+      <p className="max-w-72 text-abu">Pembeli pindai dengan kamera HP, struk terbuka tanpa aplikasi.</p>
       <button type="button" className="btn btn-quiet min-h-10 px-3 text-kecil" onClick={copy}>
         <Copy size={16} aria-hidden="true" />
         Salin tautan

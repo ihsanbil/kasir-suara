@@ -100,8 +100,5 @@ export const billLinkUrl = (token, origin) => `${origin}/tagihan?t=${encodeURICo
 
 /** Nominal cepat untuk dicicil, di bawah sisa utang. */
 export function quickAmounts(remaining) {
-  const steps = [10000, 20000, 50000, 100000]
-  const picks = steps.filter((v) => v < remaining)
-  if (remaining >= 4000) picks.unshift(Math.round(remaining / 2 / 1000) * 1000)
-  return [...new Set(picks)].filter((v) => v > 0 && v < remaining).sort((a, b) => a - b).slice(0, 3)
+  return [10000, 20000, 50000, 100000].filter((v) => v < remaining).slice(0, 3)
 }

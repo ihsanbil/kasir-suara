@@ -62,7 +62,7 @@ export default function PetaPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-judul font-bold">Peta jualan</h1>
-          <p className="text-abu">Untuk pedagang keliling: di mana dan jam berapa dagangan paling laku, dari 60 hari terakhir.</p>
+          <p className="text-abu">Tempat dan jam paling laku, 60 hari terakhir.</p>
         </div>
         {locationSupported() && (
           <button type="button" className={`btn ${settings.trackLocation ? 'btn-quiet' : 'btn-primary'}`} onClick={toggleTracking} aria-pressed={Boolean(settings.trackLocation)}>

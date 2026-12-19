@@ -152,7 +152,7 @@ export function MoneyCamera({ total, onUse }) {
               </p>
             )}
           </div>
-          <p className="text-kecil text-abu">Tunjukkan lembar demi lembar. Setelah terdengar nominalnya, tarik uang itu sebelum menunjukkan lembar berikutnya.</p>
+          <p className="text-kecil text-abu">Tunjukkan satu lembar, tunggu suaranya, lalu ganti lembar.</p>
           <div className="flex gap-2">
             <button type="button" className="btn btn-quiet flex-1" onClick={() => setNotes([])} disabled={!notes.length}>
               <RotateCcw size={18} aria-hidden="true" />
