@@ -29,7 +29,7 @@ function mirror(levels) {
   return out
 }
 
-export function VoiceSpectrum({ active, activity = '' }) {
+export function VoiceSpectrum({ active, activity = '', center = false }) {
   const canvasRef = useRef(null)
   const activityRef = useRef({ text: activity, energy: 0 })
 
@@ -144,5 +144,5 @@ export function VoiceSpectrum({ active, activity = '' }) {
     }
   }, [active])
 
-  return <canvas ref={canvasRef} className="h-12 w-full max-w-80" aria-hidden="true" />
+  return <canvas ref={canvasRef} className={`block h-12 w-full max-w-80 ${center ? 'mx-auto' : ''}`} aria-hidden="true" />
 }

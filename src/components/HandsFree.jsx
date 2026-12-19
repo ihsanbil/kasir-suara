@@ -132,7 +132,7 @@ export function HandsFree({ products, cart, onApply, onSave, onExit }) {
         <p className="text-white/80">
           {cart.lines.length ? cart.lines.map((l) => `${formatNumber(l.qty)} ${l.name}`).join(', ') : 'Struk kosong'}
         </p>
-        <div className="h-14 w-full max-w-md">{listening && <VoiceSpectrum active activity={heard} />}</div>
+        <div className="flex h-14 w-full max-w-md items-center justify-center">{listening && <VoiceSpectrum active activity={heard} center />}</div>
         <p className="min-h-8 font-struk text-sedang">{heard ? `"${heard}"` : ''}</p>
         <p className="max-w-lg text-judul leading-snug font-bold" aria-live="assertive">
           {said}
