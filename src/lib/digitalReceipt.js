@@ -27,14 +27,14 @@ export function checksum(text) {
   return hash.toString(36).padStart(7, '0').slice(-4)
 }
 
-function toBase64Url(text) {
+export function toBase64Url(text) {
   const bytes = new TextEncoder().encode(text)
   let binary = ''
   for (const byte of bytes) binary += String.fromCharCode(byte)
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-function fromBase64Url(code) {
+export function fromBase64Url(code) {
   const base64 = code.replace(/-/g, '+').replace(/_/g, '/')
   const binary = atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4))
   const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0))

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Keyboard, ChevronUp, PackagePlus, Sparkles, Plus, X, Mic, Ear } from 'lucide-react'
+import { Keyboard, ChevronUp, PackagePlus, Sparkles, Plus, X, Mic, Ear, ScanLine } from 'lucide-react'
 import { db } from '../db/database.js'
 import { useCartContext } from '../hooks/CartContext.jsx'
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition.js'
@@ -30,6 +30,8 @@ import { CrossSellHint } from '../components/Bundles.jsx'
 import { PrintReceipt } from '../components/PrintReceipt.jsx'
 import { EmptyState } from '../components/ui.jsx'
 import { HandsFree } from '../components/HandsFree.jsx'
+import { QrScanner } from '../components/QrScanner.jsx'
+import { decodeOrder, matchOrder } from '../lib/selfOrder.js'
 
 const EXAMPLES = ['dua es teh sama satu indomie goreng', 'tiga gorengan, bayar dua puluh ribu', 'hapus kopi', 'omzet hari ini berapa?']
 
@@ -52,6 +54,7 @@ export default function KasirPage() {
   const [newestId, setNewestId] = useState(null)
   const [checkoutKey, setCheckoutKey] = useState(0)
   const [handsFree, setHandsFree] = useState(false)
+  const [scanning, setScanning] = useState(false)
   const confirmCounter = useRef(0)
 
   const stockById = useMemo(() => new Map((products ?? []).map((p) => [p.id, p.stock])), [products])
@@ -129,6 +132,27 @@ export default function KasirPage() {
   const addManual = (product) => {
     cart.add(product, 1, 'manual')
     setNewestId(product.id)
+  }
+
+  /** Pesanan dari HP pembeli (pesan sendiri lewat QR) langsung masuk struk. */
+  const handleOrderCode = (text) => {
+    setScanning(false)
+    const order = decodeOrder(text)
+    if (!order) {
+      toast('Ini bukan kode pesanan Kasir Suara. Minta pembeli menekan Selesai pesan dulu.', { tone: 'error' })
+      return
+    }
+    const { matched, missing } = matchOrder(order, products)
+    if (matched.length === 0) {
+      toast('Barang di pesanan ini tidak ada di kasir. Mungkin menu yang dipakai pembeli sudah lama.', { tone: 'error' })
+      return
+    }
+    matched.forEach(({ product, qty }) => cart.add(product, qty, 'manual'))
+    setNewestId(matched[matched.length - 1].product.id)
+    const who = order.customer ? ` atas nama ${order.customer}` : ''
+    const note = missing > 0 ? ` ${missing} barang tidak ada di kasir dan dilewati.` : ''
+    toast(`Pesanan${who} masuk struk: ${matched.map((m) => `${formatNumber(m.qty)} ${m.product.name}`).join(', ')}.${note}`)
+    if (!wide) setStrukOpen(true)
   }
 
   /** Menyimpan transaksi. quiet: tanpa ucapan, karena mode tanpa layar bicara sendiri. */
@@ -234,10 +258,16 @@ export default function KasirPage() {
                 <h1 id="judul-suara" className="text-judul font-bold">
                   Sebut pesanan
                 </h1>
-                <button type="button" className="btn btn-quiet min-h-10 px-3 text-kecil" onClick={() => setHandsFree(true)} disabled={micDisabled}>
-                  <Ear size={16} aria-hidden="true" />
-                  Mode tanpa layar
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-quiet min-h-10 px-3 text-kecil" onClick={() => setScanning(true)}>
+                    <ScanLine size={16} aria-hidden="true" />
+                    Pindai pesanan pembeli
+                  </button>
+                  <button type="button" className="btn btn-quiet min-h-10 px-3 text-kecil" onClick={() => setHandsFree(true)} disabled={micDisabled}>
+                    <Ear size={16} aria-hidden="true" />
+                    Mode tanpa layar
+                  </button>
+                </div>
               </div>
               <div className="mt-1 min-h-6">
                 <Transcript speech={speech} idleText={micDisabled ? micReason : 'Tekan mikrofon, lalu bicara seperti biasa ke pembeli.'} />
@@ -269,9 +299,13 @@ export default function KasirPage() {
               <span className="font-semibold">Tekan mikrofon di bawah dan sebut pesanan</span>, misalnya{' '}
               <span className="font-struk">"dua es teh sama satu indomie goreng"</span>.
             </h1>
-            <button type="button" className="mt-1.5 inline-flex min-h-9 items-center gap-1.5 text-kecil font-semibold text-rolling" onClick={() => setHandsFree(true)} disabled={micDisabled}>
+            <button type="button" className="mt-1.5 flex min-h-9 items-center gap-1.5 text-kecil font-semibold text-rolling" onClick={() => setHandsFree(true)} disabled={micDisabled}>
               <Ear size={16} aria-hidden="true" />
               Mode tanpa layar, untuk tangan yang sibuk
+            </button>
+            <button type="button" className="flex min-h-9 items-center gap-1.5 text-kecil font-semibold text-rolling" onClick={() => setScanning(true)}>
+              <ScanLine size={16} aria-hidden="true" />
+              Pindai pesanan dari HP pembeli
             </button>
           </div>
         </div>
@@ -346,6 +380,10 @@ export default function KasirPage() {
           )}
         </div>
       </div>
+
+      <Sheet open={scanning} onClose={() => setScanning(false)} title="Pindai pesanan pembeli" description="Arahkan kamera ke kode QR pesanan di HP pembeli.">
+        {scanning && <QrScanner onResult={handleOrderCode} hint="Kode pesanan muncul di HP pembeli setelah ia menekan Selesai pesan." />}
+      </Sheet>
 
       <Sheet open={strukOpen && !wide} onClose={() => setStrukOpen(false)} title="Struk dan pembayaran">
         {strukPanel}

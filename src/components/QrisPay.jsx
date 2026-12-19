@@ -8,7 +8,7 @@ import { useSettings } from '../hooks/useSettings.jsx'
 import { Sheet } from './Sheet.jsx'
 
 /** Gambar QRIS bernominal untuk total belanja. */
-function useQrisImage(payload, amount) {
+export function useQrisImage(payload, amount) {
   const [state, setState] = useState({ image: null, error: null })
   useEffect(() => {
     let alive = true

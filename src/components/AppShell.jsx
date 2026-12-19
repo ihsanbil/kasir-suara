@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { DesktopSiteHint } from './DesktopSiteHint.jsx'
 import { NavLink } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid } from 'lucide-react'
+import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid, QrCode } from 'lucide-react'
 import { db } from '../db/database.js'
 import { isLowStock } from '../services/products.js'
 import { groupDebts } from '../services/debts.js'
@@ -39,6 +39,7 @@ export function AppShell({ children }) {
     { to: '/produk', label: 'Produk', icon: Package, badge: lowStock, badgeLabel: 'produk stoknya menipis' },
     { to: '/utang', label: 'Utang', icon: NotebookPen, badge: debtors, badgeLabel: 'pelanggan berutang' },
     { to: '/laporan', label: 'Laporan', icon: ChartColumn },
+    { to: '/qr-menu', label: 'Menu pesan sendiri', icon: QrCode, desktopOnly: true },
     { to: '/kas', label: 'Buku kas', icon: Wallet, desktopOnly: true },
     { to: '/rapor', label: 'Rapor usaha', icon: FileBadge, desktopOnly: true },
     ...(showsSalesMap(settings) ? [{ to: '/peta', label: 'Peta jualan', icon: MapPinned, desktopOnly: true }] : []),

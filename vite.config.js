@@ -32,6 +32,16 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
+        // Mesin baca nota besar (sekitar 5 MB), jadi tidak ikut disimpan saat pemasangan.
+        // Ia diunduh sekali saat fitur foto nota pertama dipakai, lalu disimpan di HP.
+        globIgnores: ['**/tesseract/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/tesseract/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'baca-nota', expiration: { maxEntries: 10 } },
+          },
+        ],
       },
     }),
   ],

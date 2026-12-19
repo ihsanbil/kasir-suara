@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { NotebookPen, ChevronDown, CircleCheck } from 'lucide-react'
+import { NotebookPen, ChevronDown, CircleCheck, Send } from 'lucide-react'
 import { db } from '../db/database.js'
 import { groupDebts, settleCustomer, settleTransaction } from '../services/debts.js'
 import { rupiah, formatNumber, formatDateTime } from '../lib/format.js'
 import { useToast } from '../hooks/useToast.jsx'
 import { EmptyState } from '../components/ui.jsx'
+import { useSettings } from '../hooks/useSettings.jsx'
+import { billMessage, billUrl } from '../lib/billing.js'
+import { shareText } from '../lib/share.js'
 
 /** Berapa hari sejak tanggal tertentu, untuk menandai utang yang sudah lama. */
 const daysSince = (time) => Math.floor((Date.now() - time) / 86_400_000)
@@ -15,6 +18,18 @@ export default function UtangPage() {
   const [expanded, setExpanded] = useState(null)
   const [confirmKey, setConfirmKey] = useState(null)
   const toast = useToast()
+  const { settings } = useSettings()
+
+  /** Mengirim tagihan lewat WhatsApp: rincian utang dan QRIS bernominal ada di tautannya. */
+  const sendBill = async (group) => {
+    const url = billUrl(
+      { storeName: settings.storeName, customer: group.name, transactions: group.transactions, qris: settings.qrisPayload || '' },
+      window.location.origin,
+    )
+    const text = billMessage({ storeName: settings.storeName, customer: group.name, total: group.total, url, hasQris: Boolean(settings.qrisPayload) })
+    const result = await shareText(text, `Tagihan ${group.name}`)
+    if (result !== 'cancelled') toast(`Tagihan untuk ${group.name} siap dikirim`)
+  }
 
   if (open === undefined) return null
   const groups = groupDebts(open)
@@ -90,6 +105,13 @@ export default function UtangPage() {
                             </li>
                           ))}
                       </ul>
+                      <button type="button" className="btn btn-primary mt-3 w-full" onClick={() => sendBill(group)}>
+                        <Send size={18} aria-hidden="true" />
+                        Tagih lewat WhatsApp
+                      </button>
+                      {!settings.qrisPayload && (
+                        <p className="mt-1.5 text-center text-kecil text-abu">Pasang QRIS toko di Pengaturan supaya pelanggan bisa langsung bayar dari tautan tagihan.</p>
+                      )}
                       {confirmKey === group.key ? (
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           <span className="text-kecil">Tandai semua utang {group.name} senilai {rupiah(group.total)} lunas?</span>

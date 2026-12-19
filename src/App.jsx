@@ -16,6 +16,9 @@ import StrukDigitalPage from './pages/StrukDigitalPage.jsx'
 import KasPage from './pages/KasPage.jsx'
 import RaporPage from './pages/RaporPage.jsx'
 import PetaPage from './pages/PetaPage.jsx'
+import MenuPesanPage from './pages/MenuPesanPage.jsx'
+import TagihanPage from './pages/TagihanPage.jsx'
+import MenuQrPage from './pages/MenuQrPage.jsx'
 
 export default function App() {
   const location = useLocation()
@@ -24,6 +27,9 @@ export default function App() {
   const productCount = useLiveQuery(() => db.products.count(), [])
   // Struk digital dibuka oleh pembeli, jadi tampil tanpa menu kasir.
   if (location.pathname === '/struk') return <StrukDigitalPage />
+  // Menu pesan sendiri dan tagihan juga dibuka oleh pembeli di HP-nya.
+  if (location.pathname === '/menu') return <MenuPesanPage />
+  if (location.pathname === '/tagihan') return <TagihanPage />
   if (!ready || productCount === undefined) return null
   // Pengguna baru (belum kenalan dan belum punya barang) disambut tiga langkah singkat.
   if (!settings.onboarded && productCount === 0) return <WelcomePage onDone={(to) => navigate(to, { replace: true })} />
@@ -40,6 +46,7 @@ export default function App() {
         <Route path="/rapor" element={<RaporPage />} />
         <Route path="/peta" element={<PetaPage />} />
         <Route path="/lainnya" element={<LainnyaPage />} />
+        <Route path="/qr-menu" element={<MenuQrPage />} />
         <Route path="/pengaturan" element={<PengaturanPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
