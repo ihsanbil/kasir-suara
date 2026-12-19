@@ -12,6 +12,7 @@ import { useToast } from '../hooks/useToast.jsx'
 import { speak } from '../hooks/speak.js'
 import { pickBestTranscript, confidenceLevel } from '../lib/parser/index.js'
 import { routeQuestion } from '../lib/assistant.js'
+import { isExpenseCommand } from '../lib/expense.js'
 import { rupiah, formatNumber } from '../lib/format.js'
 import { terbilangRupiah } from '../lib/terbilang.js'
 import { saveSale } from '../services/transactions.js'
@@ -76,6 +77,11 @@ export default function KasirPage() {
     (transcripts) => {
       if (!products?.length) {
         toast('Tambahkan produk dulu supaya perintah bisa dikenali.', { tone: 'error' })
+        return
+      }
+      // "Keluar beli gas 22 ribu" adalah pengeluaran, dicatat di buku kas.
+      if (isExpenseCommand(transcripts[0])) {
+        navigate('/kas', { state: { expense: transcripts[0] } })
         return
       }
       // Pertanyaan ("stok es teh berapa?") diserahkan ke asisten, bukan dimasukkan ke struk.

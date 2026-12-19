@@ -7,6 +7,8 @@ import UtangPage from './pages/UtangPage.jsx'
 import PengaturanPage from './pages/PengaturanPage.jsx'
 import AsistenPage from './pages/AsistenPage.jsx'
 import StrukDigitalPage from './pages/StrukDigitalPage.jsx'
+import KasPage from './pages/KasPage.jsx'
+import RaporPage from './pages/RaporPage.jsx'
 
 export default function App() {
   const location = useLocation()
@@ -20,6 +22,8 @@ export default function App() {
         <Route path="/produk" element={<ProdukPage />} />
         <Route path="/laporan" element={<LaporanPage />} />
         <Route path="/utang" element={<UtangPage />} />
+        <Route path="/kas" element={<KasPage />} />
+        <Route path="/rapor" element={<RaporPage />} />
         <Route path="/pengaturan" element={<PengaturanPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

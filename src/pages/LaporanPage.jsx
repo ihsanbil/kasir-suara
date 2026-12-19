@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, ChevronDown, Ban, ChartColumn, Mic } from 'lucide-react'
+import { Download, ChevronDown, Ban, ChartColumn, Mic, Wallet, FileBadge, MapPinned } from 'lucide-react'
 import { db, PAYMENT_METHODS } from '../db/database.js'
 import { summarize, revenueByDay, transactionsByHour, bestSellers, percentChange } from '../lib/report.js'
 import { rupiah, formatNumber, formatDateTime, startOfDay, dayKey, receiptNumber } from '../lib/format.js'
@@ -64,6 +64,20 @@ export default function LaporanPage() {
         <h1 className="text-judul font-bold">Laporan penjualan</h1>
         <Segmented label="Rentang laporan" value={days} onChange={setDays} options={RANGES} />
       </div>
+      <nav className="mt-4 flex flex-wrap gap-2" aria-label="Laporan lain">
+        <Link to="/kas" className="btn btn-quiet min-h-10 px-3 text-kecil">
+          <Wallet size={16} aria-hidden="true" />
+          Buku kas dan tutup kasir
+        </Link>
+        <Link to="/rapor" className="btn btn-quiet min-h-10 px-3 text-kecil">
+          <FileBadge size={16} aria-hidden="true" />
+          Rapor usaha
+        </Link>
+        <Link to="/peta" className="btn btn-quiet min-h-10 px-3 text-kecil">
+          <MapPinned size={16} aria-hidden="true" />
+          Peta jualan
+        </Link>
+      </nav>
 
       {summary.count === 0 && days === 1 && report.daily.every((d) => d.revenue === 0) ? (
         <div className="panel mt-5">

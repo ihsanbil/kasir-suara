@@ -5,8 +5,10 @@
 import { db } from '../db/database.js'
 import { formatDateTime } from '../lib/format.js'
 
-const BACKUP_VERSION = 1
-const TABLES = ['products', 'transactions', 'stockMoves', 'settings']
+const BACKUP_VERSION = 2
+const TABLES = ['products', 'transactions', 'stockMoves', 'settings', 'expenses', 'closings']
+// Cadangan versi 1 belum punya buku kas; tabel itu dianggap kosong.
+const OPTIONAL = new Set(['expenses', 'closings'])
 
 export async function exportBackup() {
   const data = {}
@@ -20,6 +22,7 @@ export async function importBackup(json) {
     throw new Error('File ini bukan cadangan Kasir Suara.')
   }
   for (const table of TABLES) {
+    if (OPTIONAL.has(table) && json.data[table] === undefined) json.data[table] = []
     if (!Array.isArray(json.data[table])) throw new Error(`Bagian "${table}" di file cadangan rusak.`)
   }
   await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
@@ -32,7 +35,7 @@ export async function importBackup(json) {
 
 export async function clearAllData() {
   await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
-    for (const table of ['products', 'transactions', 'stockMoves']) await db.table(table).clear()
+    for (const table of ['products', 'transactions', 'stockMoves', 'expenses', 'closings']) await db.table(table).clear()
   })
 }
 

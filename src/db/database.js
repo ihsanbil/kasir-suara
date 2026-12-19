@@ -9,6 +9,8 @@
  * - transactions : penjualan (berisi salinan nama dan harga saat transaksi)
  * - stockMoves   : riwayat setiap perubahan stok beserta alasannya
  * - settings     : pengaturan toko (key-value)
+ * - expenses     : pengeluaran (versi 2)
+ * - closings     : catatan tutup kasir harian (versi 2)
  */
 import Dexie from 'dexie'
 
@@ -23,12 +25,24 @@ db.version(1).stores({
   settings: 'key',
 })
 
+// Versi 2: buku kas. Data versi 1 tetap utuh, Dexie hanya menambah tabel.
+db.version(2).stores({
+  expenses: '++id, createdAt, category',
+  closings: '++id, createdAt',
+})
+
 export const DEFAULT_SETTINGS = {
   storeName: 'Warung Saya',
   speakTotal: true,
   autoApply: false,
   paperWidth: 58,
   speakAgent: true,
+  dailyTarget: 0,
+  trackLocation: false,
+  ownerName: '',
+  businessType: 'Warung makan dan minuman',
+  businessAddress: '',
+  businessSince: '',
 }
 
 /** Satuan yang bisa dipilih saat menambah produk. */

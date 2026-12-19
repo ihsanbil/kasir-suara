@@ -41,13 +41,26 @@ const PARTNERS = {
 }
 // Bobot jam buka warung: ramai pagi (sarapan), siang, dan sore.
 const HOURS = [6, 7, 7, 8, 9, 11, 12, 12, 13, 15, 16, 17, 17, 18, 19, 20]
+const SEED_DAYS = 90
+
+/**
+ * Titik mangkal untuk contoh peta jualan keliling. Penjual berpindah sesuai jam:
+ * pagi di depan sekolah, siang di dekat kantor, sore di taman, malam di pasar malam.
+ */
+const SPOTS = [
+  { lat: -6.9147, lng: 107.6098, hours: [6, 7, 8, 9] },
+  { lat: -6.9025, lng: 107.6187, hours: [11, 12, 13] },
+  { lat: -6.9213, lng: 107.6042, hours: [15, 16, 17] },
+  { lat: -6.9178, lng: 107.6231, hours: [18, 19, 20] },
+]
+const spotFor = (hour) => SPOTS.find((spot) => spot.hours.includes(hour)) ?? SPOTS[0]
 
 export async function seedSampleData() {
   const random = seededRandom(2026)
   const pick = (list) => list[Math.floor(random() * list.length)]
   const now = Date.now()
 
-  await db.transaction('rw', db.products, db.transactions, db.stockMoves, async () => {
+  await db.transaction('rw', db.products, db.transactions, db.stockMoves, db.expenses, async () => {
     const ids = await db.products.bulkAdd(
       SAMPLE_PRODUCTS.map((p) => ({ ...p, createdAt: now, updatedAt: now })),
       { allKeys: true },
@@ -55,13 +68,30 @@ export async function seedSampleData() {
     const products = SAMPLE_PRODUCTS.map((p, i) => ({ ...p, id: ids[i] }))
 
     const transactions = []
-    for (let daysAgo = 13; daysAgo >= 0; daysAgo--) {
-      const count = 8 + Math.floor(random() * 10) + (daysAgo % 7 === 1 ? 6 : 0)
+    const expenses = []
+    const expense = (daysAgo, hour, amount, category, note, fromDrawer = true) => {
+      const date = new Date(now)
+      date.setDate(date.getDate() - daysAgo)
+      date.setHours(hour, 15, 0, 0)
+      if (date.getTime() <= now) expenses.push({ createdAt: date.getTime(), amount, category, note, fromDrawer })
+    }
+    for (let daysAgo = SEED_DAYS - 1; daysAgo >= 0; daysAgo--) {
+      // Beberapa hari tutup (misalnya pulang kampung), supaya rapor terasa nyata.
+      if ([83, 61, 40].includes(daysAgo)) continue
+      // Usaha pelan-pelan tumbuh: makin baru, makin banyak pembeli.
+      const growth = 0.8 + ((SEED_DAYS - daysAgo) / SEED_DAYS) * 0.35
+      const count = Math.round((8 + Math.floor(random() * 10) + (daysAgo % 7 === 1 ? 6 : 0)) * growth)
+      if (daysAgo % 4 === 0) expense(daysAgo, 6, 22000, 'energi', 'Gas 3 kg')
+      if (daysAgo % 7 === 2) expense(daysAgo, 9, 50000, 'energi', 'Token listrik', false)
+      if (daysAgo % 3 === 0) expense(daysAgo, 5, 150000 + Math.floor(random() * 15) * 10000, 'stok', 'Kulakan di pasar')
+      if (daysAgo % 2 === 0) expense(daysAgo, 20, 5000, 'transport', 'Parkir dan bensin')
+      if (new Date(now - daysAgo * 86_400_000).getDate() === 1) expense(daysAgo, 8, 300000, 'sewa', 'Sewa lapak', false)
       for (let n = 0; n < count; n++) {
         const date = new Date(now)
         date.setDate(date.getDate() - daysAgo)
         date.setHours(pick(HOURS), Math.floor(random() * 60), 0, 0)
         if (date.getTime() > now) continue
+        const spot = spotFor(date.getHours())
 
         const lineCount = 1 + Math.floor(random() * 3)
         const chosen = new Set()
@@ -94,11 +124,15 @@ export async function seedSampleData() {
           customer: method === 'utang' ? pick(CUSTOMERS) : '',
           // Utang lama dianggap sudah lunas, yang seminggu terakhir masih terbuka.
           status: method === 'utang' && daysAgo < 7 ? 'utang' : 'lunas',
+          ...(method === 'utang' && daysAgo >= 7 ? { settledAt: date.getTime() + 3 * 86_400_000 } : {}),
           source: random() < 0.6 ? 'suara' : 'manual',
+          // Titik acak dalam radius sekitar 60 meter dari tempat mangkal.
+          location: { lat: spot.lat + (random() - 0.5) * 0.001, lng: spot.lng + (random() - 0.5) * 0.001, accuracy: 15 },
         })
       }
     }
     transactions.sort((a, b) => a.createdAt - b.createdAt)
     await db.transactions.bulkAdd(transactions)
+    await db.expenses.bulkAdd(expenses)
   })
 }

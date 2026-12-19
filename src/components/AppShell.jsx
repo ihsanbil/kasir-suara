@@ -1,6 +1,6 @@
 import { NavLink, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff } from 'lucide-react'
+import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge } from 'lucide-react'
 import { db } from '../db/database.js'
 import { isLowStock } from '../services/products.js'
 import { groupDebts } from '../services/debts.js'
@@ -27,19 +27,21 @@ export function AppShell({ children }) {
     { to: '/asisten', label: 'Asisten', icon: MessageSquareText },
     { to: '/produk', label: 'Produk', icon: Package, badge: lowStock, badgeLabel: 'produk stoknya menipis' },
     { to: '/laporan', label: 'Laporan', icon: ChartColumn },
+    { to: '/kas', label: 'Buku kas', icon: Wallet, desktopOnly: true },
+    { to: '/rapor', label: 'Rapor usaha', icon: FileBadge, desktopOnly: true },
     { to: '/utang', label: 'Utang', icon: NotebookPen, badge: debtors, badgeLabel: 'pelanggan berutang' },
     { to: '/pengaturan', label: 'Pengaturan', icon: Settings, desktopOnly: true },
   ]
   const mobileNav = nav.filter((item) => !item.desktopOnly)
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr] print:block">
       <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-kertas focus:px-4 focus:py-2">
         Lompat ke konten
       </a>
 
       {/* Rel samping, hanya di layar lebar */}
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-rolling px-4 py-6 text-white lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col bg-rolling px-4 py-6 text-white lg:flex print:hidden">
         <Brand storeName={settings.storeName} />
         <nav className="mt-8 flex flex-col gap-1" aria-label="Menu utama">
           {nav.map((item) => (
@@ -63,25 +65,25 @@ export function AppShell({ children }) {
       </aside>
 
       <div className="flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-3 bg-rolling px-4 py-3 text-white lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center gap-3 bg-rolling px-4 py-3 text-white lg:hidden print:hidden">
           <Brand storeName={settings.storeName} compact />
           {!online && <OfflinePill />}
           <Link to="/pengaturan" className="icon-btn text-white hover:bg-white/10" aria-label="Pengaturan">
             <Settings size={20} aria-hidden="true" />
           </Link>
         </header>
-        <div className="hidden items-center justify-between px-8 pt-6 lg:flex">
+        <div className="hidden items-center justify-between px-8 pt-6 lg:flex print:hidden">
           <p className="text-abu">{formatDateLong(new Date())}</p>
           {!online && <OfflinePill dark />}
         </div>
 
-        <main id="konten" className="flex-1 px-4 pt-4 pb-28 lg:px-8 lg:pb-10">
+        <main id="konten" className="flex-1 px-4 pt-4 pb-28 lg:px-8 lg:pb-10 print:p-0">
           {children}
         </main>
 
         {/* Navigasi bawah, hanya di HP */}
         <nav
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-garis bg-kertas pb-[env(safe-area-inset-bottom)] lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-garis bg-kertas pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
           aria-label="Menu utama"
         >
           {mobileNav.map((item) => (
