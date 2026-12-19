@@ -21,7 +21,7 @@ export default function UtangPage() {
   const total = groups.reduce((s, g) => s + g.total, 0)
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-judul font-bold">Buku utang</h1>
       <p className="text-abu">Pembelian yang dicatat sebagai utang di kasir muncul di sini sampai ditandai lunas.</p>
 

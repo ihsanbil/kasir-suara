@@ -23,7 +23,7 @@ export default function RaporPage() {
   if (rapor === undefined) return null
   if (rapor === null) {
     return (
-      <div className="panel max-w-3xl">
+      <div className="panel mx-auto w-full max-w-3xl">
         <EmptyState icon={FileBadge} title="Rapor belum bisa dibuat" actions={<Link to="/" className="btn btn-primary">Buka kasir</Link>}>
           Rapor disusun dari transaksi yang dicatat di kasir. Mulai catat penjualan, dan rapor terisi sendiri.
         </EmptyState>
@@ -34,7 +34,7 @@ export default function RaporPage() {
   const maxMonthly = Math.max(...rapor.monthly.map((m) => m.revenue), 1)
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <div>
           <h1 className="text-judul font-bold">Rapor usaha</h1>

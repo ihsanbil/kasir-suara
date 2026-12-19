@@ -28,16 +28,24 @@ export function useSpeechRecognition({ onResult, lang = 'id-ID' } = {}) {
     onResultRef.current = onResult
   }, [onResult])
 
-  const stop = useCallback(() => recognitionRef.current?.stop(), [])
+  const stoppedRef = useRef(false)
+  const stop = useCallback(() => {
+    stoppedRef.current = true
+    recognitionRef.current?.stop()
+  }, [])
 
   const start = useCallback(() => {
     if (!Recognition || recognitionRef.current) return
+    stoppedRef.current = false
     const recognition = new Recognition()
     recognition.lang = lang
     recognition.interimResults = true
     recognition.continuous = false
     // Minta beberapa kemungkinan teks; parser akan memilih yang paling masuk akal.
     recognition.maxAlternatives = 4
+    // Sesi yang berakhir tanpa hasil dan tanpa galat tetap diberi tahu, supaya tidak terasa diam saja.
+    let gotResult = false
+    let gotError = false
 
     recognition.onstart = () => {
       setListening(true)
@@ -49,6 +57,7 @@ export function useSpeechRecognition({ onResult, lang = 'id-ID' } = {}) {
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i]
         if (result.isFinal) {
+          gotResult = true
           const alternatives = Array.from(result, (alt) => alt.transcript.trim()).filter(Boolean)
           setInterim(alternatives[0] ?? '')
           onResultRef.current?.(alternatives)
@@ -59,12 +68,14 @@ export function useSpeechRecognition({ onResult, lang = 'id-ID' } = {}) {
       if (text) setInterim(text)
     }
     recognition.onerror = (event) => {
+      gotError = true
       // Mikrofon direbut spektrum suara di sebagian HP: pakai spektrum tiruan mulai sekarang.
       if (event.error === 'audio-capture') rememberMicConflict()
       const message = ERROR_MESSAGES[event.error]
       if (message !== null) setError(message ?? 'Pengenalan suara berhenti. Coba lagi.')
     }
     recognition.onend = () => {
+      if (!gotResult && !gotError && !stoppedRef.current) setError(ERROR_MESSAGES['no-speech'])
       setListening(false)
       recognitionRef.current = null
     }

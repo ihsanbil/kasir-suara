@@ -59,7 +59,7 @@ export default function LaporanPage() {
   const periodText = days === 1 ? 'kemarin di jam yang sama' : `${days} hari sebelumnya`
 
   return (
-    <div className="max-w-5xl">
+    <div className="mx-auto w-full max-w-5xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-judul font-bold">Laporan penjualan</h1>
         <Segmented label="Rentang laporan" value={days} onChange={setDays} options={RANGES} />

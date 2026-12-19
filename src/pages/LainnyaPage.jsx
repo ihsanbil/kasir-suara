@@ -14,7 +14,7 @@ export default function LainnyaPage() {
     { to: '/pengaturan', icon: Settings, label: 'Pengaturan', hint: 'Profil usaha, huruf besar, printer, cadangan data' },
   ]
   return (
-    <div className="max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <h1 className="text-judul font-bold">Menu lainnya</h1>
       <ul className="mt-5 flex flex-col gap-3">
         {items.map((item) => (

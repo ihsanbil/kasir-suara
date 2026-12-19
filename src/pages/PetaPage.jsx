@@ -58,7 +58,7 @@ export default function PetaPage() {
   if (transactions === undefined) return null
 
   return (
-    <div className="max-w-5xl">
+    <div className="mx-auto w-full max-w-5xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-judul font-bold">Peta jualan</h1>

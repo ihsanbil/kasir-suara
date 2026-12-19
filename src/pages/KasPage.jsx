@@ -102,7 +102,7 @@ export default function KasPage() {
     )
 
   return (
-    <div className="max-w-5xl">
+    <div className="mx-auto w-full max-w-5xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-judul font-bold">Buku kas hari ini</h1>

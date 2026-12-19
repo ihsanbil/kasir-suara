@@ -38,7 +38,7 @@ export default function PengaturanPage() {
   const productCount = useLiveQuery(() => db.products.count(), [], 0)
 
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <h1 className="text-judul font-bold">Pengaturan</h1>
 
       <section className="panel p-5" aria-labelledby="judul-toko">

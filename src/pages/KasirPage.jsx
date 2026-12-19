@@ -223,7 +223,7 @@ export default function KasirPage() {
   )
 
   return (
-    <div className="max-w-7xl pb-24 lg:grid lg:pb-0 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
+    <div className="mx-auto w-full max-w-7xl pb-24 lg:grid lg:pb-0 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
       <div className="flex min-w-0 flex-col gap-6">
         {/* Panel suara untuk layar lebar */}
         <section className="panel hidden p-5 lg:block" aria-labelledby="judul-suara">

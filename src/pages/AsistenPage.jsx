@@ -118,7 +118,7 @@ export default function AsistenPage() {
   }
 
   return (
-    <div className="flex max-w-3xl flex-col">
+    <div className="mx-auto flex w-full max-w-3xl flex-col">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-judul font-bold">Asisten</h1>
@@ -153,7 +153,7 @@ export default function AsistenPage() {
       </ol>
 
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-garis bg-kertas/95 px-3 py-2.5 backdrop-blur lg:bottom-0 lg:left-[232px] lg:px-8 lg:py-4">
-        <div className="max-w-3xl">
+        <div className="mx-auto w-full max-w-3xl">
           {(speech.listening || speech.error) && (
             <div className="mb-2 px-1">
               <Transcript speech={speech} idleText="" />
