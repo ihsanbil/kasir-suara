@@ -27,6 +27,14 @@ export function normalizePhone(raw) {
   return digits
 }
 
+/** Nomor tersimpan ditampilkan seperti yang biasa ditulis orang: 0812 3456 7890. */
+export function displayPhone(stored) {
+  const digits = String(stored ?? '')
+  if (!digits.startsWith('62')) return digits
+  const local = `0${digits.slice(2)}`
+  return local.replace(/^(\d{4})(\d{4})(\d+)$/, '$1 $2 $3')
+}
+
 /** Tanggal jatuh tempo (YYYY-MM-DD) beberapa hari dari sekarang. */
 export const dueInDays = (days, now = new Date()) => dayKey(new Date(now.getTime() + days * DAY))
 

@@ -9,7 +9,7 @@ import { EmptyState } from '../components/ui.jsx'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { billMessage, billUrl } from '../lib/billing.js'
 import { shareText } from '../lib/share.js'
-import { daysPastDue, dueDebts, dueLabel, normalizePhone, reminderMessage, whatsappTo } from '../lib/debtReminder.js'
+import { daysPastDue, displayPhone, dueDebts, dueLabel, normalizePhone, reminderMessage, whatsappTo } from '../lib/debtReminder.js'
 import { clearDue, markReminded, updateDebtContact } from '../services/debtContacts.js'
 
 /** Berapa hari sejak tanggal tertentu, untuk menandai utang yang sudah lama. */
@@ -174,7 +174,7 @@ export default function UtangPage() {
                             className="input"
                             type="tel"
                             inputMode="tel"
-                            defaultValue={contact.phone ? `+${contact.phone}` : ''}
+                            defaultValue={displayPhone(contact.phone)}
                             placeholder="0812 3456 7890"
                             onBlur={async (e) => {
                               const value = e.target.value

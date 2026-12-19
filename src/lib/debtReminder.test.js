@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysPastDue, dueDebts, dueLabel, mergeContact, normalizePhone, reminderMessage, whatsappTo } from './debtReminder.js'
+import { daysPastDue, displayPhone, dueDebts, dueLabel, mergeContact, normalizePhone, reminderMessage, whatsappTo } from './debtReminder.js'
 
 const now = new Date(2026, 11, 19, 10)
 
@@ -9,6 +9,7 @@ describe('pengingat utang jatuh tempo', () => {
     expect(normalizePhone('+62 812 3456 7890')).toBe('6281234567890')
     expect(normalizePhone('81234567890')).toBe('6281234567890')
     expect(normalizePhone('12345')).toBe('')
+    expect(displayPhone('6281234567890')).toBe('0812 3456 7890')
   })
 
   it('hari lewat jatuh tempo dihitung per tanggal, bukan per jam', () => {
