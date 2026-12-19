@@ -22,13 +22,26 @@ const list = (names) => (names.length <= 3 ? names.join(', ') : `${names.slice(0
  * @param {boolean} input.closedToday sudah tutup kasir hari ini
  * @param {number|null} input.lastBackupAt
  * @param {number} input.totalSales jumlah seluruh transaksi
+ * @param {{name:string,total:number,pastDue:number}[]} [input.debtsDue] utang yang jatuh tempo dan belum diingatkan hari ini
  * @param {Date} [input.now]
  */
-export function buildNotifications({ products, recentSales, debts, revenueToday, salesToday, target, closedToday, lastBackupAt, totalSales, now = new Date() }) {
+export function buildNotifications({ products, recentSales, debts, debtsDue = [], revenueToday, salesToday, target, closedToday, lastBackupAt, totalSales, now = new Date() }) {
   const today = dayKey(now)
   const items = []
   const stocked = products.filter((p) => !hasRecipe(p))
   const usage = expandToStock(recentSales, new Map(products.map((p) => [p.id, p])))
+
+  if (debtsDue.length) {
+    const total = debtsDue.reduce((s, d) => s + d.total, 0)
+    items.push({
+      id: `jatuhtempo-${today}-${debtsDue.map((d) => d.key ?? d.name).join('.')}`,
+      tone: 'cabai',
+      kind: 'utang',
+      title: debtsDue.length === 1 ? `Utang ${debtsDue[0].name} jatuh tempo` : `${debtsDue.length} tagihan jatuh tempo hari ini`,
+      body: `Totalnya ${idr(total)}. Tekan untuk mengirim pengingat lewat WhatsApp.`,
+      to: '/utang',
+    })
+  }
 
   const empty = stocked.filter((p) => p.stock <= 0)
   if (empty.length) {

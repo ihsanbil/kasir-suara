@@ -127,5 +127,6 @@ Aturan lapisan: `pages` boleh memanggil `components`, `hooks`, dan `services`. `
 - [x] QRIS statis menjadi QRIS bernominal (diuji dengan QRIS GoPay asli: terbaca, nominal masuk, CRC valid)
 - [x] Pesan sendiri lewat QR (menu di tautan, pesanan di kode QR, tanpa server)
 - [x] Tagih utang lewat WhatsApp dengan QRIS bernominal di halaman tagihan
+- [x] Nomor WhatsApp wajib untuk utang, jatuh tempo, dan pengingat sekali tap di lonceng dan Buku utang
 - [x] Foto nota grosir jadi stok, harga modal, dan pengeluaran belanja (Tesseract di browser)
 - [ ] Mode tanpa layar, kamera uang, QRIS bernominal, dan pindai pesanan dicoba langsung di HP

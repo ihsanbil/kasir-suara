@@ -9,6 +9,9 @@ import { rupiah } from '../lib/format.js'
 import { suggestCash } from '../lib/cash.js'
 import { knownCustomers } from '../services/debts.js'
 import { PAYMENT_METHODS } from '../db/database.js'
+import { useSettings } from '../hooks/useSettings.jsx'
+import { DUE_CHOICES, normalizePhone } from '../lib/debtReminder.js'
+import { recordDebtContact, contactKey } from '../services/debtContacts.js'
 
 /**
  * Bagian pembayaran di bawah struk: metode, uang diterima, kembalian,
@@ -19,6 +22,12 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
   const [customer, setCustomer] = useState('')
   const [cameraOpen, setCameraOpen] = useState(false)
   const customers = useLiveQuery(knownCustomers, [], [])
+  const { settings } = useSettings()
+  const [phone, setPhone] = useState('')
+  const [dueDays, setDueDays] = useState(7)
+  // Pelanggan lama: nomor WA yang pernah dicatat terisi sendiri.
+  const known = settings.debtContacts?.[contactKey(customer)]
+  const phoneOk = Boolean(normalizePhone(phone) || (!phone.trim() && known?.phone))
 
   // Nominal dari perintah suara ("bayar lima puluh ribu") ikut mengisi kolom ini.
   const paid = payment === 'exact' ? total : payment ?? 0
@@ -30,14 +39,16 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
   }, [payment])
 
   const canSave =
-    total > 0 && !saving && (method === 'qris' || (method === 'tunai' && paid >= total) || (method === 'utang' && customer.trim()))
+    total > 0 && !saving && (method === 'qris' || (method === 'tunai' && paid >= total) || (method === 'utang' && customer.trim() && phoneOk))
 
   return (
     <form
       className="flex flex-col gap-4"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault()
-        if (canSave) onSave({ method, paid, customer })
+        if (!canSave) return
+        if (method === 'utang') await recordDebtContact(customer, { phone: phone || known?.phone, days: dueDays })
+        onSave({ method, paid, customer })
       }}
     >
       <Segmented
@@ -106,6 +117,41 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
             </>
           )}
         </Field>
+      )}
+
+      {method === 'utang' && (
+        <>
+          <Field
+            label="Nomor WhatsApp pelanggan"
+            hint={
+              known?.phone && !phone.trim()
+                ? `Memakai nomor yang dulu dicatat, berakhiran ${known.phone.slice(-4)}. Ketik nomor baru kalau sudah ganti.`
+                : 'Wajib, supaya pengingat jatuh tempo langsung terbuka ke WhatsApp pelanggan.'
+            }
+          >
+            {(props) => (
+              <input
+                {...props}
+                className="input"
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder={known?.phone ? `+${known.phone}` : '0812 3456 7890'}
+                aria-invalid={phone.trim() !== '' && !normalizePhone(phone)}
+              />
+            )}
+          </Field>
+          {phone.trim() !== '' && !normalizePhone(phone) && <p className="-mt-2 text-kecil font-semibold text-cabai">Nomor belum lengkap. Contoh: 0812 3456 7890.</p>}
+          <p className="-mb-2 font-semibold">Ingatkan bayar dalam</p>
+          <Segmented
+            label="Ingatkan bayar dalam"
+            value={dueDays}
+            onChange={setDueDays}
+            options={DUE_CHOICES.map((d) => ({ value: d, label: `${d} hari` }))}
+          />
+        </>
       )}
 
       <Sheet open={cameraOpen} onClose={() => setCameraOpen(false)} title="Hitung uang dengan kamera" description={total ? `Total belanja ${rupiah(total)}` : undefined}>

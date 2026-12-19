@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { NotebookPen, ChevronDown, CircleCheck, Send } from 'lucide-react'
+import { NotebookPen, ChevronDown, CircleCheck, Send, BellRing, Phone, CalendarClock } from 'lucide-react'
 import { db } from '../db/database.js'
 import { groupDebts, settleCustomer, settleTransaction } from '../services/debts.js'
 import { rupiah, formatNumber, formatDateTime } from '../lib/format.js'
@@ -9,6 +9,8 @@ import { EmptyState } from '../components/ui.jsx'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { billMessage, billUrl } from '../lib/billing.js'
 import { shareText } from '../lib/share.js'
+import { daysPastDue, dueDebts, dueLabel, normalizePhone, reminderMessage, whatsappTo } from '../lib/debtReminder.js'
+import { clearDue, markReminded, updateDebtContact } from '../services/debtContacts.js'
 
 /** Berapa hari sejak tanggal tertentu, untuk menandai utang yang sudah lama. */
 const daysSince = (time) => Math.floor((Date.now() - time) / 86_400_000)
@@ -20,20 +22,48 @@ export default function UtangPage() {
   const toast = useToast()
   const { settings } = useSettings()
 
+  const contacts = settings.debtContacts ?? {}
+  const urlFor = (group) =>
+    billUrl({ storeName: settings.storeName, customer: group.name, transactions: group.transactions, qris: settings.qrisPayload || '' }, window.location.origin)
+
   /** Mengirim tagihan lewat WhatsApp: rincian utang dan QRIS bernominal ada di tautannya. */
   const sendBill = async (group) => {
-    const url = billUrl(
-      { storeName: settings.storeName, customer: group.name, transactions: group.transactions, qris: settings.qrisPayload || '' },
-      window.location.origin,
-    )
-    const text = billMessage({ storeName: settings.storeName, customer: group.name, total: group.total, url, hasQris: Boolean(settings.qrisPayload) })
+    const text = billMessage({ storeName: settings.storeName, customer: group.name, total: group.total, url: urlFor(group), hasQris: Boolean(settings.qrisPayload) })
+    const phone = contacts[group.key]?.phone
+    if (phone) {
+      window.open(whatsappTo(phone, text), '_blank', 'noopener')
+      toast(`WhatsApp ${group.name} dibuka, tinggal tekan Kirim`)
+      return
+    }
     const result = await shareText(text, `Tagihan ${group.name}`)
     if (result !== 'cancelled') toast(`Tagihan untuk ${group.name} siap dikirim`)
+  }
+
+  /** Pengingat jatuh tempo sekali tap: WhatsApp terbuka ke nomor pelanggan dengan pesan terisi. */
+  const remind = async (group) => {
+    const phone = contacts[group.key]?.phone
+    if (!phone) {
+      setExpanded(group.key)
+      toast(`Isi nomor WhatsApp ${group.name} dulu di bawah namanya.`, { tone: 'error' })
+      return
+    }
+    const text = reminderMessage({
+      storeName: settings.storeName,
+      customer: group.name,
+      total: group.total,
+      url: urlFor(group),
+      hasQris: Boolean(settings.qrisPayload),
+      pastDue: group.pastDue,
+    })
+    window.open(whatsappTo(phone, text), '_blank', 'noopener')
+    await markReminded(group.key)
+    toast(`WhatsApp ${group.name} dibuka, tinggal tekan Kirim`)
   }
 
   if (open === undefined) return null
   const groups = groupDebts(open)
   const total = groups.reduce((s, g) => s + g.total, 0)
+  const due = dueDebts(groups, settings.debtContacts ?? {})
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -55,8 +85,36 @@ export default function UtangPage() {
             <p className="text-judul font-bold text-cabai">{rupiah(total)}</p>
           </div>
 
+          {due.length > 0 && (
+            <section className="mt-4 rounded-2xl bg-cabai-soft p-4" aria-labelledby="judul-jatuh-tempo">
+              <h2 id="judul-jatuh-tempo" className="flex items-center gap-2 font-bold text-cabai">
+                <BellRing size={18} aria-hidden="true" />
+                {due.length === 1 ? '1 tagihan jatuh tempo' : `${due.length} tagihan jatuh tempo`}
+              </h2>
+              <p className="text-kecil">Tekan Ingatkan, WhatsApp pelanggan terbuka dengan pesan dan tautan bayar yang sudah terisi. Kamu tinggal menekan Kirim.</p>
+              <ul className="mt-3 flex flex-col gap-2">
+                {due.map((group) => (
+                  <li key={group.key} className="flex items-center gap-3 rounded-xl bg-kertas px-3 py-2.5 ring-1 ring-garis">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{group.name}</span>
+                      <span className="text-kecil text-abu">
+                        {rupiah(group.total)}, {dueLabel(group.pastDue)}
+                      </span>
+                    </span>
+                    <button type="button" className="btn btn-primary min-h-11 px-4" onClick={() => remind(group)}>
+                      <Send size={16} aria-hidden="true" />
+                      Ingatkan
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <ul className="mt-4 flex flex-col gap-3">
             {groups.map((group) => {
+              const contact = contacts[group.key] ?? {}
+              const pastDue = daysPastDue(contact.due)
               const isOpen = expanded === group.key
               const age = daysSince(group.oldest)
               return (
@@ -74,6 +132,7 @@ export default function UtangPage() {
                       <span className="block font-semibold">{group.name}</span>
                       <span className={`text-kecil ${age >= 7 ? 'font-semibold text-cabai' : 'text-abu'}`}>
                         {group.transactions.length} catatan, {age === 0 ? 'sejak hari ini' : `sejak ${age} hari lalu`}
+                        {contact.due && `, ${dueLabel(pastDue)}`}
                       </span>
                     </span>
                     <span className="font-bold">{rupiah(group.total)}</span>
@@ -105,6 +164,45 @@ export default function UtangPage() {
                             </li>
                           ))}
                       </ul>
+                      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                        <label className="flex flex-col gap-1">
+                          <span className="flex items-center gap-1.5 text-kecil font-semibold">
+                            <Phone size={14} aria-hidden="true" /> Nomor WhatsApp
+                          </span>
+                          <input
+                            key={`hp-${group.key}-${contact.phone ?? ''}`}
+                            className="input"
+                            type="tel"
+                            inputMode="tel"
+                            defaultValue={contact.phone ? `+${contact.phone}` : ''}
+                            placeholder="0812 3456 7890"
+                            onBlur={async (e) => {
+                              const value = e.target.value
+                              if (normalizePhone(value) === (contact.phone ?? '')) return
+                              if (value.trim() && !normalizePhone(value)) {
+                                toast('Nomor belum lengkap. Contoh: 0812 3456 7890.', { tone: 'error' })
+                                return
+                              }
+                              await updateDebtContact(group.key, { phone: value })
+                              toast(`Nomor WhatsApp ${group.name} disimpan`)
+                            }}
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="flex items-center gap-1.5 text-kecil font-semibold">
+                            <CalendarClock size={14} aria-hidden="true" /> Jatuh tempo
+                          </span>
+                          <input
+                            className="input"
+                            type="date"
+                            value={contact.due ?? ''}
+                            onChange={async (e) => {
+                              await updateDebtContact(group.key, { due: e.target.value })
+                              toast(e.target.value ? `Jatuh tempo ${group.name} diubah` : `Jatuh tempo ${group.name} dihapus`)
+                            }}
+                          />
+                        </label>
+                      </div>
                       <button type="button" className="btn btn-primary mt-3 w-full" onClick={() => sendBill(group)}>
                         <Send size={18} aria-hidden="true" />
                         Tagih lewat WhatsApp
@@ -120,6 +218,7 @@ export default function UtangPage() {
                             className="btn btn-primary min-h-10"
                             onClick={async () => {
                               await settleCustomer(group.key)
+                              await clearDue(group.key)
                               setConfirmKey(null)
                               toast(`Semua utang ${group.name} sudah lunas`)
                             }}

@@ -4,6 +4,7 @@ import { db } from '../db/database.js'
 import { buildNotifications, unseenCount } from '../lib/notifications.js'
 import { withComputedStock } from '../lib/recipe.js'
 import { groupDebts } from '../services/debts.js'
+import { dueDebts } from '../lib/debtReminder.js'
 import { summarize } from '../lib/report.js'
 import { startOfDay } from '../lib/format.js'
 import { useSettings } from './useSettings.jsx'
@@ -28,10 +29,12 @@ export function useNotifications() {
   const items = useMemo(() => {
     if (!data) return []
     const today = summarize(data.recentSales.filter((t) => t.createdAt >= data.start))
+    const debts = groupDebts(data.openDebts)
     return buildNotifications({
       products: data.products,
       recentSales: data.recentSales,
-      debts: groupDebts(data.openDebts),
+      debts,
+      debtsDue: dueDebts(debts, settings.debtContacts ?? {}),
       revenueToday: today.revenue,
       salesToday: today.count,
       target: Number(settings.dailyTarget) || 0,
@@ -39,7 +42,7 @@ export function useNotifications() {
       lastBackupAt: settings.lastBackupAt ?? null,
       totalSales: data.totalSales,
     })
-  }, [data, settings.dailyTarget, settings.lastBackupAt])
+  }, [data, settings.dailyTarget, settings.lastBackupAt, settings.debtContacts])
 
   const seen = useMemo(() => (Array.isArray(settings.notifSeen) ? settings.notifSeen : []), [settings.notifSeen])
   return {

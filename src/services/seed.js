@@ -3,6 +3,7 @@
  * Transaksi dibuat dengan pengacak berbibit tetap, jadi hasilnya selalu sama.
  */
 import { db } from '../db/database.js'
+import { dueInDays } from '../lib/debtReminder.js'
 
 const SAMPLE_PRODUCTS = [
   { name: 'Es Teh', price: 3000, cost: 1000, stock: 80, minStock: 15, unit: 'gelas', category: 'Minuman', aliases: ['teh es', 'es teh manis'] },
@@ -63,6 +64,14 @@ export async function seedSampleData() {
   await db.transaction('rw', db.products, db.transactions, db.stockMoves, db.expenses, db.settings, async () => {
     await db.settings.put({ key: 'onboarded', value: true })
     await db.settings.put({ key: 'spotNames', value: SPOTS.map(({ lat, lng, name }) => ({ lat, lng, name })) })
+    // Contoh jatuh tempo tanpa nomor sungguhan: nomor diisi sendiri saat mencoba.
+    await db.settings.put({
+      key: 'debtContacts',
+      value: {
+        'pak darto': { phone: '', due: dueInDays(0), remindedOn: null },
+        'mas andi': { phone: '', due: dueInDays(3), remindedOn: null },
+      },
+    })
     const ids = await db.products.bulkAdd(
       SAMPLE_PRODUCTS.map((p) => ({ ...p, createdAt: now, updatedAt: now })),
       { allKeys: true },
