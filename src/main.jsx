@@ -6,6 +6,10 @@ import App from './App.jsx'
 import { SettingsProvider } from './hooks/useSettings.jsx'
 import { ToastProvider } from './hooks/useToast.jsx'
 import { CartProvider } from './hooks/CartContext.jsx'
+import { startCloudSync } from './services/cloud.js'
+
+// Sinkron akun berjalan di latar; tanpa akun aplikasi tetap jalan seperti biasa.
+startCloudSync()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

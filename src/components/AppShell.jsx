@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { DesktopSiteHint } from './DesktopSiteHint.jsx'
-import { NavLink } from 'react-router-dom'
+import { NavLink, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid, QrCode, LockKeyhole, LockKeyholeOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { db } from '../db/database.js'
@@ -13,6 +13,7 @@ import { startTracking, stopTracking } from '../services/location.js'
 import { showsSalesMap } from '../lib/business.js'
 import { NotificationBell } from './NotificationBell.jsx'
 import { useRole, lockOwner } from '../hooks/useRole.js'
+import { useCloud } from '../hooks/useCloud.js'
 import { isOwnerRoute } from '../lib/roles.js'
 
 /**
@@ -23,6 +24,7 @@ export function AppShell({ children }) {
   const online = useOnline()
   const { settings, update } = useSettings()
   const { pinSet, isOwner } = useRole()
+  const cloud = useCloud()
   // Menu samping di layar lebar bisa diciutkan jadi ikon saja; pilihan diingat di perangkat ini.
   const slim = Boolean(settings.sidebarCollapsed)
   const toggleSidebar = () => update('sidebarCollapsed', !slim)
@@ -130,6 +132,14 @@ export function AppShell({ children }) {
         </div>
 
         <DesktopSiteHint />
+        {cloud.conflict && isOwner && (
+          <div className="mx-4 mt-3 rounded-xl bg-terpal-soft px-4 py-3 text-kecil lg:mx-8" role="alert">
+            Data di akun dan di HP ini sama-sama berubah.{' '}
+            <Link to="/pengaturan#akun" className="font-semibold underline">
+              Pilih data yang dipakai
+            </Link>
+          </div>
+        )}
         <main id="konten" className="min-w-0 flex-1 px-4 pt-4 pb-28 lg:px-8 lg:pb-10 print:p-0">
           {children}
         </main>

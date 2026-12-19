@@ -3,6 +3,7 @@ import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldChe
 import { BUSINESS_KINDS } from '../lib/business.js'
 import { QrisSettings } from '../components/QrisSettings.jsx'
 import { OwnerPinSettings } from '../components/OwnerPinSettings.jsx'
+import { CloudAccount } from '../components/CloudAccount.jsx'
 import { SpeechTest } from '../components/SpeechTest.jsx'
 import { isInAppBrowser } from '../hooks/micConflict.js'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -128,6 +129,8 @@ export default function PengaturanPage() {
       </section>
 
       <QrisSettings />
+
+      <CloudAccount />
 
       <OwnerPinSettings />
 

@@ -6,7 +6,7 @@ Ada juga **Asisten** yang bisa diajak bicara: *"barang apa yang harus dibeli bes
 
 Lebih dari kasir: Wara juga bisa dipakai tanpa melihat layar, mengenali uang kertas lewat kamera, mencatat pengeluaran dengan suara, dan menyusun **Rapor Usaha** dari catatan jualan untuk mengajukan modal ke bank atau koperasi.
 
-Gratis sepenuhnya: tanpa AI berbayar, tanpa server, data tersimpan di HP sendiri, dan tetap jalan tanpa internet. Dirancang untuk pemilik warung yang jarang memakai HP: jendela pengaturan awal saat pertama dibuka, lima tombol menu, dan pilihan huruf besar.
+Gratis sepenuhnya: tanpa AI berbayar, data tersimpan di HP sendiri dan tetap jalan tanpa internet, dengan pilihan simpan online lewat akun di paket gratis Supabase. Dirancang untuk pemilik warung yang jarang memakai HP: jendela pengaturan awal saat pertama dibuka, lima tombol menu, dan pilihan huruf besar.
 
 - **Link aplikasi:** https://kasir-suara.vercel.app
 - **Lomba:** PADECO 2026, kategori Vibe Coding, tema produktivitas
@@ -59,6 +59,7 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 | Pengingat | Lonceng di kepala aplikasi mengumpulkan hal yang perlu diurus dari catatan toko sendiri: stok habis atau hampir habis, utang lebih dari seminggu, target tercapai, kasir belum ditutup, dan cadangan data. |
 | Tambah produk lewat tanya jawab | Di Asisten, bilang "tambah produk". Asisten bertanya satu per satu: nama, harga jual, harga modal (boleh dilewati), stok, dan satuan, lalu "Ada produk lain lagi? Ya atau tidak?". Setiap pertanyaan diucapkan dan mikrofon terbuka lagi sendiri. Setelah "tidak", semua produk tampil sebagai satu usulan yang baru disimpan setelah disetujui. Aturannya ditulis sendiri, tanpa AI berbayar. |
 | Menu samping bisa diciutkan | Di tablet dan laptop, tombol **Sembunyikan menu** mengubah menu samping jadi deret ikon supaya layar kasir lebih lega. Pilihannya diingat di perangkat. |
+| Akun dan simpan online | Data tetap disimpan di HP supaya aplikasi jalan tanpa internet. Kalau pemilik masuk ke akun (email dan kata sandi), salinan data toko disimpan ke Supabase setiap ada perubahan dan bisa dibuka di HP lain dengan akun yang sama. Bila dua HP sama-sama berubah, aplikasi menanyakan data mana yang dipakai. Setiap akun hanya bisa membaca salinannya sendiri (Row Level Security). |
 | Pemilik dan kasir | Pemilik memasang PIN 4 sampai 6 angka di Pengaturan. Sejak itu aplikasi terbuka dalam mode kasir: kasir bisa jualan dan mencatat utang, sedangkan laporan, produk dan harga, Buku kas, Rapor, Asisten, dan Pengaturan perlu PIN. PIN disimpan sebagai sidik SHA-256 bergaram, salah lima kali harus menunggu, dan kode cadangan melepas PIN bila pemilik lupa. |
 | Ramah pemula | Jendela pengaturan awal empat langkah saat aplikasi pertama dibuka (nama usaha dan huruf besar, jenis usaha, pasang QRIS, lalu masukkan barang lewat foto nota atau contoh warung), bisa diulang dari Pengaturan, menu menyesuaikan jenis usaha, huruf besar, dan spektrum suara yang bergerak saat aplikasi mendengar. |
 
@@ -223,6 +224,7 @@ Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih d
 - Pembaca nota bisa salah membaca tulisan buram atau tulisan tangan. Karena itu setiap baris diperiksa pemilik dulu, dan tebakan yang kurang yakin tidak langsung dicentang. Pertama kali dipakai, mesin baca nota diunduh sekitar 5 MB.
 - Pesanan lewat QR memakai daftar menu saat poster dicetak. Kalau barang atau harga berubah, cetak ulang posternya; harga akhir selalu mengikuti kasir.
 - Aplikasi web tidak boleh mengirim WhatsApp sendiri di latar belakang, dan jalur otomatis penuh (WhatsApp Business API) berbayar. Karena itu pengingat jatuh tempo menyiapkan pesannya, lalu pemilik menekan Kirim di WhatsApp. Pengingat muncul saat aplikasi dibuka.
+- Simpan online memakai paket gratis Supabase. Proyek gratis dijeda bila seminggu tidak dipakai; pemilik proyek bisa mengaktifkannya lagi dari dasbor Supabase. Sinkron menyimpan salinan utuh, jadi bila dua HP dipakai bersamaan, salinan yang terakhir disimpan yang dipakai setelah pemilik memilih.
 - PIN pemilik adalah kunci untuk karyawan di warung, bukan pengaman data. Data tetap tersimpan di browser HP, jadi orang yang paham browser masih bisa membukanya.
 - QRIS bernominal tidak bisa memastikan uang sudah masuk, karena aplikasi web tidak boleh membaca notifikasi HP. Kasir tetap mengecek notifikasi di aplikasi QRIS sebelum menyimpan transaksi.
 

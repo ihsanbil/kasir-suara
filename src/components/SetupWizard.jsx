@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowRight, Check, FileScan, PackagePlus, Sparkles, Type, PartyPopper } from 'lucide-react'
+import { ArrowRight, Check, FileScan, PackagePlus, Sparkles, Type, PartyPopper, LogIn } from 'lucide-react'
 import { Sheet } from './Sheet.jsx'
 import { QrisSettings } from './QrisSettings.jsx'
 import { NotaImport } from './NotaImport.jsx'
@@ -199,6 +199,10 @@ export function SetupWizard({ onNavigate }) {
               <button type="button" className="btn btn-ghost min-h-12" disabled={busy} onClick={() => finish('/produk?tambah=1')}>
                 <PackagePlus size={18} aria-hidden="true" />
                 Ketik barang satu per satu
+              </button>
+              <button type="button" className="btn btn-ghost min-h-12" disabled={busy} onClick={() => finish('/pengaturan#akun')}>
+                <LogIn size={18} aria-hidden="true" />
+                Sudah punya akun? Ambil data dari akun
               </button>
             </>
           )}

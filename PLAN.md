@@ -127,6 +127,8 @@ Aturan lapisan: `pages` boleh memanggil `components`, `hooks`, dan `services`. `
 - [x] QRIS statis menjadi QRIS bernominal (diuji dengan QRIS GoPay asli: terbaca, nominal masuk, CRC valid)
 - [x] Pesan sendiri lewat QR (menu di tautan, pesanan di kode QR, tanpa server)
 - [x] Tagih utang lewat WhatsApp dengan QRIS bernominal di halaman tagihan
+- [x] Akun pemilik dan simpan online lewat Supabase (offline-first)
+- [x] Tambah produk lewat tanya jawab suara di Asisten
 - [x] Peran pemilik dan kasir dengan PIN di satu HP
 - [x] Jendela pengaturan awal saat aplikasi pertama dibuka
 - [x] Foto nota: barang yang belum ada langsung jadi produk baru
