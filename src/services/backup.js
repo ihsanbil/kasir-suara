@@ -36,6 +36,8 @@ export async function importBackup(json) {
 export async function clearAllData() {
   await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
     for (const table of ['products', 'transactions', 'stockMoves', 'expenses', 'closings']) await db.table(table).clear()
+    // Mulai dari awal lagi: langkah kenalan muncul kembali, pengaturan lain tetap.
+    await db.settings.delete('onboarded')
   })
 }
 
