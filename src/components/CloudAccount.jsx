@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Cloud, CloudOff, LogOut, RefreshCw, CircleCheck, TriangleAlert } from 'lucide-react'
 import { useCloud } from '../hooks/useCloud.js'
-import { pullFromCloud, pushToCloud, signOut, uploadNow } from '../services/cloud.js'
+import { pullFromCloud, pushToCloud, setGuest, signOut, uploadNow } from '../services/cloud.js'
 import { AuthForm } from './AuthForm.jsx'
 import { useToast } from '../hooks/useToast.jsx'
 import { formatDateTime } from '../lib/format.js'
@@ -98,7 +98,14 @@ export function CloudAccount() {
           </div>
         </>
       ) : (
-        <AuthForm />
+        <>
+          <AuthForm />
+          {cloud.guest && (
+            <button type="button" className="btn btn-ghost mt-2 w-full" onClick={() => setGuest(false)}>
+              Buka layar masuk dan daftar
+            </button>
+          )}
+        </>
       )}
     </section>
   )
