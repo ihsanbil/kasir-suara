@@ -2,11 +2,13 @@
 
 **Wara** (dari *warung* dan *suara*) adalah aplikasi kasir untuk warung dan UMKM yang bisa dipakai cukup dengan bicara. Pemilik warung tinggal bilang *"dua es teh sama satu indomie goreng, bayar dua puluh ribu"*, lalu aplikasi menyusun struk, menghitung kembalian, mengurangi stok, dan mencatat penjualan.
 
-Ada juga **Asisten** yang bisa diajak bicara: *"barang apa yang harus dibeli besok?"* atau *"catat stok masuk aqua dua puluh empat"*. Pertanyaan langsung dijawab dari data toko, sedangkan setiap perubahan baru dijalankan setelah pemilik menekan **Setujui**.
+Di layar Kasir yang sama, Wara juga menjawab pertanyaan seperti *"omzet hari ini berapa?"*, menambah produk lewat tanya jawab (*"tambah produk"*), dan mencatat pengeluaran (*"keluar beli gas dua puluh dua ribu"*), tanpa pindah halaman. Setiap perubahan data baru disimpan setelah pemilik menekan **Simpan**.
+
+Menu mengikuti siklus data aplikasi: **Beranda** (ringkasan cepat hari ini), **Kasir**, **Transaksi** (penjualan, utang, stok masuk, buku kas), **Data master** (produk, pelanggan, supplier, menu pesan sendiri), dan **Laporan** (tabel rinci dengan total, filter harian sampai tahunan atau rentang tanggal, cetak, PDF, dan Excel). Pengaturan ada di menu profil.
 
 Lebih dari kasir: Wara juga bisa dipakai tanpa melihat layar, mengenali uang kertas lewat kamera, mencatat pengeluaran dengan suara, dan menyusun **Rapor Usaha** dari catatan jualan untuk mengajukan modal ke bank atau koperasi.
 
-Gratis sepenuhnya: tanpa AI berbayar, data tersimpan di HP sendiri dan tetap jalan tanpa internet, dengan pilihan simpan online lewat akun di paket gratis Supabase. Dirancang untuk pemilik warung yang jarang memakai HP: jendela pengaturan awal saat pertama dibuka, lima tombol menu, dan pilihan huruf besar.
+Gratis sepenuhnya: tanpa AI berbayar, data tersimpan di HP sendiri dan tetap jalan tanpa internet, dengan pilihan simpan online lewat akun di paket gratis Supabase. Dirancang untuk pemilik warung yang jarang memakai HP: jendela pengaturan awal saat pertama dibuka, lima menu utama, dan pilihan huruf besar.
 
 - **Link aplikasi:** https://waraid.vercel.app
 - **Lomba:** PADECO 2026, kategori Vibe Coding, tema produktivitas
@@ -40,7 +42,9 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 
 | Fitur | Keterangan |
 |---|---|
-| Asisten | Menjawab pertanyaan seperti omzet, laba, stok, utang, barang terlaris, jam ramai, dan rencana belanja. Perintah yang mengubah data tampil sebagai kartu usulan dengan tombol Setujui dan Tolak. Berjalan di HP tanpa internet. |
+| Asisten di Kasir | Menjawab pertanyaan seperti omzet, laba, stok, utang, barang terlaris, jam ramai, dan rencana belanja langsung di layar Kasir. Tambah produk dan catat pengeluaran tampil sebagai kartu usulan dengan tombol Simpan dan Batal. Berjalan di HP tanpa internet. |
+| Laporan dan unduhan | Laporan penjualan, barang, laba, pengeluaran, dan utang dalam tabel dengan total akhir. Periode hari ini, minggu ini, bulan ini, tahun ini, atau tanggal pilihan. Bisa dicetak, disimpan sebagai PDF lewat jendela cetak, dan diunduh sebagai file Excel (.xlsx) yang dibuat langsung di HP tanpa pustaka atau layanan luar. |
+| Pelanggan dan supplier | Data master pelanggan (nomor WhatsApp, catatan, sisa utang) dan supplier (nama, nomor, catatan). Supplier bisa dipilih saat mencatat stok masuk. |
 | Kasir suara | Sebut pesanan dalam bahasa Indonesia sehari-hari. Hasilnya ditampilkan di layar konfirmasi sebelum masuk struk. |
 | Perintah lengkap | Menambah, mengurangi, menghapus barang, membayar ("bayar lima puluh ribu"), mengosongkan struk, dan mencatat stok masuk. |
 | Tahan salah dengar | "indomi", "kopi kapalapi", dan "teh es" tetap dikenali sebagai Indomie, Kopi Kapal Api, dan Es Teh. |
@@ -57,10 +61,10 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 | Data aman di perangkat | Cadangan dan pemulihan JSON, ekspor transaksi ke CSV. |
 | Bisa dipasang dan offline | PWA: bisa dipasang di layar utama HP dan tetap jalan tanpa internet. |
 | Pengingat | Lonceng di kepala aplikasi mengumpulkan hal yang perlu diurus dari catatan toko sendiri: stok habis atau hampir habis, utang lebih dari seminggu, target tercapai, kasir belum ditutup, dan cadangan data. |
-| Tambah produk lewat tanya jawab | Di Asisten, bilang "tambah produk". Asisten bertanya satu per satu: nama, harga jual, harga modal (boleh dilewati), stok, dan satuan, lalu "Ada produk lain lagi? Ya atau tidak?". Setiap pertanyaan diucapkan dan mikrofon terbuka lagi sendiri. Setelah "tidak", semua produk tampil sebagai satu usulan yang baru disimpan setelah disetujui. Aturannya ditulis sendiri, tanpa AI berbayar. |
-| Menu samping bisa diciutkan | Di tablet dan laptop, tombol **Sembunyikan menu** mengubah menu samping jadi deret ikon supaya layar kasir lebih lega. Pilihannya diingat di perangkat. |
+| Tambah produk lewat tanya jawab | Di Kasir, bilang "tambah produk". Asisten bertanya satu per satu: nama, harga jual, harga modal (boleh dilewati), stok, dan satuan, lalu "Ada produk lain lagi? Ya atau tidak?". Setiap pertanyaan diucapkan dan mikrofon terbuka lagi sendiri. Setelah "tidak", semua produk tampil sebagai satu usulan yang baru disimpan setelah disetujui. Aturannya ditulis sendiri, tanpa AI berbayar. |
+| Menu samping bisa diciutkan | Di tablet dan laptop, tombol ikon di sebelah logo mengubah menu samping jadi deret ikon supaya layar kasir lebih lega. Pilihannya diingat di perangkat. |
 | Akun dan simpan online | Data tetap disimpan di HP supaya aplikasi jalan tanpa internet. Kalau pemilik masuk ke akun (email dan kata sandi), salinan data toko disimpan ke Supabase setiap ada perubahan dan bisa dibuka di HP lain dengan akun yang sama. Bila dua HP sama-sama berubah, aplikasi menanyakan data mana yang dipakai. Setiap akun hanya bisa membaca salinannya sendiri (Row Level Security). |
-| Pemilik dan kasir | Pemilik memasang PIN 4 sampai 6 angka di Pengaturan. Sejak itu aplikasi terbuka dalam mode kasir: kasir bisa jualan dan mencatat utang, sedangkan laporan, produk dan harga, Buku kas, Rapor, Asisten, dan Pengaturan perlu PIN. PIN disimpan sebagai sidik SHA-256 bergaram, salah lima kali harus menunggu, dan kode cadangan melepas PIN bila pemilik lupa. |
+| Pemilik dan kasir | Pemilik memasang PIN 4 sampai 6 angka di Pengaturan. Sejak itu aplikasi terbuka dalam mode kasir: kasir bisa jualan dan mencatat utang, sedangkan laporan, produk dan harga, Buku kas, Rapor, dan Pengaturan perlu PIN. PIN disimpan sebagai sidik SHA-256 bergaram, salah lima kali harus menunggu, dan kode cadangan melepas PIN bila pemilik lupa. |
 | Ramah pemula | Halaman depan yang menjelaskan Wara, lalu daftar dengan kode aktivasi email dan jendela pengaturan awal (PIN pemilik, profil usaha dan huruf besar, jenis usaha, pasang QRIS, lalu masukkan barang lewat foto nota atau contoh warung), bisa diulang dari Pengaturan, menu menyesuaikan jenis usaha, huruf besar, dan spektrum suara yang bergerak saat aplikasi mendengar. |
 
 ## Alur program
@@ -151,7 +155,7 @@ Semua gratis dan berjalan di browser.
 
 ```
 src/
-├── asisten/       logika halaman Asisten: memilah pertanyaan dan perintah, kartu usulan
+├── asisten/       logika asisten di Kasir: memilah pertanyaan dan perintah
 ├── db/            skema database dan konstanta
 ├── services/      logika bisnis: produk, transaksi, utang, cadangan, data contoh
 ├── lib/
@@ -203,13 +207,13 @@ npm run preview    # mencoba versi produksi secara lokal
 2. Di jendela pengaturan awal, buat PIN pemilik dan catat kode cadangannya, isi nama usaha dan nama pemilik, pilih jenis usaha, pasang QRIS atau tekan **Nanti saja**, lalu tekan **Coba dengan contoh warung** untuk mengisi produk dan transaksi 90 hari terakhir. Data contoh bisa dihapus sekali tap dari Kasir atau Pengaturan.
 3. Tekan tombol mikrofon, izinkan mikrofon, lalu sebut misalnya *"dua es teh sama satu indomie goreng"*.
 4. Periksa layar konfirmasi, tekan **Masukkan ke struk**, pilih metode bayar, lalu **Simpan transaksi**.
-5. Buka **Asisten**, lalu tanya *"barang apa yang harus dibeli besok?"* atau minta *"masukkan tiga gorengan"*, lalu tekan Setujui.
-6. Lihat hasilnya di Laporan, Produk (stok berkurang), dan Utang.
-7. Coba **Mode tanpa layar** di Kasir, **Hitung uang dengan kamera** saat bayar tunai, lalu buka **Rapor usaha** dan **Buku kas** (di HP lewat menu Lainnya).
+5. Masih di Kasir, tanya *"omzet hari ini berapa?"* atau bilang *"tambah produk"*. Jawabannya muncul di Kasir dan dibacakan.
+6. Lihat hasilnya di **Beranda**, **Transaksi** (riwayat penjualan dan utang), dan **Laporan** (pilih jenis laporan dan periode, lalu unduh Excel atau PDF).
+7. Coba **Mode tanpa layar** di Kasir, **Hitung uang dengan kamera** saat bayar tunai, lalu buka **Rapor usaha** di Laporan dan **Buku kas** di Transaksi.
 
-8. Buka **Menu pesan sendiri** (di HP lewat Lainnya), tekan **Coba sebagai pembeli**, pilih pesanan, lalu pindai kode pesanannya dari Kasir dengan **Pindai pesanan pembeli**.
-9. Di **Produk**, tekan **Foto nota belanja** lalu **Coba contoh nota**. Barang yang sudah ada bertambah stoknya, yang belum ada jadi produk baru. Tekan satu tombol simpan.
-10. Di **Utang**, bagian **Tagihan jatuh tempo** di atas menampilkan Pak Darto. Buka namanya, isi nomor WhatsApp (pakai nomor sendiri saat mencoba), lalu tekan **Ingatkan**. Saat mencatat utang baru di Kasir, nomor WhatsApp pelanggan wajib diisi.
+8. Buka **Data master** lalu **Menu pesan sendiri**, tekan **Coba sebagai pembeli**, pilih pesanan, lalu pindai kode pesanannya dari Kasir dengan **Pindai pesanan pembeli**.
+9. Di **Transaksi** lalu **Stok masuk**, tekan **Foto nota belanja** lalu **Coba contoh nota**. Barang yang sudah ada bertambah stoknya, yang belum ada jadi produk baru. Tekan satu tombol simpan.
+10. Di **Transaksi** lalu **Utang**, bagian **Tagihan jatuh tempo** di atas menampilkan Pak Darto. Buka namanya, isi nomor WhatsApp (pakai nomor sendiri saat mencoba), lalu tekan **Ingatkan**. Saat mencatat utang baru di Kasir, nomor WhatsApp pelanggan wajib diisi.
 
 Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih dari contoh di bawahnya.
 

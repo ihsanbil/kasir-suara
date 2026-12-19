@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Cloud, CloudOff, LogOut, RefreshCw, CircleCheck, TriangleAlert } from 'lucide-react'
+import { Cloud, CloudOff, LogOut, RefreshCw, CircleCheck } from 'lucide-react'
 import { useCloud } from '../hooks/useCloud.js'
-import { pullFromCloud, pushToCloud, signOut, uploadNow } from '../services/cloud.js'
+import { signOut, uploadNow } from '../services/cloud.js'
 import { AuthForm } from './AuthForm.jsx'
 import { useToast } from '../hooks/useToast.jsx'
 import { formatDateTime } from '../lib/format.js'
@@ -66,32 +66,12 @@ export function CloudAccount() {
             </div>
           </div>
 
-          {cloud.conflict && (
-            <div className="mt-3 rounded-xl bg-terpal-soft p-3" role="alert">
-              <p className="flex items-start gap-2 font-semibold">
-                <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-                Data di akun dan di HP ini sama-sama berubah.
-              </p>
-              <p className="mt-1 text-kecil">
-                Salinan di akun terakhir disimpan dari {cloud.conflict.device || 'perangkat lain'} pada {formatDateTime(new Date(cloud.conflict.remoteAt).getTime())}. Pilih data yang dipakai. Yang tidak dipilih akan ditimpa.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(pullFromCloud, 'Data dari akun dipakai di HP ini')}>
-                  Pakai data dari akun
-                </button>
-                <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => run(pushToCloud, 'Data HP ini disimpan ke akun')}>
-                  Pakai data HP ini
-                </button>
-              </div>
-            </div>
-          )}
-
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className="btn btn-quiet" disabled={busy || Boolean(cloud.conflict)} onClick={() => run(uploadNow, 'Data disimpan ke akun')}>
+            <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => run(uploadNow, 'Data HP ini dan data di akun sudah digabung')}>
               <RefreshCw size={18} aria-hidden="true" />
-              Simpan sekarang
+              Sinkronkan sekarang
             </button>
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => run(signOut, 'Keluar dari akun. Data tetap ada di HP ini.')}>
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => run(signOut, 'Sudah keluar. Data warung tersimpan di akunmu.')}>
               <LogOut size={18} aria-hidden="true" />
               Keluar dari akun
             </button>

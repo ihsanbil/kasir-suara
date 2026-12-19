@@ -140,7 +140,7 @@ export default function LaporanPage() {
                 {report.rows.map((row, r) => (
                   <tr key={r}>
                     {row.map((cell, c) => (
-                      <td key={c} className={`px-4 py-2.5 align-top ${report.columns[c].money || report.columns[c].number ? 'text-right tabular-nums' : ''} ${c === 0 ? 'font-semibold' : ''}`}>
+                      <td key={c} className={`px-4 py-2.5 align-top ${report.columns[c].wrap ? '' : 'whitespace-nowrap'} ${report.columns[c].money || report.columns[c].number ? 'text-right tabular-nums' : ''} ${c === 0 ? 'font-semibold' : ''}`}>
                         {report.columns[c].money ? rupiah(cell) : cell}
                       </td>
                     ))}
@@ -151,7 +151,7 @@ export default function LaporanPage() {
                 <tfoot className="border-t-2 border-tinta font-bold">
                   <tr>
                     {report.total.map((cell, c) => (
-                      <td key={c} className={`px-4 py-3 ${report.columns[c].money || report.columns[c].number ? 'text-right tabular-nums' : ''}`}>
+                      <td key={c} className={`whitespace-nowrap px-4 py-3 ${report.columns[c].money || report.columns[c].number ? 'text-right tabular-nums' : ''}`}>
                         {report.columns[c].money ? rupiah(cell) : cell}
                       </td>
                     ))}

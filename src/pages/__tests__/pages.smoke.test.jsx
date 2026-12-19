@@ -94,3 +94,33 @@ describe('asisten di layar kasir', () => {
     cleanup()
   })
 })
+
+describe('mode kasir', () => {
+  it('pertanyaan omzet tidak dijawab tanpa PIN pemilik', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    window.speechSynthesis ??= { speak() {}, cancel() {}, getVoices: () => [] }
+    window.SpeechSynthesisUtterance ??= class { constructor(text) { this.text = text } }
+    await db.settings.put({ key: 'ownerPinHash', value: 'abc' })
+    sessionStorage.removeItem('kasir-suara:owner-unlocked')
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <SettingsProvider>
+          <ToastProvider>
+            <CartProvider>
+              <App />
+            </CartProvider>
+          </ToastProvider>
+        </SettingsProvider>
+      </MemoryRouter>,
+    )
+    await screen.findAllByRole('heading', { level: 1, name: /Sebut pesanan/i }, { timeout: 4000 })
+    const [input] = screen.getAllByLabelText('Ketik perintah kasir')
+    fireEvent.change(input, { target: { value: 'omzet hari ini berapa' } })
+    fireEvent.submit(input.closest('form'))
+    const card = await screen.findByRole('region', { name: 'Jawaban asisten' }, { timeout: 4000 })
+    expect(card.textContent).toMatch(/hanya untuk pemilik/i)
+    expect(card.textContent).not.toMatch(/Rp/)
+    await db.settings.delete('ownerPinHash')
+    cleanup()
+  })
+})

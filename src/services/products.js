@@ -3,6 +3,7 @@
  * Setiap perubahan stok selalu dicatat di tabel stockMoves supaya bisa dilacak.
  */
 import { db } from '../db/database.js'
+import { recipeCost } from '../lib/recipe.js'
 
 /** Membersihkan dan memvalidasi isian formulir produk. Melempar Error berisi pesan untuk pengguna. */
 export function sanitizeProduct(input) {
@@ -49,7 +50,7 @@ export async function createProduct(input) {
   const data = sanitizeProduct(input)
   const now = Date.now()
   return db.transaction('rw', db.products, db.stockMoves, async () => {
-    const id = await db.products.add({ ...data, createdAt: now, updatedAt: now })
+    const id = await db.products.add({ ...data, createdAt: now, updatedAt: now, editedAt: now })
     if (data.stock) {
       await db.stockMoves.add({ productId: id, delta: data.stock, reason: 'Stok awal', createdAt: now })
     }
@@ -68,11 +69,34 @@ export async function updateProduct(id, input) {
     if (!previous) throw new Error('Produk tidak ditemukan.')
     const now = Date.now()
     const delta = data.stock - previous.stock
-    await db.products.update(id, { ...data, updatedAt: now })
+    // editedAt menandai suntingan pemilik (nama, harga), beda dengan stok yang berubah karena jualan.
+    await db.products.update(id, { ...data, updatedAt: now, editedAt: now })
     if (delta !== 0) {
       await db.stockMoves.add({ productId: id, delta, reason: 'Koreksi stok', createdAt: now })
     }
+    if (data.cost !== previous.cost) await refreshRecipeCosts([id])
   })
+}
+
+/**
+ * Modal produk beresep dihitung dari harga bahan. Kalau harga bahan berubah,
+ * modal setiap produk yang memakainya ikut dihitung ulang supaya laba tetap benar.
+ * Dipanggil di dalam transaksi yang sudah memegang tabel products.
+ */
+export async function refreshRecipeCosts(changedIds) {
+  const changed = new Set(changedIds)
+  if (!changed.size) return 0
+  const products = await db.products.toArray()
+  const byId = new Map(products.map((p) => [p.id, p]))
+  let updated = 0
+  for (const product of products) {
+    if (!product.recipe?.some((part) => changed.has(part.productId))) continue
+    const cost = recipeCost(product.recipe, byId)
+    if (cost === product.cost) continue
+    await db.products.update(product.id, { cost, updatedAt: Date.now(), editedAt: Date.now() })
+    updated += 1
+  }
+  return updated
 }
 
 export async function deleteProduct(id) {
@@ -120,20 +144,25 @@ export function isLowStock(product) {
 export async function applyPurchase(rows) {
   return db.transaction('rw', db.products, db.stockMoves, async () => {
     const now = Date.now()
+    const costChanged = []
     for (const { productId, qty, unitCost, newProduct } of rows) {
       if (newProduct) {
         // Barang yang belum ada di toko langsung dibuat dari baris nota.
         const data = sanitizeProduct(newProduct)
-        const id = await db.products.add({ ...data, createdAt: now, updatedAt: now })
+        const id = await db.products.add({ ...data, createdAt: now, updatedAt: now, editedAt: now })
         if (data.stock) await db.stockMoves.add({ productId: id, delta: data.stock, reason: 'Nota belanja', createdAt: now })
         continue
       }
       const product = await db.products.get(productId)
       if (!product || !(qty > 0)) continue
       const changes = { stock: product.stock + qty, updatedAt: now }
-      if (unitCost > 0) changes.cost = Math.round(unitCost)
+      if (unitCost > 0 && Math.round(unitCost) !== product.cost) {
+        Object.assign(changes, { cost: Math.round(unitCost), editedAt: now })
+        costChanged.push(productId)
+      }
       await db.products.update(productId, changes)
       await db.stockMoves.add({ productId, delta: qty, reason: 'Nota belanja', createdAt: now })
     }
+    await refreshRecipeCosts(costChanged)
   })
 }

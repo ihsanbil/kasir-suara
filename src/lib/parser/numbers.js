@@ -76,6 +76,7 @@ export const NUMBER_WORDS = new Set([
   'juta',
   'sejuta',
   'setengah',
+  'seperempat',
 ])
 
 /**
@@ -163,10 +164,10 @@ export function readNumber(tokens, start) {
       total += base * (token === 'ribu' ? 1000 : 1_000_000)
       current = 0
       lastType = 'big'
-    } else if (token === 'setengah') {
-      // "setengah" sendirian = 0,5. "satu setengah" = 1,5.
+    } else if (token === 'setengah' || token === 'seperempat') {
+      // "setengah" sendirian = 0,5. "satu setengah" = 1,5. "seperempat" = 0,25.
       if (lastType === 'half' || lastType === 'big') break
-      current += 0.5
+      current += token === 'setengah' ? 0.5 : 0.25
       lastType = 'half'
     } else if (token in SE_MULTIPLIER_WORDS) {
       if (lastType !== 'none') break

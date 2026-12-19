@@ -22,6 +22,19 @@ describe('buku kas', () => {
     expect(result).toEqual({ opening: 100000, cashSales: 20000, qrisSales: 15000, debtPaid: 12000, expensesOut: 22000, expected: 110000 })
   })
 
+  it('tidak menghitung pelunasan utang lewat QRIS sebagai uang laci', () => {
+    const result = expectedCash({
+      opening: 0,
+      settled: [
+        { method: 'utang', status: 'lunas', total: 12000, settledVia: 'tunai' },
+        { method: 'utang', status: 'lunas', total: 30000, settledVia: 'qris' },
+        { method: 'utang', status: 'lunas', total: 5000 },
+      ],
+    })
+    expect(result.debtPaid).toBe(17000)
+    expect(result.expected).toBe(17000)
+  })
+
   it('menilai selisih', () => {
     expect(closingVerdict(0).label).toBe('Pas')
     expect(closingVerdict(-300).tone).toBe('pas')

@@ -231,3 +231,18 @@ describe('bahasa Jawa dan Sunda', () => {
     expect(summary(parseCommand('ora sido gorengan', products).removals)).toEqual([['Gorengan', null]])
   })
 })
+
+describe('pola nama lalu jumlah untuk beberapa barang', () => {
+  const list = [
+    { id: 1, name: 'Kopi', aliases: [] },
+    { id: 2, name: 'Es Teh', aliases: [] },
+    { id: 3, name: 'Gorengan', aliases: [] },
+    { id: 4, name: 'Beras', aliases: [] },
+  ]
+  const read = (text) => parseCommand(text, list).items.map((i) => `${i.qty} ${i.product.name}`)
+  it('kopi dua es teh tiga', () => expect(read('kopi dua es teh tiga')).toEqual(['2 Kopi', '3 Es Teh']))
+  it('es teh 2 kopi 3', () => expect(read('es teh 2 kopi 3')).toEqual(['2 Es Teh', '3 Kopi']))
+  it('pola campuran tetap benar', () => expect(read('es teh dua tiga gorengan')).toEqual(['2 Es Teh', '3 Gorengan']))
+  it('seperempat', () => expect(read('seperempat beras')).toEqual(['0.25 Beras']))
+})
+

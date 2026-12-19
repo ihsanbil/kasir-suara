@@ -192,25 +192,28 @@ function findAdjacentNumber(numbers, tokens, position, direction) {
 
 /**
  * Memasangkan setiap produk dengan jumlahnya.
- * Putaran pertama: angka di depan produk ("dua es teh"), karena itu pola yang
- * paling umum. Putaran kedua: angka di belakang produk ("es teh dua") untuk
- * produk yang belum punya jumlah. Produk tanpa angka dianggap berjumlah satu.
+ * Biasanya angka di depan produk ("dua es teh") dipasang dulu, lalu angka di
+ * belakang ("es teh dua") untuk produk yang belum punya jumlah. Bila kalimat
+ * dibuka dengan pola nama lalu jumlah, urutannya dibalik. Produk tanpa angka
+ * dianggap berjumlah satu.
  */
 function pairQuantities(matches, numbers, tokens) {
   const quantities = new Map()
-  for (const match of matches) {
-    const before = findAdjacentNumber(numbers, tokens, match.start, -1)
-    if (before) {
-      before.used = true
-      quantities.set(match, before.value)
-    }
-  }
-  for (const match of matches) {
-    if (quantities.has(match)) continue
-    const after = findAdjacentNumber(numbers, tokens, match.end, 1)
-    if (after) {
-      after.used = true
-      quantities.set(match, after.value)
+  // Pola kalimat ditentukan dari barang pertama. "kopi dua es teh tiga" memakai
+  // pola nama lalu jumlah, jadi angka di belakang barang yang dipasang dulu.
+  const first = [...matches].sort((a, b) => a.start - b.start)[0]
+  const suffixStyle = Boolean(
+    first && !findAdjacentNumber(numbers, tokens, first.start, -1) && findAdjacentNumber(numbers, tokens, first.end, 1),
+  )
+  const passes = suffixStyle ? [[1, 'end'], [-1, 'start']] : [[-1, 'start'], [1, 'end']]
+  for (const [direction, edge] of passes) {
+    for (const match of matches) {
+      if (quantities.has(match)) continue
+      const number = findAdjacentNumber(numbers, tokens, match[edge], direction)
+      if (number) {
+        number.used = true
+        quantities.set(match, number.value)
+      }
     }
   }
   return matches.map((match) => ({ ...match, qty: quantities.get(match) ?? null }))

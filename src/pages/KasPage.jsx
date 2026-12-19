@@ -222,7 +222,7 @@ export default function KasPage() {
           </div>
           <dl className="mt-4 flex flex-col gap-1.5 text-kecil">
             <Row label="Penjualan tunai" value={`+ ${rupiah(cash.cashSales)}`} />
-            {cash.debtPaid > 0 && <Row label="Pelunasan utang" value={`+ ${rupiah(cash.debtPaid)}`} />}
+            {cash.debtPaid > 0 && <Row label="Pelunasan utang tunai" value={`+ ${rupiah(cash.debtPaid)}`} />}
             <Row label="Pengeluaran dari laci" value={`- ${rupiah(cash.expensesOut)}`} />
             <Row label="QRIS (masuk rekening, bukan laci)" value={rupiah(cash.qrisSales)} muted />
             <div className="mt-1 border-t border-garis pt-2">

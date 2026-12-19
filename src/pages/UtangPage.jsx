@@ -19,6 +19,7 @@ export default function UtangPage() {
   const open = useLiveQuery(() => db.transactions.where('status').equals('utang').toArray(), [])
   const [expanded, setExpanded] = useState(null)
   const [confirmKey, setConfirmKey] = useState(null)
+  const [settlingId, setSettlingId] = useState(null)
   const toast = useToast()
   const { settings } = useSettings()
 
@@ -151,16 +152,31 @@ export default function UtangPage() {
                                 <span className="text-abu">{formatDateTime(trx.createdAt)}</span>
                               </span>
                               <span className="font-semibold">{rupiah(trx.total)}</span>
-                              <button
-                                type="button"
-                                className="btn btn-ghost min-h-9 px-2 text-kecil"
-                                onClick={async () => {
-                                  await settleTransaction(trx.id)
-                                  toast(`Utang ${rupiah(trx.total)} dari ${group.name} ditandai lunas`)
-                                }}
-                              >
-                                Lunas
-                              </button>
+                              {settlingId === trx.id ? (
+                                <span className="flex flex-wrap gap-1" role="group" aria-label="Dibayar dengan">
+                                  {[
+                                    ['tunai', 'Tunai'],
+                                    ['qris', 'QRIS'],
+                                  ].map(([via, label]) => (
+                                    <button
+                                      key={via}
+                                      type="button"
+                                      className="btn btn-quiet min-h-9 px-2.5 text-kecil"
+                                      onClick={async () => {
+                                        await settleTransaction(trx.id, via)
+                                        setSettlingId(null)
+                                        toast(`Utang ${rupiah(trx.total)} dari ${group.name} lunas lewat ${label}`)
+                                      }}
+                                    >
+                                      {label}
+                                    </button>
+                                  ))}
+                                </span>
+                              ) : (
+                                <button type="button" className="btn btn-ghost min-h-9 px-2 text-kecil" onClick={() => setSettlingId(trx.id)}>
+                                  Lunas
+                                </button>
+                              )}
                             </li>
                           ))}
                       </ul>
@@ -212,19 +228,25 @@ export default function UtangPage() {
                       )}
                       {confirmKey === group.key ? (
                         <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <span className="text-kecil">Tandai semua utang {group.name} senilai {rupiah(group.total)} lunas?</span>
-                          <button
-                            type="button"
-                            className="btn btn-primary min-h-10"
-                            onClick={async () => {
-                              await settleCustomer(group.key)
-                              await clearDue(group.key)
-                              setConfirmKey(null)
-                              toast(`Semua utang ${group.name} sudah lunas`)
-                            }}
-                          >
-                            Tandai semua lunas
-                          </button>
+                          <span className="text-kecil">Utang {group.name} senilai {rupiah(group.total)} dibayar dengan apa?</span>
+                          {[
+                            ['tunai', 'Lunas, tunai'],
+                            ['qris', 'Lunas, lewat QRIS'],
+                          ].map(([via, label], i) => (
+                            <button
+                              key={via}
+                              type="button"
+                              className={`btn min-h-10 ${i === 0 ? 'btn-primary' : 'btn-quiet'}`}
+                              onClick={async () => {
+                                await settleCustomer(group.key, via)
+                                await clearDue(group.key)
+                                setConfirmKey(null)
+                                toast(`Semua utang ${group.name} sudah lunas`)
+                              }}
+                            >
+                              {label}
+                            </button>
+                          ))}
                           <button type="button" className="btn btn-ghost min-h-10" onClick={() => setConfirmKey(null)}>
                             Tidak jadi
                           </button>
