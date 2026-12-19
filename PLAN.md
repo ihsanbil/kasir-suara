@@ -100,11 +100,11 @@ Aturan lapisan: `pages` boleh memanggil `components`, `hooks`, dan `services`. `
 
 ## 7. Daftar cek sebelum kumpul (Rabu 23 Desember 2026, 23.59 WIB)
 
-- [ ] Semua unit test lulus
-- [ ] Build produksi berhasil, tidak ada error di console
+- [x] Semua unit test lulus
+- [x] Build produksi berhasil, tidak ada error di console
 - [ ] Dicoba di HP Android dengan Chrome: suara, kasir manual, laporan, offline
 - [ ] Repo GitHub diubah menjadi publik
-- [ ] README berisi nama tim, nama anggota, alur program, dan cara menjalankan
-- [ ] Link deploy Vercel jalan
+- [x] README berisi nama tim, nama anggota, alur program, dan cara menjalankan
+- [x] Link deploy Vercel jalan
 - [ ] Video demo 3–5 menit direkam
 - [ ] Peserta memahami alur parser untuk sesi code review
