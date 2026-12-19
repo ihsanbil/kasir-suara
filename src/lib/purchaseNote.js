@@ -76,9 +76,33 @@ function bestProduct(index, words) {
 export function parseNote(text, products) {
   const index = buildIndex(products)
   const rows = []
+  // Nota struk kecil sering menulis nama di satu baris dan angka di baris berikutnya
+  // ("AQUA 600ML" lalu "24 X 2.600 62.400"). Baris angka saja digabung ke nama di atasnya.
+  const merged = []
+  let pendingName = null
   for (const rawLine of String(text).split(/\r?\n/)) {
-    const raw = rawLine.trim()
-    if (!raw || !/\p{L}{2,}/u.test(raw) || SKIP_LINE.test(raw)) continue
+    const line = rawLine.trim()
+    if (!line) continue
+    const hasWords = /\p{L}{2,}/u.test(line)
+    if (!hasWords && pendingName && /\d/.test(line)) {
+      merged.push(`${pendingName} ${line}`)
+      pendingName = null
+      continue
+    }
+    if (pendingName) merged.push(pendingName)
+    pendingName = null
+    const words = line.split(/\s+/)
+    const hasPrice = words.some((w) => {
+      const n = readNoteNumber(w)
+      return n !== null && n >= 100
+    })
+    if (hasWords && !hasPrice && !SKIP_LINE.test(line)) pendingName = line
+    else merged.push(line)
+  }
+  if (pendingName) merged.push(pendingName)
+
+  for (const raw of merged) {
+    if (!/\p{L}{2,}/u.test(raw) || SKIP_LINE.test(raw)) continue
     const nums = []
     const nameWords = []
     let unit = ''
@@ -89,7 +113,7 @@ export function parseNote(text, products) {
         continue
       }
       const clean = normalizeName(word)
-      if (!clean) continue
+      if (!clean || clean === 'x') continue
       if (UNIT_WORDS.has(clean)) {
         unit = clean
         continue

@@ -111,3 +111,22 @@ export function isLowStock(product) {
   if (product.recipe?.length) return false
   return product.minStock > 0 && product.stock <= product.minStock
 }
+
+/**
+ * Stok masuk dari nota belanja: menambah stok dan memperbarui harga modal
+ * setiap barang dalam satu transaksi database.
+ * @param {{ productId: number, qty: number, unitCost: number|null }[]} rows
+ */
+export async function applyPurchase(rows) {
+  return db.transaction('rw', db.products, db.stockMoves, async () => {
+    const now = Date.now()
+    for (const { productId, qty, unitCost } of rows) {
+      const product = await db.products.get(productId)
+      if (!product || !(qty > 0)) continue
+      const changes = { stock: product.stock + qty, updatedAt: now }
+      if (unitCost > 0) changes.cost = Math.round(unitCost)
+      await db.products.update(productId, changes)
+      await db.stockMoves.add({ productId, delta: qty, reason: 'Nota belanja', createdAt: now })
+    }
+  })
+}

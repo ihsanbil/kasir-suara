@@ -50,6 +50,11 @@ describe('membaca nota belanja grosir', () => {
     expect(rows.some((r) => /total|tunai|kembali|telp/i.test(r.raw))).toBe(false)
   })
 
+  it('nota struk kecil dengan nama dan angka di dua baris tetap terbaca', () => {
+    const rows = parseNote('AQUA 600ML\n   24 X 2.600   62.400\nKERUPUK\n 20 X 600   12.000\nTOTAL  74.400', [...products, { id: 6, name: 'Kerupuk', price: 1000, cost: 500 }])
+    expect(rows.map((r) => [r.productId, r.qty, r.unitCost])).toEqual([[2, 24, 2600], [6, 20, 600]])
+  })
+
   it('kenaikan harga modal dihitung untuk peringatan', () => {
     expect(costChange(products[2], 4000)).toEqual({ percent: 14, marginAfter: 1000 })
     expect(costChange({ cost: 0 }, 1000)).toBeNull()

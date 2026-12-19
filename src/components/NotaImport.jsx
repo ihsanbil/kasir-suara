@@ -1,0 +1,227 @@
+import { useMemo, useRef, useState } from 'react'
+import { Camera, ImageUp, FileText, TrendingUp, TrendingDown, PackageCheck, Keyboard } from 'lucide-react'
+import { parseNote, costChange } from '../lib/purchaseNote.js'
+import { readNoteImage } from '../services/ocr.js'
+import { applyPurchase } from '../services/products.js'
+import { addExpense } from '../services/expenses.js'
+import { rupiah, formatNumber } from '../lib/format.js'
+import { MoneyInput } from './ui.jsx'
+
+/**
+ * Foto nota belanja grosir menjadi stok masuk dan harga modal baru.
+ * Tulisan dibaca di HP sendiri, lalu pemilik memeriksa setiap baris sebelum
+ * stok berubah: aplikasi menebak, manusia memutuskan.
+ */
+export function NotaImport({ products, onDone }) {
+  const [stage, setStage] = useState('pick') // pick | typing | reading | review
+  const [progress, setProgress] = useState({ stage: '', percent: 0 })
+  const [preview, setPreview] = useState(null)
+  const [rows, setRows] = useState([])
+  const [typed, setTyped] = useState('')
+  const [asExpense, setAsExpense] = useState(true)
+  const [error, setError] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const cameraRef = useRef(null)
+  const galleryRef = useRef(null)
+
+  // Produk beresep stoknya dihitung dari bahan, jadi tidak diisi dari nota.
+  const stockable = useMemo(() => products.filter((p) => !(p.recipe?.length > 0)), [products])
+  const byId = useMemo(() => new Map(stockable.map((p) => [p.id, p])), [stockable])
+
+  const startReview = (text) => {
+    const parsed = parseNote(text, stockable).map((row, i) => ({ ...row, key: i, include: Boolean(row.productId && row.qty) }))
+    if (parsed.length === 0) {
+      setError('Tidak ada baris barang yang terbaca. Coba foto lebih dekat, lurus, dan terang, atau ketik isi notanya.')
+      setStage('pick')
+      return
+    }
+    setRows(parsed)
+    setStage('review')
+  }
+
+  const readImage = async (file) => {
+    setError(null)
+    setPreview(URL.createObjectURL(file))
+    setStage('reading')
+    try {
+      const text = await readNoteImage(file, setProgress)
+      startReview(text)
+    } catch (err) {
+      console.warn(err)
+      setError('Nota belum bisa dibaca. Pastikan ada internet untuk unduhan pertama, lalu coba lagi.')
+      setStage('pick')
+    }
+  }
+
+  const onFile = (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (file) readImage(file)
+  }
+
+  const useSample = async () => {
+    const blob = await fetch('/contoh-nota.jpg').then((r) => r.blob())
+    readImage(blob)
+  }
+
+  const update = (key, changes) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...changes } : r)))
+  const chosen = rows.filter((r) => r.include && r.productId && r.qty > 0)
+  const total = chosen.reduce((s, r) => s + (r.unitCost || 0) * r.qty, 0)
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      await applyPurchase(chosen.map((r) => ({ productId: r.productId, qty: Number(r.qty), unitCost: r.unitCost })))
+      if (asExpense && total > 0) await addExpense({ amount: total, category: 'stok', note: 'Belanja dari nota' })
+      onDone?.(`Stok ${chosen.length} barang bertambah${asExpense && total > 0 ? ` dan belanja ${rupiah(total)} tercatat di Buku kas` : ''}`)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (stage === 'reading') {
+    return (
+      <div className="flex flex-col items-center gap-4 py-4 text-center">
+        {preview && <img src={preview} alt="Foto nota" className="max-h-56 rounded-xl object-contain ring-1 ring-garis" />}
+        <div className="w-full max-w-xs">
+          <div className="h-2 overflow-hidden rounded-full bg-lantai" role="progressbar" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Kemajuan membaca nota">
+            <div className="h-full rounded-full bg-rolling transition-all" style={{ width: `${progress.percent}%` }} />
+          </div>
+          <p className="mt-2 text-kecil text-abu" aria-live="polite">
+            {progress.stage || 'Membaca nota'}… {progress.percent}%
+          </p>
+        </div>
+        <p className="text-kecil text-abu">Nota dibaca di HP ini, tidak dikirim ke mana pun.</p>
+      </div>
+    )
+  }
+
+  if (stage === 'review') {
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="text-kecil text-abu">Periksa tebakan aplikasi. Hilangkan centang baris yang salah, atau ubah barang, jumlah, dan harga belinya.</p>
+        <ul className="flex flex-col gap-3">
+          {rows.map((row) => {
+            const product = byId.get(row.productId)
+            const change = product && row.unitCost ? costChange(product, row.unitCost) : null
+            return (
+              <li key={row.key} className={`rounded-2xl p-3 ring-1 ${row.include ? 'bg-kertas ring-garis' : 'bg-lantai ring-transparent opacity-75'}`}>
+                <label className="flex items-start gap-3">
+                  <input type="checkbox" className="mt-1 size-5 accent-rolling" checked={row.include} onChange={(e) => update(row.key, { include: e.target.checked })} />
+                  <span className="min-w-0 flex-1 font-struk text-kecil text-abu">{row.raw}</span>
+                </label>
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_6rem_9rem]">
+                  <select
+                    className="input col-span-2 sm:col-span-1"
+                    value={row.productId ?? ''}
+                    aria-label="Barang di toko"
+                    onChange={(e) => update(row.key, { productId: Number(e.target.value) || null, include: Boolean(e.target.value) })}
+                  >
+                    <option value="">Bukan barang toko, lewati</option>
+                    {stockable.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="input"
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    value={row.qty ?? ''}
+                    aria-label="Jumlah"
+                    placeholder="Jumlah"
+                    onChange={(e) => update(row.key, { qty: Number(e.target.value) || null })}
+                  />
+                  <MoneyInput value={row.unitCost || 0} onChange={(v) => update(row.key, { unitCost: v || null })} aria-label="Harga beli satuan" />
+                </div>
+                {product && row.include && (
+                  <p className="mt-1.5 text-kecil text-abu">
+                    Stok {formatNumber(product.stock)} jadi {formatNumber(product.stock + (Number(row.qty) || 0))} {product.unit}
+                  </p>
+                )}
+                {change && Math.abs(change.percent) >= 5 && row.include && (
+                  <p className={`mt-1.5 flex items-start gap-1.5 text-kecil font-semibold ${change.percent > 0 ? 'text-cabai' : 'text-rolling'}`}>
+                    {change.percent > 0 ? <TrendingUp size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> : <TrendingDown size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}
+                    {change.percent > 0
+                      ? `Modal naik ${change.percent}% dari ${rupiah(product.cost)}.${change.marginAfter !== null ? ` Dengan harga jual ${rupiah(product.price)}, laba per barang tinggal ${rupiah(change.marginAfter)}.` : ''}`
+                      : `Modal turun ${-change.percent}% dari ${rupiah(product.cost)}.`}
+                  </p>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+        <label className="flex items-center gap-3 rounded-xl bg-lantai px-3 py-2.5">
+          <input type="checkbox" className="size-5 accent-rolling" checked={asExpense} onChange={(e) => setAsExpense(e.target.checked)} />
+          <span className="text-kecil">Catat juga sebagai pengeluaran belanja {rupiah(total)} di Buku kas</span>
+        </label>
+        {error && <p className="text-kecil font-semibold text-cabai">{error}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-primary flex-1" disabled={chosen.length === 0 || saving} onClick={save}>
+            <PackageCheck size={18} aria-hidden="true" />
+            Masukkan {chosen.length} barang ke stok
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => setStage('pick')}>
+            Ulangi
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (stage === 'typing') {
+    return (
+      <div className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Isi nota</span>
+          <textarea
+            className="input min-h-40 font-struk"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder={'Indomie goreng 40 x 2.950 118.000\nAqua 600ml 24 x 2.600 62.400'}
+          />
+        </label>
+        <div className="flex gap-2">
+          <button type="button" className="btn btn-primary flex-1" disabled={!typed.trim()} onClick={() => startReview(typed)}>
+            Baca isi nota
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => setStage('pick')}>
+            Kembali
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-abu">Foto nota belanja dari grosir. Aplikasi membaca barang, jumlah, dan harga belinya, lalu kamu memeriksa sebelum stok bertambah.</p>
+      {error && <p className="rounded-xl bg-cabai-soft p-3 text-kecil font-semibold text-cabai">{error}</p>}
+      <button type="button" className="btn btn-primary" onClick={() => cameraRef.current?.click()}>
+        <Camera size={18} aria-hidden="true" />
+        Foto nota sekarang
+      </button>
+      <button type="button" className="btn btn-quiet" onClick={() => galleryRef.current?.click()}>
+        <ImageUp size={18} aria-hidden="true" />
+        Pilih foto dari galeri
+      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className="btn btn-ghost" onClick={useSample}>
+          <FileText size={18} aria-hidden="true" />
+          Coba contoh nota
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={() => setStage('typing')}>
+          <Keyboard size={18} aria-hidden="true" />
+          Ketik isi nota
+        </button>
+      </div>
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={onFile} tabIndex={-1} aria-hidden="true" />
+      <input ref={galleryRef} type="file" accept="image/*" className="sr-only" onChange={onFile} tabIndex={-1} aria-hidden="true" />
+      <p className="text-kecil text-abu">Pertama kali dipakai, pembaca nota diunduh sekali (sekitar 5 MB). Setelah itu bisa tanpa internet.</p>
+    </div>
+  )
+}

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, Search, PackagePlus, Pencil, TriangleAlert, Package, History, CookingPot, Trash2, Wheat } from 'lucide-react'
+import { Plus, Search, PackagePlus, Pencil, TriangleAlert, Package, History, CookingPot, Trash2, Wheat, ScanText } from 'lucide-react'
 import { db, UNITS } from '../db/database.js'
 import { createProduct, updateProduct, deleteProduct, adjustStock, restockMany, isLowStock, stockHistory } from '../services/products.js'
 import { rupiah, formatNumber, formatDateTime } from '../lib/format.js'
@@ -13,6 +13,7 @@ import { useToast } from '../hooks/useToast.jsx'
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition.js'
 import { useOnline } from '../hooks/useOnline.js'
 import { Sheet } from '../components/Sheet.jsx'
+import { NotaImport } from '../components/NotaImport.jsx'
 import { Field, MoneyInput, Segmented, EmptyState } from '../components/ui.jsx'
 import { MicButton, CommandInput, Transcript } from '../components/Voice.jsx'
 import { VoiceConfirm } from '../components/VoiceConfirm.jsx'
@@ -36,6 +37,7 @@ export default function ProdukPage() {
   const [editing, setEditing] = useState(params.get('tambah') ? 'new' : null)
   const [restocking, setRestocking] = useState(null)
   const [confirm, setConfirm] = useState(null)
+  const [nota, setNota] = useState(false)
   const counter = useRef(0)
   const toast = useToast()
   const online = useOnline()
@@ -85,11 +87,28 @@ export default function ProdukPage() {
             {lowCount > 0 && <span className="font-semibold text-cabai">, {lowCount} stoknya menipis</span>}
           </p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
-          <Plus size={18} aria-hidden="true" />
-          Tambah produk
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-quiet" onClick={() => setNota(true)}>
+            <ScanText size={18} aria-hidden="true" />
+            Foto nota belanja
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
+            <Plus size={18} aria-hidden="true" />
+            Tambah produk
+          </button>
+        </div>
       </div>
+      <Sheet open={nota} onClose={() => setNota(false)} title="Foto nota belanja" description="Stok dan harga modal terisi dari nota grosir.">
+        {nota && (
+          <NotaImport
+            products={rawProducts ?? []}
+            onDone={(message) => {
+              setNota(false)
+              toast(message)
+            }}
+          />
+        )}
+      </Sheet>
 
       <section className="panel mt-5 p-4" aria-labelledby="judul-stok-cepat">
         <h2 id="judul-stok-cepat" className="font-bold">

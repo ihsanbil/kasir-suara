@@ -73,7 +73,7 @@ export async function seedSampleData() {
     // yang berkurang saat terjual adalah stok mi instan dan telur.
     const [miId, telurId] = await db.products.bulkAdd(
       [
-        { name: 'Mi instan', price: 0, cost: 3000, stock: 48, minStock: 12, unit: 'bungkus', category: 'Bahan', aliases: ['mie instan'], isIngredient: true, recipe: [] },
+        { name: 'Mi instan', price: 0, cost: 3000, stock: 48, minStock: 12, unit: 'bungkus', category: 'Bahan', aliases: ['mie instan', 'indomie', 'indomie goreng'], isIngredient: true, recipe: [] },
         { name: 'Telur', price: 0, cost: 2000, stock: 9, minStock: 10, unit: 'butir', category: 'Bahan', aliases: ['telor'], isIngredient: true, recipe: [] },
       ].map((p) => ({ ...p, createdAt: now, updatedAt: now })),
       { allKeys: true },
