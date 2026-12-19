@@ -8,9 +8,15 @@ import { SettingsProvider } from '../../hooks/useSettings.jsx'
 import { ToastProvider } from '../../hooks/useToast.jsx'
 import { CartProvider } from '../../hooks/CartContext.jsx'
 
-describe('kenalan di awal', () => {
-  it('menyambut pengguna baru dan berjalan tiga langkah', async () => {
+describe('pengaturan awal', () => {
+  it('muncul sebagai jendela saat pertama dibuka dan berjalan empat langkah', async () => {
     window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
+    HTMLDialogElement.prototype.showModal ??= function () {
+      this.open = true
+    }
+    HTMLDialogElement.prototype.close ??= function () {
+      this.open = false
+    }
     render(
       <MemoryRouter>
         <SettingsProvider>
@@ -28,7 +34,10 @@ describe('kenalan di awal', () => {
     expect(screen.getByRole('button', { name: /Lanjut/ }).disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: /Pedagang keliling/ }))
     fireEvent.click(screen.getByRole('button', { name: /Lanjut/ }))
-    expect(await screen.findByRole('heading', { name: 'Mau mulai dari mana?' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Pasang QRIS toko' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Nanti saja/ }))
+    expect(await screen.findByRole('heading', { name: 'Masukkan barang jualan' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Foto nota belanja/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Coba dengan contoh warung/ })).toBeTruthy()
   })
 })

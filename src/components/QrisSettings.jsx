@@ -9,7 +9,7 @@ import { useToast } from '../hooks/useToast.jsx'
  * Pemasangan QRIS toko: pemilik mengunggah atau memotret QRIS statisnya sekali.
  * Setelah itu kasir menampilkan QRIS dengan nominal yang sudah terisi.
  */
-export function QrisSettings() {
+export function QrisSettings({ bare = false }) {
   const { settings, update } = useSettings()
   const toast = useToast()
   const fileRef = useRef(null)
@@ -48,10 +48,12 @@ export function QrisSettings() {
   }
 
   return (
-    <section ref={sectionRef} id="qris" className="panel scroll-mt-24 p-5" aria-labelledby="judul-qris">
-      <h2 id="judul-qris" className="mb-1 flex items-center gap-2 font-bold">
-        <QrCode size={18} aria-hidden="true" /> QRIS toko
-      </h2>
+    <section ref={sectionRef} id={bare ? undefined : 'qris'} className={bare ? '' : 'panel scroll-mt-24 p-5'} aria-labelledby={bare ? undefined : 'judul-qris'}>
+      {!bare && (
+        <h2 id="judul-qris" className="mb-1 flex items-center gap-2 font-bold">
+          <QrCode size={18} aria-hidden="true" /> QRIS toko
+        </h2>
+      )}
       <p className="mb-4 text-kecil text-abu">
         Unggah foto QRIS statis tokomu sekali saja. Saat pembeli bayar QRIS, kasir menampilkan kode dengan nominal yang sudah terisi, jadi pembeli tidak perlu mengetik jumlahnya. Uang tetap masuk ke rekening QRIS-mu seperti biasa.
       </p>

@@ -6,7 +6,7 @@ Ada juga **Asisten** yang bisa diajak bicara: *"barang apa yang harus dibeli bes
 
 Lebih dari kasir: Kasir Suara juga bisa dipakai tanpa melihat layar, mengenali uang kertas lewat kamera, mencatat pengeluaran dengan suara, dan menyusun **Rapor Usaha** dari catatan jualan untuk mengajukan modal ke bank atau koperasi.
 
-Gratis sepenuhnya: tanpa AI berbayar, tanpa server, data tersimpan di HP sendiri, dan tetap jalan tanpa internet. Dirancang untuk pemilik warung yang jarang memakai HP: tiga langkah kenalan di awal, lima tombol menu, dan pilihan huruf besar.
+Gratis sepenuhnya: tanpa AI berbayar, tanpa server, data tersimpan di HP sendiri, dan tetap jalan tanpa internet. Dirancang untuk pemilik warung yang jarang memakai HP: jendela pengaturan awal saat pertama dibuka, lima tombol menu, dan pilihan huruf besar.
 
 - **Link aplikasi:** https://kasir-suara.vercel.app
 - **Lomba:** PADECO 2026, kategori Vibe Coding, tema produktivitas
@@ -57,7 +57,7 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 | Data aman di perangkat | Cadangan dan pemulihan JSON, ekspor transaksi ke CSV. |
 | Bisa dipasang dan offline | PWA: bisa dipasang di layar utama HP dan tetap jalan tanpa internet. |
 | Pengingat | Lonceng di kepala aplikasi mengumpulkan hal yang perlu diurus dari catatan toko sendiri: stok habis atau hampir habis, utang lebih dari seminggu, target tercapai, kasir belum ditutup, dan cadangan data. |
-| Ramah pemula | Tiga langkah kenalan (nama, jenis usaha, cara mulai), menu menyesuaikan jenis usaha, huruf besar, dan spektrum suara yang bergerak saat aplikasi mendengar. |
+| Ramah pemula | Jendela pengaturan awal empat langkah saat aplikasi pertama dibuka (nama usaha dan huruf besar, jenis usaha, pasang QRIS, lalu masukkan barang lewat foto nota atau contoh warung), bisa diulang dari Pengaturan, menu menyesuaikan jenis usaha, huruf besar, dan spektrum suara yang bergerak saat aplikasi mendengar. |
 
 ## Alur program
 
@@ -196,7 +196,7 @@ npm run preview    # mencoba versi produksi secara lokal
 ### Mencoba aplikasi
 
 1. Buka aplikasi di **Google Chrome** (input suara tidak didukung Firefox).
-2. Isi nama usaha, pilih jenis usaha, lalu tekan **Coba dengan contoh warung** untuk mengisi produk dan transaksi 90 hari terakhir.
+2. Di jendela pengaturan awal, isi nama usaha, pilih jenis usaha, pasang QRIS atau tekan **Nanti saja**, lalu tekan **Coba dengan contoh warung** untuk mengisi produk dan transaksi 90 hari terakhir.
 3. Tekan tombol mikrofon, izinkan mikrofon, lalu sebut misalnya *"dua es teh sama satu indomie goreng"*.
 4. Periksa layar konfirmasi, tekan **Masukkan ke struk**, pilih metode bayar, lalu **Simpan transaksi**.
 5. Buka **Asisten**, lalu tanya *"barang apa yang harus dibeli besok?"* atau minta *"masukkan tiga gorengan"*, lalu tekan Setujui.

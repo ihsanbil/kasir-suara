@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck, Printer, MessageSquareText, Type, Check } from 'lucide-react'
+import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck, Printer, MessageSquareText, Type, Check, RotateCcw } from 'lucide-react'
 import { BUSINESS_KINDS } from '../lib/business.js'
 import { QrisSettings } from '../components/QrisSettings.jsx'
 import { SpeechTest } from '../components/SpeechTest.jsx'
@@ -41,7 +41,13 @@ export default function PengaturanPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      <h1 className="text-judul font-bold">Pengaturan</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-judul font-bold">Pengaturan</h1>
+        <button type="button" className="btn btn-quiet" onClick={() => update('setupDone', false)}>
+          <RotateCcw size={18} aria-hidden="true" />
+          Ulangi pengaturan awal
+        </button>
+      </div>
 
       <section className="panel p-5" aria-labelledby="judul-toko">
         <h2 id="judul-toko" className="mb-3 flex items-center gap-2 font-bold">

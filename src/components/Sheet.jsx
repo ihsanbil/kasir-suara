@@ -6,7 +6,7 @@ import { X } from 'lucide-react'
  * Memakai elemen <dialog> bawaan, sehingga fokus keyboard terkunci di dalam
  * dan tombol Esc otomatis menutup.
  */
-export function Sheet({ open, onClose, title, description, children, footer }) {
+export function Sheet({ open, onClose, title, description, children, footer, closeOnBackdrop = true }) {
   const ref = useRef(null)
   // Id unik, karena lembar bisa bertumpuk (misalnya Struk QR di atas Transaksi tersimpan).
   const titleId = useId()
@@ -29,7 +29,7 @@ export function Sheet({ open, onClose, title, description, children, footer }) {
       }}
       onClick={(e) => {
         // Klik di area gelap di luar lembar menutup dialog.
-        if (e.target === ref.current) onClose()
+        if (closeOnBackdrop && e.target === ref.current) onClose()
       }}
       aria-labelledby={titleId}
     >

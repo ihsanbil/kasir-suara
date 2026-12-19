@@ -1,8 +1,6 @@
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from './db/database.js'
 import { useSettings } from './hooks/useSettings.jsx'
-import WelcomePage from './pages/WelcomePage.jsx'
+import { SetupWizard } from './components/SetupWizard.jsx'
 import LainnyaPage from './pages/LainnyaPage.jsx'
 import { ErrorBoundary } from './components/ErrorBoundary.jsx'
 import { AppShell } from './components/AppShell.jsx'
@@ -24,17 +22,16 @@ export default function App() {
   const location = useLocation()
   const navigate = useNavigate()
   const { settings, ready } = useSettings()
-  const productCount = useLiveQuery(() => db.products.count(), [])
   // Struk digital dibuka oleh pembeli, jadi tampil tanpa menu kasir.
   if (location.pathname === '/struk') return <StrukDigitalPage />
   // Menu pesan sendiri dan tagihan juga dibuka oleh pembeli di HP-nya.
   if (location.pathname === '/menu') return <MenuPesanPage />
   if (location.pathname === '/tagihan') return <TagihanPage />
-  if (!ready || productCount === undefined) return null
-  // Pengguna baru (belum kenalan dan belum punya barang) disambut tiga langkah singkat.
-  if (!settings.onboarded && productCount === 0) return <WelcomePage onDone={(to) => navigate(to, { replace: true })} />
+  if (!ready) return null
   return (
     <AppShell>
+      {/* Saat pertama dibuka, jendela pengaturan awal muncul di atas kasir. */}
+      {!settings.setupDone && <SetupWizard onNavigate={(to) => navigate(to, { replace: true })} />}
       <ErrorBoundary key={location.pathname}>
       <Routes>
         <Route path="/" element={<KasirPage />} />
