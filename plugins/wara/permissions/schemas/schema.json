@@ -295,6 +295,30 @@
       "type": "string",
       "oneOf": [
         {
+          "description": "Enables the access command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-access",
+          "markdownDescription": "Enables the access command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the access command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-access",
+          "markdownDescription": "Denies the access command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the appsettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-appsettings",
+          "markdownDescription": "Enables the appsettings command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the appsettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-appsettings",
+          "markdownDescription": "Denies the appsettings command without any pre-configured scope."
+        },
+        {
           "description": "Enables the available command without any pre-configured scope.",
           "type": "string",
           "const": "allow-available",
@@ -317,6 +341,18 @@
           "type": "string",
           "const": "deny-cancel",
           "markdownDescription": "Denies the cancel command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the grant command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-grant",
+          "markdownDescription": "Enables the grant command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the grant command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-grant",
+          "markdownDescription": "Denies the grant command without any pre-configured scope."
         },
         {
           "description": "Enables the halt command without any pre-configured scope.",
@@ -427,10 +463,10 @@
           "markdownDescription": "Denies the watch command without any pre-configured scope."
         },
         {
-          "description": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`",
+          "description": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`"
+          "markdownDescription": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`"
         }
       ]
     }

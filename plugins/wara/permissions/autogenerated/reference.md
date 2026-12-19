@@ -15,6 +15,9 @@ Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QR
 - `allow-watch`
 - `allow-speak`
 - `allow-hush`
+- `allow-access`
+- `allow-grant`
+- `allow-appsettings`
 
 ## Permission Table
 
@@ -24,6 +27,58 @@ Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QR
 <th>Description</th>
 </tr>
 
+
+<tr>
+<td>
+
+`wara:allow-access`
+
+</td>
+<td>
+
+Enables the access command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-access`
+
+</td>
+<td>
+
+Denies the access command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-appsettings`
+
+</td>
+<td>
+
+Enables the appsettings command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-appsettings`
+
+</td>
+<td>
+
+Denies the appsettings command without any pre-configured scope.
+
+</td>
+</tr>
 
 <tr>
 <td>
@@ -73,6 +128,32 @@ Enables the cancel command without any pre-configured scope.
 <td>
 
 Denies the cancel command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-grant`
+
+</td>
+<td>
+
+Enables the grant command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-grant`
+
+</td>
+<td>
+
+Denies the grant command without any pre-configured scope.
 
 </td>
 </tr>

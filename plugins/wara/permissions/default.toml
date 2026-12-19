@@ -14,4 +14,7 @@ permissions = [
   "allow-watch",
   "allow-speak",
   "allow-hush",
+  "allow-access",
+  "allow-grant",
+  "allow-appsettings",
 ]

@@ -574,17 +574,245 @@
     }).catch(function () {})
   }
 
+
+  // --- Layar "Aktifkan akses" ---------------------------------------------------
+  // Muncul sekali setelah masuk akun bila ada akses yang belum menyala, dan bisa
+  // dibuka lagi dari Pengaturan. Status diperbarui saat kembali dari setelan HP.
+  function svg(paths) {
+    return (
+      '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      paths +
+      '</svg>'
+    )
+  }
+  var IKON = {
+    perisai: svg('<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'),
+    mikrofon: svg('<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>'),
+    kamera: svg('<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>'),
+    lokasi: svg('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>'),
+    qris: svg('<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>'),
+    cek: svg('<path d="M20 6 9 17l-5-5"/>'),
+  }
+  var AKSES = [
+    { key: 'microphone', icon: 'mikrofon', label: 'Mikrofon', hint: 'Kasir suara' },
+    { key: 'camera', icon: 'kamera', label: 'Kamera', hint: 'Pindai QR, foto nota, cek uang' },
+    { key: 'location', icon: 'lokasi', label: 'Lokasi', hint: 'Peta jualan keliling' },
+    { key: 'payments', icon: 'qris', label: 'Notifikasi pembayaran', hint: 'QRIS terkonfirmasi sendiri' },
+  ]
+  var AKSES_NANTI = 'wara-app:akses-nanti'
+  var accessModal = null
+  var accessState = null
+
+  function allGranted(st) {
+    return AKSES.every(function (a) {
+      return st && st[a.key] === 'granted'
+    })
+  }
+  function readAccess() {
+    return invoke('plugin:wara|access').then(function (st) {
+      accessState = st
+      if (accessModal) renderAccess()
+      return st
+    })
+  }
+  function askOne(key) {
+    if (key === 'payments') return invoke('plugin:wara|notifsettings').catch(function () {})
+    if (accessState && accessState[key] === 'denied') return invoke('plugin:wara|appsettings').catch(function () {})
+    return invoke('plugin:wara|grant', { names: [key] }).then(function (st) {
+      accessState = st
+      renderAccess()
+    })
+  }
+  function askAll() {
+    var runtime = ['microphone', 'camera', 'location'].filter(function (k) {
+      return accessState && accessState[k] !== 'granted' && accessState[k] !== 'denied'
+    })
+    var step = runtime.length ? invoke('plugin:wara|grant', { names: runtime }) : readAccess()
+    step
+      .then(function (st) {
+        accessState = st
+        renderAccess()
+        if (st.payments !== 'granted') return invoke('plugin:wara|notifsettings')
+      })
+      .catch(function () {})
+  }
+  function closeAccess(snooze) {
+    if (snooze) {
+      try {
+        localStorage.setItem(AKSES_NANTI, String(Date.now() + 3 * 24 * 3600 * 1000))
+      } catch (e) {}
+    }
+    if (accessModal) accessModal.remove()
+    accessModal = null
+  }
+  function btnCss(primary) {
+    return (
+      'min-height:48px;padding:0 18px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;' +
+      (primary ? 'background:' + HIJAU + ';color:#fff;border:none' : 'background:transparent;color:' + HIJAU + ';border:2px solid ' + HIJAU)
+    )
+  }
+  function renderAccess() {
+    if (!accessModal || !accessState) return
+    var card = accessModal.firstChild
+    card.innerHTML = ''
+    var head = document.createElement('div')
+    head.style.cssText = 'display:flex;align-items:center;gap:12px'
+    head.innerHTML =
+      '<span style="display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#E3EFEA;color:' + HIJAU + '">' + IKON.perisai + '</span>'
+    var title = document.createElement('div')
+    title.innerHTML = '<div style="font-weight:800;font-size:21px">Aktifkan akses</div><div style="opacity:.7">Supaya semua fitur Wara jalan</div>'
+    head.appendChild(title)
+    card.appendChild(head)
+
+    var list = document.createElement('div')
+    list.style.cssText = 'display:flex;flex-direction:column;gap:8px'
+    AKSES.forEach(function (a) {
+      var on = accessState[a.key] === 'granted'
+      var row = document.createElement('div')
+      row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:' + (on ? '#E3EFEA' : '#F4F6F5')
+      var ic = document.createElement('span')
+      ic.style.cssText = 'flex:none;color:' + HIJAU
+      ic.innerHTML = IKON[a.icon]
+      var words = document.createElement('div')
+      words.style.cssText = 'flex:1;min-width:0'
+      words.innerHTML = '<div style="font-weight:700"></div><div style="opacity:.65;font-size:15px"></div>'
+      words.firstChild.textContent = a.label
+      words.lastChild.textContent = a.hint
+      row.appendChild(ic)
+      row.appendChild(words)
+      if (on) {
+        var ok = document.createElement('span')
+        ok.setAttribute('aria-label', 'Sudah aktif')
+        ok.style.cssText = 'display:grid;place-items:center;width:36px;height:36px;border-radius:999px;background:' + HIJAU + ';color:#fff'
+        ok.innerHTML = IKON.cek
+        row.appendChild(ok)
+      } else {
+        var b = document.createElement('button')
+        b.type = 'button'
+        b.textContent = accessState[a.key] === 'denied' ? 'Setelan' : 'Izinkan'
+        b.style.cssText = btnCss(false) + ';min-height:44px;padding:0 14px'
+        b.addEventListener('click', function () {
+          askOne(a.key)
+        })
+        row.appendChild(b)
+      }
+      list.appendChild(row)
+    })
+    card.appendChild(list)
+
+    if (accessState.payments !== 'granted' && accessState.restricted) {
+      var tip = document.createElement('div')
+      tip.style.cssText = 'font-size:14px;opacity:.7'
+      tip.textContent = 'Notifikasi pembayaran abu-abu? Info aplikasi Wara, titik tiga, Izinkan setelan terbatas.'
+      card.appendChild(tip)
+    }
+
+    var row2 = document.createElement('div')
+    row2.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap'
+    var done = allGranted(accessState)
+    if (!done) {
+      var later = document.createElement('button')
+      later.type = 'button'
+      later.textContent = 'Nanti saja'
+      later.style.cssText = btnCss(false)
+      later.addEventListener('click', function () {
+        closeAccess(true)
+      })
+      row2.appendChild(later)
+    }
+    var main = document.createElement('button')
+    main.type = 'button'
+    main.textContent = done ? 'Selesai' : 'Izinkan semua'
+    main.style.cssText = btnCss(true)
+    main.addEventListener('click', function () {
+      if (done) closeAccess(false)
+      else askAll()
+    })
+    row2.appendChild(main)
+    card.appendChild(row2)
+  }
+  function openAccess() {
+    if (accessModal) return
+    var overlay = document.createElement('div')
+    overlay.setAttribute('role', 'dialog')
+    overlay.setAttribute('aria-modal', 'true')
+    overlay.setAttribute('aria-label', 'Aktifkan akses')
+    overlay.style.cssText =
+      'position:fixed;inset:0;z-index:2147483100;background:rgba(14,40,32,.55);display:flex;align-items:center;justify-content:center;padding:16px'
+    var card = document.createElement('div')
+    card.style.cssText =
+      'width:100%;max-width:440px;max-height:100%;overflow:auto;background:#fff;color:#1B2A24;border-radius:22px;padding:20px;' +
+      'display:flex;flex-direction:column;gap:16px;font-family:inherit;font-size:17px;line-height:1.35;box-shadow:0 20px 50px rgba(0,0,0,.3)'
+    overlay.appendChild(card)
+    document.body.appendChild(overlay)
+    accessModal = overlay
+    readAccess().catch(function () {
+      closeAccess(false)
+    })
+  }
+  window.__WARA_APP__.openAccess = openAccess
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && accessModal) readAccess().catch(function () {})
+  })
+
+  var accessChecked = false
+  function maybeShowAccess() {
+    if (accessChecked || !document.querySelector('nav[aria-label="Menu utama"]')) return
+    accessChecked = true
+    try {
+      if (Number(localStorage.getItem(AKSES_NANTI) || 0) > Date.now()) return
+    } catch (e) {}
+    invoke('plugin:wara|access')
+      .then(function (st) {
+        if (!allGranted(st)) openAccess()
+      })
+      .catch(function () {})
+  }
+
+  // Tombol "Akses aplikasi" di halaman Pengaturan.
+  function injectSettingsEntry() {
+    if (location.pathname !== '/pengaturan' || document.getElementById('wara-akses-entry')) return
+    var h1 = Array.prototype.find.call(document.querySelectorAll('h1'), function (h) {
+      return h.textContent.trim() === 'Pengaturan'
+    })
+    if (!h1 || !h1.parentElement || !h1.parentElement.parentElement) return
+    var sec = document.createElement('section')
+    sec.id = 'wara-akses-entry'
+    sec.className = 'panel p-5'
+    sec.style.cssText = 'display:flex;align-items:center;gap:12px'
+    var ic = document.createElement('span')
+    ic.style.cssText = 'flex:none;color:' + HIJAU
+    ic.innerHTML = IKON.perisai
+    var words = document.createElement('div')
+    words.style.cssText = 'flex:1;min-width:0'
+    words.innerHTML = '<div style="font-weight:700">Akses aplikasi</div><div style="opacity:.65">Mikrofon, kamera, lokasi, QRIS</div>'
+    var b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'btn btn-primary'
+    b.textContent = 'Atur'
+    b.addEventListener('click', openAccess)
+    sec.appendChild(ic)
+    sec.appendChild(words)
+    sec.appendChild(b)
+    h1.parentElement.insertAdjacentElement('afterend', sec)
+  }
+
   function onReady() {
     startWatching()
     var pending = false
-    new MutationObserver(function () {
-      if (offered || pending) return
+    function schedule() {
+      if (pending) return
       pending = true
       setTimeout(function () {
         pending = false
-        maybeOffer()
-      }, 800)
-    }).observe(document.body, { childList: true, subtree: true })
+        maybeShowAccess()
+        injectSettingsEntry()
+        if (!accessModal) maybeOffer()
+      }, 600)
+    }
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true })
+    schedule()
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onReady)
   else onReady()

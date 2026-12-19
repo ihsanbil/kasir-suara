@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -42,6 +43,11 @@ class ListenArgs {
     var maxResults: Int = 4
     var interim: Boolean = true
     var channel: Channel? = null
+}
+
+@InvokeArg
+class GrantArgs {
+    var names: Array<String> = arrayOf()
 }
 
 @InvokeArg
@@ -82,6 +88,11 @@ class SaveArgs {
 @TauriPlugin(
     permissions = [
         Permission(strings = [Manifest.permission.RECORD_AUDIO], alias = "microphone"),
+        Permission(strings = [Manifest.permission.CAMERA], alias = "camera"),
+        Permission(
+            strings = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION],
+            alias = "location",
+        ),
     ],
 )
 class WaraPlugin(private val activity: Activity) : Plugin(activity) {
@@ -200,6 +211,50 @@ class WaraPlugin(private val activity: Activity) : Plugin(activity) {
         tts?.shutdown()
         tts = null
         super.onDestroy()
+    }
+
+    // --- Akses aplikasi (layar "Aktifkan akses") ---------------------------------
+
+    private fun accessState(): JSObject {
+        val ret = JSObject()
+        for (alias in listOf("microphone", "camera", "location")) {
+            ret.put(alias, (getPermissionState(alias) ?: PermissionState.PROMPT).toString())
+        }
+        val listener = NotificationManagerCompat.getEnabledListenerPackages(activity).contains(activity.packageName)
+        ret.put("payments", if (listener) "granted" else "prompt")
+        ret.put("restricted", Build.VERSION.SDK_INT >= 33)
+        return ret
+    }
+
+    @Command
+    fun access(invoke: Invoke) {
+        invoke.resolve(accessState())
+    }
+
+    /** Minta izin Android untuk mikrofon, kamera, dan/atau lokasi sekaligus. */
+    @Command
+    fun grant(invoke: Invoke) {
+        val args = invoke.parseArgs(GrantArgs::class.java)
+        val wanted = args.names.filter { it == "microphone" || it == "camera" || it == "location" }
+            .filter { getPermissionState(it) != PermissionState.GRANTED }
+        if (wanted.isEmpty()) {
+            invoke.resolve(accessState())
+            return
+        }
+        requestPermissionForAliases(wanted.toTypedArray(), invoke, "grantCallback")
+    }
+
+    @PermissionCallback
+    private fun grantCallback(invoke: Invoke) {
+        invoke.resolve(accessState())
+    }
+
+    /** Buka Info aplikasi Wara, untuk izin yang sudah pernah ditolak permanen. */
+    @Command
+    fun appsettings(invoke: Invoke) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
+        activity.startActivity(intent)
+        invoke.resolve()
     }
 
     // --- Notifikasi pembayaran QRIS -------------------------------------------
