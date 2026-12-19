@@ -1,4 +1,9 @@
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from './db/database.js'
+import { useSettings } from './hooks/useSettings.jsx'
+import WelcomePage from './pages/WelcomePage.jsx'
+import LainnyaPage from './pages/LainnyaPage.jsx'
 import { AppShell } from './components/AppShell.jsx'
 import KasirPage from './pages/KasirPage.jsx'
 import ProdukPage from './pages/ProdukPage.jsx'
@@ -13,8 +18,14 @@ import PetaPage from './pages/PetaPage.jsx'
 
 export default function App() {
   const location = useLocation()
+  const navigate = useNavigate()
+  const { settings, ready } = useSettings()
+  const productCount = useLiveQuery(() => db.products.count(), [])
   // Struk digital dibuka oleh pembeli, jadi tampil tanpa menu kasir.
   if (location.pathname === '/struk') return <StrukDigitalPage />
+  if (!ready || productCount === undefined) return null
+  // Pengguna baru (belum kenalan dan belum punya barang) disambut tiga langkah singkat.
+  if (!settings.onboarded && productCount === 0) return <WelcomePage onDone={(to) => navigate(to, { replace: true })} />
   return (
     <AppShell>
       <Routes>
@@ -26,6 +37,7 @@ export default function App() {
         <Route path="/kas" element={<KasPage />} />
         <Route path="/rapor" element={<RaporPage />} />
         <Route path="/peta" element={<PetaPage />} />
+        <Route path="/lainnya" element={<LainnyaPage />} />
         <Route path="/pengaturan" element={<PengaturanPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

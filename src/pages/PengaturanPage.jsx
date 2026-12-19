@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck, Printer, MessageSquareText } from 'lucide-react'
+import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck, Printer, MessageSquareText, Type, Check } from 'lucide-react'
+import { BUSINESS_KINDS } from '../lib/business.js'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/database.js'
 import { useSettings } from '../hooks/useSettings.jsx'
@@ -41,23 +42,76 @@ export default function PengaturanPage() {
 
       <section className="panel p-5" aria-labelledby="judul-toko">
         <h2 id="judul-toko" className="mb-3 flex items-center gap-2 font-bold">
-          <Store size={18} aria-hidden="true" /> Toko
+          <Store size={18} aria-hidden="true" /> Profil usaha
         </h2>
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
           onSubmit={async (e) => {
             e.preventDefault()
             await update('storeName', storeName.trim() || 'Warung Saya')
-            toast('Nama toko disimpan')
+            toast('Nama usaha disimpan')
           }}
         >
-          <Field label="Nama toko" hint="Tampil di kepala aplikasi dan di struk." className="flex-1">
+          <Field label="Nama usaha" hint="Tampil di kepala aplikasi, struk, dan rapor." className="flex-1">
             {(props) => <input {...props} className="input" value={storeName} onChange={(e) => setStoreName(e.target.value)} />}
           </Field>
           <button type="submit" className="btn btn-primary sm:mb-6">
             Simpan nama
           </button>
         </form>
+
+        <p className="field-label mt-2">Jenis usaha</p>
+        <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Jenis usaha">
+          {Object.entries(BUSINESS_KINDS).map(([key, item]) => {
+            const active = settings.businessKind === key
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={active}
+                onClick={async () => {
+                  await update('businessKind', key)
+                  await update('businessType', item.label)
+                  toast(`Jenis usaha: ${item.label}`)
+                }}
+                className={`flex min-h-14 items-center gap-3 rounded-xl bg-kertas px-3 text-left ring-2 ${active ? 'ring-rolling' : 'ring-garis hover:ring-tepi'}`}
+              >
+                <item.icon size={20} className="shrink-0 text-rolling" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{item.label}</span>
+                  <span className="block text-kecil text-abu">{item.hint}</span>
+                </span>
+                {active && <Check size={18} className="text-rolling" aria-hidden="true" />}
+              </button>
+            )
+          })}
+        </div>
+        <p className="field-hint">Pedagang keliling mendapat menu Peta jualan untuk mencatat tempat dan jam paling laku.</p>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {[
+            { key: 'ownerName', label: 'Nama pemilik', placeholder: 'Sri Wahyuni' },
+            { key: 'businessSince', label: 'Berjualan sejak', placeholder: '2019' },
+            { key: 'businessAddress', label: 'Alamat usaha', placeholder: 'Jl. Melati No. 4, RT 02/RW 05', wide: true },
+          ].map((field) => (
+            <Field key={field.key} label={field.label} className={field.wide ? 'sm:col-span-2' : ''} hint={field.wide ? 'Dipakai di Rapor usaha. Tersimpan otomatis.' : undefined}>
+              {(props) => <input {...props} className="input" value={settings[field.key] ?? ''} placeholder={field.placeholder} onChange={(e) => update(field.key, e.target.value)} />}
+            </Field>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel p-5" aria-labelledby="judul-tampilan">
+        <h2 id="judul-tampilan" className="mb-1 flex items-center gap-2 font-bold">
+          <Type size={18} aria-hidden="true" /> Tampilan
+        </h2>
+        <Toggle
+          icon={Type}
+          label="Huruf besar"
+          description="Semua tulisan dan tombol dibuat lebih besar, supaya lebih mudah dibaca."
+          checked={Boolean(settings.largeText)}
+          onChange={(v) => update('largeText', v)}
+        />
       </section>
 
       <section className="panel p-5" aria-labelledby="judul-printer">

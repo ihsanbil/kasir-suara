@@ -6,7 +6,7 @@ import { db } from '../db/database.js'
 import { buildRapor, SCORE_LABELS, SCORE_WEIGHTS } from '../lib/rapor.js'
 import { rupiah, formatDateLong, formatNumber } from '../lib/format.js'
 import { useSettings } from '../hooks/useSettings.jsx'
-import { Field, EmptyState } from '../components/ui.jsx'
+import { EmptyState } from '../components/ui.jsx'
 
 const MONTH = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' })
 const percent = (n) => `${Math.round(n * 100)}%`
@@ -16,7 +16,7 @@ const percent = (n) => `${Math.round(n * 100)}%`
  * untuk dibawa saat mengajukan modal ke bank atau koperasi.
  */
 export default function RaporPage() {
-  const { settings, update } = useSettings()
+  const { settings } = useSettings()
   const data = useLiveQuery(async () => ({ transactions: await db.transactions.toArray(), expenses: await db.expenses.toArray() }), [])
   const rapor = useMemo(() => (data ? buildRapor(data) : undefined), [data])
 
@@ -31,12 +31,6 @@ export default function RaporPage() {
     )
   }
 
-  const profile = [
-    { key: 'ownerName', label: 'Nama pemilik', placeholder: 'Sri Wahyuni' },
-    { key: 'businessType', label: 'Jenis usaha', placeholder: 'Warung makan dan minuman' },
-    { key: 'businessAddress', label: 'Alamat usaha', placeholder: 'Jl. Melati No. 4, RT 02/RW 05' },
-    { key: 'businessSince', label: 'Berjualan sejak', placeholder: '2019' },
-  ]
   const maxMonthly = Math.max(...rapor.monthly.map((m) => m.revenue), 1)
 
   return (
@@ -52,19 +46,14 @@ export default function RaporPage() {
         </button>
       </div>
 
-      <section className="panel mt-5 p-4 print:hidden" aria-labelledby="judul-profil">
-        <h2 id="judul-profil" className="font-bold">
-          Identitas usaha
-        </h2>
-        <p className="text-kecil text-abu">Diisi sekali, tersimpan di perangkat ini, dan ikut tercetak di rapor.</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {profile.map((field) => (
-            <Field key={field.key} label={field.label}>
-              {(props) => <input {...props} className="input" value={settings[field.key] ?? ''} placeholder={field.placeholder} onChange={(e) => update(field.key, e.target.value)} />}
-            </Field>
-          ))}
+      {(!settings.ownerName || !settings.businessAddress) && (
+        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-terpal-soft p-4 print:hidden">
+          <p className="min-w-0 flex-1">Nama pemilik dan alamat usaha belum diisi. Keduanya ikut tercetak di rapor.</p>
+          <Link to="/pengaturan" className="btn btn-quiet min-h-10 px-3 text-kecil">
+            Isi profil usaha
+          </Link>
         </div>
-      </section>
+      )}
 
       {/* Dokumen yang dicetak */}
       <article className="rapor mt-5 rounded-2xl bg-kertas p-6 ring-1 ring-garis print:mt-0 print:rounded-none print:p-0 print:ring-0">

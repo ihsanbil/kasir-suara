@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { NavLink, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned } from 'lucide-react'
+import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid } from 'lucide-react'
 import { db } from '../db/database.js'
 import { isLowStock } from '../services/products.js'
 import { groupDebts } from '../services/debts.js'
@@ -9,6 +9,7 @@ import { useOnline } from '../hooks/useOnline.js'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { formatDateLong } from '../lib/format.js'
 import { startTracking, stopTracking } from '../services/location.js'
+import { showsSalesMap } from '../lib/business.js'
 
 /**
  * Kerangka halaman: kepala, navigasi bawah di HP, dan rel samping di layar lebar.
@@ -32,16 +33,19 @@ export function AppShell({ children }) {
 
   const nav = [
     { to: '/', label: 'Kasir', icon: ReceiptText, end: true },
-    { to: '/asisten', label: 'Asisten', icon: MessageSquareText },
+    { to: '/asisten', label: 'Asisten', icon: MessageSquareText, desktopOnly: true },
     { to: '/produk', label: 'Produk', icon: Package, badge: lowStock, badgeLabel: 'produk stoknya menipis' },
+    { to: '/utang', label: 'Utang', icon: NotebookPen, badge: debtors, badgeLabel: 'pelanggan berutang' },
     { to: '/laporan', label: 'Laporan', icon: ChartColumn },
     { to: '/kas', label: 'Buku kas', icon: Wallet, desktopOnly: true },
     { to: '/rapor', label: 'Rapor usaha', icon: FileBadge, desktopOnly: true },
-    { to: '/peta', label: 'Peta jualan', icon: MapPinned, desktopOnly: true },
-    { to: '/utang', label: 'Utang', icon: NotebookPen, badge: debtors, badgeLabel: 'pelanggan berutang' },
+    ...(showsSalesMap(settings) ? [{ to: '/peta', label: 'Peta jualan', icon: MapPinned, desktopOnly: true }] : []),
     { to: '/pengaturan', label: 'Pengaturan', icon: Settings, desktopOnly: true },
+    // Di HP, menu tambahan dikumpulkan di satu halaman supaya navigasi bawah tetap lima tombol.
+    { to: '/lainnya', label: 'Lainnya', icon: LayoutGrid, mobileOnly: true },
   ]
   const mobileNav = nav.filter((item) => !item.desktopOnly)
+  const desktopNav = nav.filter((item) => !item.mobileOnly)
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr] print:block">
@@ -53,7 +57,7 @@ export function AppShell({ children }) {
       <aside className="sticky top-0 hidden h-dvh flex-col bg-rolling px-4 py-6 text-white lg:flex print:hidden">
         <Brand storeName={settings.storeName} />
         <nav className="mt-8 flex flex-col gap-1" aria-label="Menu utama">
-          {nav.map((item) => (
+          {desktopNav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

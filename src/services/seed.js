@@ -61,6 +61,7 @@ export async function seedSampleData() {
   const now = Date.now()
 
   await db.transaction('rw', db.products, db.transactions, db.stockMoves, db.expenses, db.settings, async () => {
+    await db.settings.put({ key: 'onboarded', value: true })
     await db.settings.put({ key: 'spotNames', value: SPOTS.map(({ lat, lng, name }) => ({ lat, lng, name })) })
     const ids = await db.products.bulkAdd(
       SAMPLE_PRODUCTS.map((p) => ({ ...p, createdAt: now, updatedAt: now })),
