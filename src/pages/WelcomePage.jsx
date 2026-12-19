@@ -66,7 +66,7 @@ export default function WelcomePage({ onDone }) {
               autoFocus
               autoComplete="organization"
             />
-            <button type="submit" className="btn btn-primary mt-auto min-h-14 text-sedang">
+            <button type="submit" className="btn btn-primary mt-auto min-h-14 text-sedang sm:mt-10">
               Lanjut
               <ArrowRight size={20} aria-hidden="true" />
             </button>
@@ -100,7 +100,7 @@ export default function WelcomePage({ onDone }) {
                 </li>
               ))}
             </ul>
-            <div className="mt-auto flex gap-3 pt-6">
+            <div className="mt-auto flex gap-3 pt-6 sm:mt-4">
               <button type="button" className="btn btn-quiet min-h-14" onClick={() => setStep(1)}>
                 Kembali
               </button>
@@ -135,7 +135,7 @@ export default function WelcomePage({ onDone }) {
               </span>
             </button>
 
-            <div className="mt-auto flex flex-col gap-3 pt-6">
+            <div className="mt-auto flex flex-col gap-3 pt-6 sm:mt-4">
               <button type="button" className="btn btn-primary min-h-14 text-sedang" disabled={busy} onClick={() => finish(true)}>
                 <Sparkles size={20} aria-hidden="true" />
                 Coba dengan contoh warung

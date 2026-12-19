@@ -108,3 +108,19 @@ Aturan lapisan: `pages` boleh memanggil `components`, `hooks`, dan `services`. `
 - [x] Link deploy Vercel jalan
 - [ ] Video demo 3–5 menit direkam
 - [ ] Peserta memahami alur parser untuk sesi code review
+
+## Tambahan pembeda (19 Des)
+
+- [x] Struk digital lewat kode QR tanpa server (isi struk di tautan, ada tanda cek)
+- [x] Spektrum suara dari mikrofon asli, dengan cadangan tiruan bila mikrofon bentrok
+- [x] Bahasa Jawa dan Sunda di parser
+- [x] Saran paket barang dari analisis keranjang
+- [x] Buku kas: pengeluaran lewat suara, laba bersih, target harian, tutup kasir, rekap WhatsApp
+- [x] Rapor Usaha siap cetak untuk pengajuan modal
+- [x] Peta jualan keliling (Leaflet dan OpenStreetMap)
+- [x] Kenali uang kertas lewat kamera, bisa diajari
+- [x] Mode kasir tanpa layar dengan konfirmasi ya atau tidak
+- [x] Resep dan bahan baku
+- [x] Ramah pemula: kenalan tiga langkah, jenis usaha mengatur menu, menu Lainnya, huruf besar
+- [x] Uji asap semua halaman dan penjaga galat per halaman
+- [ ] Mode tanpa layar dan kamera uang dicoba langsung di HP
