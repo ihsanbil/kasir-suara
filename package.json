@@ -9,6 +9,7 @@
     "tauri": "tauri"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.13.1"
+    "@tauri-apps/cli": "^2.13.1",
+    "jsdom": "^26.1.0"
   }
 }

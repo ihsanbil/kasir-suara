@@ -22,4 +22,6 @@ permissions = [
   "allow-voices",
   "allow-voicetest",
   "allow-ttssettings",
+  "allow-announce",
+  "allow-lastspeech",
 ]

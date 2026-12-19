@@ -68,6 +68,13 @@ class VoiceArgs {
 }
 
 @InvokeArg
+class AnnounceArgs {
+    var amount: Long = 0
+    var name: String? = null
+    var channel: Channel? = null
+}
+
+@InvokeArg
 class WatchArgs {
     var channel: Channel? = null
 }
@@ -114,6 +121,7 @@ class WaraPlugin(private val activity: Activity) : Plugin(activity) {
 
     override fun load(webView: WebView) {
         this.webView = webView
+        foreground = true
     }
 
     // --- Membacakan teks dan pengaturan Suara Wara ----------------------------
@@ -193,6 +201,32 @@ class WaraPlugin(private val activity: Activity) : Plugin(activity) {
             activity.startActivity(Intent(Settings.ACTION_SETTINGS))
         }
         invoke.resolve()
+    }
+
+    override fun onResume() {
+        foreground = true
+        super.onResume()
+    }
+
+    override fun onPause() {
+        foreground = false
+        super.onPause()
+    }
+
+    /** Bacakan kalimat QRIS masuk dengan template dan suara pilihan. */
+    @Command
+    fun announce(invoke: Invoke) {
+        val a = invoke.parseArgs(AnnounceArgs::class.java)
+        val v = VoiceSettings.read(activity)
+        val text = PaymentText.render(v.template, PaymentText.Payment(a.amount, a.name?.ifBlank { null }))
+        voice.speak(v, text, onEvent = channelEvents(a.channel), announce = true, source = "halaman")
+        invoke.resolve()
+    }
+
+    /** Catatan ucapan terakhir, untuk dicek di layar Suara Wara. */
+    @Command
+    fun lastspeech(invoke: Invoke) {
+        invoke.resolve(voice.lastInfo())
     }
 
     override fun onDestroy() {
@@ -279,6 +313,7 @@ class WaraPlugin(private val activity: Activity) : Plugin(activity) {
     fun watch(invoke: Invoke) {
         val args = invoke.parseArgs(WatchArgs::class.java)
         watcher = args.channel
+        foreground = true
         val cutoff = System.currentTimeMillis() - 10 * 60 * 1000
         recent.filter { it.optLong("time") >= cutoff }.forEach { sendPayment(it) }
         invoke.resolve()
@@ -539,11 +574,23 @@ class WaraPlugin(private val activity: Activity) : Plugin(activity) {
         private var watcher: Channel? = null
         private val recent = ArrayDeque<JSObject>()
 
-        /** Dipanggil PaymentListenerService di thread utama. */
-        fun deliverPayment(obj: JSObject) {
+        /** Wara sedang tampil di layar dan halamannya mendengarkan pembayaran. */
+        @Volatile var foreground = false
+
+        fun pageListening(): Boolean = foreground && watcher != null
+
+        /**
+         * Dipanggil PaymentListenerService di thread utama. Mengembalikan true bila
+         * halaman menerimanya; halaman lalu membacakan kalimatnya setelah transaksi
+         * disimpan, supaya kalimat Suara Wara terdengar paling akhir.
+         */
+        fun deliverPayment(obj: JSObject): Boolean {
             recent.addLast(obj)
             while (recent.size > 20) recent.removeFirst()
+            val listening = pageListening()
+            obj.put("speakByPage", listening)
             sendPayment(obj)
+            return listening && watcher != null
         }
 
         private fun sendPayment(obj: JSObject) {

@@ -26,6 +26,26 @@ class TtsHolder private constructor(private val context: Context) {
     private var announcing: String? = null
     private var announcingUntil = 0L
 
+    // Catatan ucapan terakhir: teks, asal, dan hasilnya.
+    private var lastText = ""
+    private var lastSource = ""
+    private var lastStatus = ""
+    private var lastAt = 0L
+    private var lastId = ""
+
+    fun lastInfo(): app.tauri.plugin.JSObject {
+        val o = app.tauri.plugin.JSObject()
+        o.put("text", lastText)
+        o.put("source", lastSource)
+        o.put("status", lastStatus)
+        o.put("at", lastAt)
+        return o
+    }
+
+    private fun note(id: String, status: String) {
+        if (id == lastId) lastStatus = status
+    }
+
     fun isAnnouncing(): Boolean = announcing != null && System.currentTimeMillis() < announcingUntil
 
     private val main = Handler(Looper.getMainLooper())
@@ -74,6 +94,7 @@ class TtsHolder private constructor(private val context: Context) {
     private fun emit(id: String, type: String, last: Boolean) {
         main.post {
             if (last && id == announcing) announcing = null
+            note(id, when (type) { "start" -> "sedang dibacakan"; "end" -> "selesai dibacakan"; else -> "gagal dibacakan" })
             val cb = if (last) callbacks.remove(id) else callbacks[id]
             cb?.invoke(type)
         }
@@ -88,8 +109,16 @@ class TtsHolder private constructor(private val context: Context) {
         extraPitch: Float = 1f,
         onEvent: ((String) -> Unit)? = null,
         announce: Boolean = false,
+        source: String = "",
     ) {
         withEngine(v.engine) { engineTts ->
+            if (announce || source.isNotEmpty()) {
+                lastText = text
+                lastSource = source
+                lastAt = System.currentTimeMillis()
+                lastId = ""
+                lastStatus = if (engineTts == null) "mesin suara tidak bisa dibuka" else "menunggu"
+            }
             if (engineTts == null) {
                 onEvent?.invoke("error")
                 return@withEngine
@@ -97,6 +126,7 @@ class TtsHolder private constructor(private val context: Context) {
             VoiceSettings.apply(engineTts, v, lang, extraRate, extraPitch)
             counter += 1
             val id = "wara-$counter"
+            if (announce || source.isNotEmpty()) lastId = id
             if (onEvent != null) callbacks[id] = onEvent
             // Bacaan lain yang datang saat pengumuman QRIS diantrekan di belakangnya.
             val mode = if (!announce && isAnnouncing()) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH
@@ -106,6 +136,7 @@ class TtsHolder private constructor(private val context: Context) {
             }
             if (engineTts.speak(text, mode, null, id) != TextToSpeech.SUCCESS) {
                 if (announce) announcing = null
+                note(id, "ditolak mesin suara")
                 callbacks.remove(id)
                 onEvent?.invoke("error")
             }

@@ -53,9 +53,13 @@ jobs:
       - name: Tes pembaca notifikasi dan kalimat suara
         run: gradle -p tests/kotlin test --no-daemon
 
-      - name: Bangun tampilan web Wara
+      - name: Tes alur QRIS di jembatan
         run: |
           npm ci
+          node --test tests/*.test.cjs
+
+      - name: Bangun tampilan web Wara
+        run: |
           rm -rf web/dist
           npm ci --prefix web
           npm run build --prefix web

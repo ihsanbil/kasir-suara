@@ -23,6 +23,8 @@ Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QR
 - `allow-voices`
 - `allow-voicetest`
 - `allow-ttssettings`
+- `allow-announce`
+- `allow-lastspeech`
 
 ## Permission Table
 
@@ -55,6 +57,32 @@ Enables the access command without any pre-configured scope.
 <td>
 
 Denies the access command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-announce`
+
+</td>
+<td>
+
+Enables the announce command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-announce`
+
+</td>
+<td>
+
+Denies the announce command without any pre-configured scope.
 
 </td>
 </tr>
@@ -211,6 +239,32 @@ Enables the hush command without any pre-configured scope.
 <td>
 
 Denies the hush command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-lastspeech`
+
+</td>
+<td>
+
+Enables the lastspeech command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-lastspeech`
+
+</td>
+<td>
+
+Denies the lastspeech command without any pre-configured scope.
 
 </td>
 </tr>

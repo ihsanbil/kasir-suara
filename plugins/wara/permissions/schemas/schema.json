@@ -307,6 +307,18 @@
           "markdownDescription": "Denies the access command without any pre-configured scope."
         },
         {
+          "description": "Enables the announce command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-announce",
+          "markdownDescription": "Enables the announce command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the announce command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-announce",
+          "markdownDescription": "Denies the announce command without any pre-configured scope."
+        },
+        {
           "description": "Enables the appsettings command without any pre-configured scope.",
           "type": "string",
           "const": "allow-appsettings",
@@ -377,6 +389,18 @@
           "type": "string",
           "const": "deny-hush",
           "markdownDescription": "Denies the hush command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the lastspeech command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-lastspeech",
+          "markdownDescription": "Enables the lastspeech command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the lastspeech command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-lastspeech",
+          "markdownDescription": "Denies the lastspeech command without any pre-configured scope."
         },
         {
           "description": "Enables the listen command without any pre-configured scope.",
@@ -523,10 +547,10 @@
           "markdownDescription": "Denies the watch command without any pre-configured scope."
         },
         {
-          "description": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`\n- `allow-voiceget`\n- `allow-voiceset`\n- `allow-voices`\n- `allow-voicetest`\n- `allow-ttssettings`",
+          "description": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`\n- `allow-voiceget`\n- `allow-voiceset`\n- `allow-voices`\n- `allow-voicetest`\n- `allow-ttssettings`\n- `allow-announce`\n- `allow-lastspeech`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`\n- `allow-voiceget`\n- `allow-voiceset`\n- `allow-voices`\n- `allow-voicetest`\n- `allow-ttssettings`"
+          "markdownDescription": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`\n- `allow-voiceget`\n- `allow-voiceset`\n- `allow-voices`\n- `allow-voicetest`\n- `allow-ttssettings`\n- `allow-announce`\n- `allow-lastspeech`"
         }
       ]
     }

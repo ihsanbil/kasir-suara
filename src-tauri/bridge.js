@@ -508,11 +508,17 @@
   // dilewati supaya yang terdengar kalimat Suara Wara.
   window.__WARA_APP__.quietTotalUntil = 0
 
+  /** Bacakan kalimat Suara Wara untuk pembayaran ini (bila halaman yang bertugas). */
+  function announcePayment(p, parsed) {
+    if (!p.speakByPage) return
+    invoke('plugin:wara|announce', { amount: parsed.amount, name: parsed.name || null }).catch(function () {})
+  }
+
   var seen = {}
   function onPayment(p) {
     if (!p || seen[p.id]) return
     seen[p.id] = true
-    if (Date.now() - Number(p.time || 0) > 5 * 60 * 1000) return
+    if (Date.now() - Number(p.time || 0) > 2 * 60 * 1000) return
     var parsed = { amount: Number(p.amount) || 0, name: p.name || '' }
     if (!(parsed.amount > 0)) return
     var qris = visibleQris()
@@ -529,7 +535,7 @@
         title: 'Pembayaran ' + rupiah(parsed.amount) + ' sudah masuk',
         text: (sumber ? sumber.charAt(0).toUpperCase() + sumber.slice(1) + '. ' : '') + 'Transaksi disimpan dalam ' + left + ' detik.',
         buttons: [
-          { label: 'Batal', onClick: function () { cancelled = true; closeBanner() } },
+          { label: 'Batal', onClick: function () { cancelled = true; closeBanner(); announcePayment(p, parsed) } },
           countdownBtn,
         ],
       })
@@ -549,9 +555,14 @@
           window.__WARA_APP__.quietTotalUntil = Date.now() + 8000
           now.submit.click()
         }
+        // Kalimat Suara Wara dibacakan paling akhir, sesudah transaksi tersimpan.
+        setTimeout(function () {
+          announcePayment(p, parsed)
+        }, 400)
       }
       return
     }
+    announcePayment(p, parsed)
     showBanner({
       dark: true,
       icon: IKON_LONCENG,
@@ -1259,10 +1270,37 @@
     hear.addEventListener('click', function () {
       testVoice({ voice: vs.settings.voice, template: vs.settings.template }, null)
     })
+    var uji = el('button', btnCss(false) + ';display:inline-flex;align-items:center;gap:6px')
+    uji.type = 'button'
+    uji.innerHTML = IKON.qris + '<span>Uji QRIS masuk</span>'
+    uji.addEventListener('click', function () {
+      // Simpan dulu supaya uji memakai pilihan yang tampil, lalu bacakan lewat jalur QRIS.
+      invoke('plugin:wara|voiceset', {
+        engine: vs.settings.engine || '',
+        voice: vs.settings.voice || '',
+        rate: Number(vs.settings.rate),
+        pitch: Number(vs.settings.pitch),
+        template: vs.settings.template || '',
+      })
+        .then(function () {
+          return invoke('plugin:wara|announce', { amount: 20000, name: 'Budi' })
+        })
+        .then(function () {
+          setTimeout(refreshLastSpeech, 1500)
+        })
+        .catch(function () {})
+    })
     tplBtns.appendChild(reset)
+    tplBtns.appendChild(uji)
     tplBtns.appendChild(hear)
     tplBox.appendChild(tplBtns)
     card.appendChild(tplBox)
+
+    // Catatan ucapan terakhir, untuk mengecek bila Wara diam.
+    var log = el('div', 'font-size:14px;opacity:.75;padding:0 4px')
+    log.id = 'wara-ucapan-terakhir'
+    log.textContent = lastSpeechText()
+    card.appendChild(log)
 
     // Simpan
     var foot = el('div', 'display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:-20px;background:#fff;padding:12px 0 4px')
@@ -1294,6 +1332,22 @@
     card.scrollTop = scroll
   }
 
+  var lastSpeech = null
+  function lastSpeechText() {
+    if (!lastSpeech || !lastSpeech.text) return 'Ucapan terakhir: belum ada'
+    var jam = new Date(Number(lastSpeech.at)).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+    return 'Ucapan terakhir (' + jam + ', ' + (lastSpeech.source || 'halaman') + ', ' + lastSpeech.status + '): "' + lastSpeech.text + '"'
+  }
+  function refreshLastSpeech() {
+    invoke('plugin:wara|lastspeech')
+      .then(function (info) {
+        lastSpeech = info
+        var node = document.getElementById('wara-ucapan-terakhir')
+        if (node) node.textContent = lastSpeechText()
+      })
+      .catch(function () {})
+  }
+
   function closeVoice() {
     invoke('plugin:wara|hush').catch(function () {})
     if (voiceModal) voiceModal.remove()
@@ -1322,6 +1376,7 @@
           karakter = localStorage.getItem(KARAKTER_KEY) || ''
         } catch (e) {}
         vs = { settings: settings, engines: [], voices: [], sample: (vs && vs.sample) || SAMPLE_DEFAULT, character: karakter }
+        refreshLastSpeech()
         return loadVoices()
       })
       .catch(function () {

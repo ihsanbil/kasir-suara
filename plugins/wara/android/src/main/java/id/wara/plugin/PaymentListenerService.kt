@@ -44,11 +44,18 @@ class PaymentListenerService : NotificationListenerService() {
         obj.put("amount", payment.amount)
         obj.put("name", payment.name)
         obj.put("time", sbn.postTime)
-        Handler(Looper.getMainLooper()).post { WaraPlugin.deliverPayment(obj) }
-
-        // Dibacakan dari sini, jadi tetap bersuara walau layar mati atau Wara tertutup.
-        val v = VoiceSettings.read(this)
-        voice.speak(v, PaymentText.render(v.template, payment), announce = true)
+        val main = Handler(Looper.getMainLooper())
+        main.post {
+            // Saat Wara terbuka, halaman yang membacakan setelah transaksi disimpan.
+            val pageWillSpeak = WaraPlugin.deliverPayment(obj)
+            if (pageWillSpeak) return@post
+            // Wara tertutup atau layar mati: dibacakan dari sini, sesudah bunyi
+            // notifikasi aplikasi dompet selesai.
+            main.postDelayed({
+                val v = VoiceSettings.read(this)
+                voice.speak(v, PaymentText.render(v.template, payment), announce = true, source = "layanan notifikasi")
+            }, 1500)
+        }
     }
 
     private val voice by lazy { TtsHolder.shared(applicationContext) }
