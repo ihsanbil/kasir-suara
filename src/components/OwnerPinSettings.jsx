@@ -99,23 +99,29 @@ export function OwnerPinSettings() {
           </div>
         </>
       ) : (
-        <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={save}>
-          <Field label={pinSet ? 'PIN baru' : 'PIN pemilik'} hint="4 sampai 6 angka" className="flex-1">
-            {(props) => <input {...props} className="input tracking-widest" type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={digits(setPin)} />}
-          </Field>
-          <Field label="Ulangi PIN" hint={mismatch ? 'Belum sama dengan PIN di sebelahnya.' : ' '} className="flex-1">
-            {(props) => <input {...props} className="input tracking-widest" type="password" inputMode="numeric" autoComplete="new-password" value={again} onChange={digits(setAgain)} aria-invalid={mismatch} />}
-          </Field>
-          <div className="flex gap-2 sm:mb-6">
-            <button type="submit" className="btn btn-primary" disabled={!validPin(pin) || pin !== again}>
-              Pasang PIN
-            </button>
-            {editing && (
-              <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>
-                Batal
+        <form onSubmit={save}>
+          {/* Dua kotak dan tombol sejajar di satu baris; keterangan di bawahnya supaya tidak menggeser baris. */}
+          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <Field label={pinSet ? 'PIN baru' : 'PIN pemilik'}>
+              {(props) => <input {...props} className="input tracking-widest" type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={digits(setPin)} aria-describedby="pin-keterangan" />}
+            </Field>
+            <Field label="Ulangi PIN">
+              {(props) => <input {...props} className="input tracking-widest" type="password" inputMode="numeric" autoComplete="new-password" value={again} onChange={digits(setAgain)} aria-invalid={mismatch} aria-describedby="pin-keterangan" />}
+            </Field>
+            <div className="flex gap-2">
+              <button type="submit" className="btn btn-primary flex-1 sm:flex-none" disabled={!validPin(pin) || pin !== again}>
+                Pasang PIN
               </button>
-            )}
+              {editing && (
+                <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>
+                  Batal
+                </button>
+              )}
+            </div>
           </div>
+          <p id="pin-keterangan" className={`field-hint ${mismatch ? 'font-semibold text-cabai' : ''}`}>
+            {mismatch ? 'Kedua PIN belum sama.' : 'PIN 4 sampai 6 angka. Ketik dua kali yang sama.'}
+          </p>
         </form>
       )}
     </section>

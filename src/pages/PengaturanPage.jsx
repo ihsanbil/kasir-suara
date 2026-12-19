@@ -55,19 +55,22 @@ export default function PengaturanPage() {
           <Store size={18} aria-hidden="true" /> Profil usaha
         </h2>
         <form
-          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
           onSubmit={async (e) => {
             e.preventDefault()
             await update('storeName', storeName.trim() || 'Warung Saya')
             toast('Nama usaha disimpan')
           }}
         >
-          <Field label="Nama usaha" hint="Tampil di kepala aplikasi, struk, dan rapor." className="flex-1">
-            {(props) => <input {...props} className="input" value={storeName} onChange={(e) => setStoreName(e.target.value)} />}
+          <Field label="Nama usaha">
+            {(props) => <input {...props} className="input" value={storeName} onChange={(e) => setStoreName(e.target.value)} aria-describedby="nama-keterangan" />}
           </Field>
-          <button type="submit" className="btn btn-primary sm:mb-6">
+          <button type="submit" className="btn btn-primary">
             Simpan nama
           </button>
+          <p id="nama-keterangan" className="field-hint sm:col-span-2 sm:-mt-2">
+            Tampil di kepala aplikasi, struk, dan rapor.
+          </p>
         </form>
 
         <p className="field-label mt-2">Jenis usaha</p>
