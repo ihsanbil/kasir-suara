@@ -1,5 +1,5 @@
 /**
- * Pembaca angka bahasa Indonesia.
+ * Pembaca angka bahasa Indonesia, Jawa, dan Sunda.
  *
  * Mesin pengenal suara kadang menulis angka sebagai digit ("3", "50.000"),
  * kadang sebagai kata ("tiga", "lima puluh ribu"). Modul ini mengubah
@@ -10,25 +10,42 @@
  * jika token di posisi itu bukan angka.
  */
 
-/** Kata satuan 1 sampai 9. */
+/**
+ * Kata satuan 1 sampai 9 dalam bahasa Indonesia, Jawa, dan Sunda.
+ * Bentuk Jawa berakhiran -ng ("rong", "telung") dipakai sebelum puluh, atus, dan ewu.
+ */
 const UNIT_WORDS = {
-  nol: 0,
-  kosong: 0,
-  satu: 1,
-  dua: 2,
-  tiga: 3,
-  empat: 4,
-  lima: 5,
-  enam: 6,
-  tujuh: 7,
-  delapan: 8,
-  sembilan: 9,
+  // Indonesia
+  nol: 0, kosong: 0, satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9,
+  // Jawa
+  siji: 1, loro: 2, rong: 2, telu: 3, telung: 3, papat: 4, patang: 4, limo: 5, limang: 5,
+  enem: 6, nem: 6, pitu: 7, pitung: 7, wolu: 8, wolung: 8, songo: 9, sanga: 9, sangang: 9,
+  // Sunda
+  hiji: 1, tilu: 3, opat: 4, genep: 6, dalapan: 8, salapan: 9,
 }
 
 /** Kata yang sudah bernilai utuh dan tidak bisa didahului satuan. */
 const WHOLE_WORDS = {
-  sepuluh: 10,
-  sebelas: 11,
+  sepuluh: 10, sebelas: 11,
+  // Jawa: belasan punya kata sendiri, juga 21, 25, 50, dan 60
+  sewelas: 11, rolas: 12, telulas: 13, patbelas: 14, limolas: 15, nembelas: 16,
+  pitulas: 17, wolulas: 18, songolas: 19, selikur: 21, selawe: 25, seket: 50, suwidak: 60,
+  // Sunda
+  sapuluh: 10, sabelas: 11,
+}
+
+/** Sinonim antarbahasa untuk kata pengali, supaya logika di bawah cukup satu. */
+const ALIASES = {
+  welas: 'belas', // Sunda: "dua welas" = 12
+  atus: 'ratus', // Jawa
+  satus: 'seratus', // Jawa
+  saratus: 'seratus', // Sunda
+  ewu: 'ribu', // Jawa
+  sewu: 'seribu', // Jawa
+  rebu: 'ribu', // Sunda
+  sarebu: 'seribu', // Sunda
+  separo: 'setengah', // Jawa
+  satengah: 'setengah', // Sunda
 }
 
 /** Takaran jual yang umum di warung. Dipakai sebagai pengali di akhir angka. */
@@ -49,6 +66,7 @@ export const NUMBER_WORDS = new Set([
   ...Object.keys(WHOLE_WORDS),
   ...Object.keys(MULTIPLIER_WORDS),
   ...Object.keys(SE_MULTIPLIER_WORDS),
+  ...Object.keys(ALIASES),
   'belas',
   'puluh',
   'ratus',
@@ -98,7 +116,7 @@ export function readNumber(tokens, start) {
   let index = start
 
   while (index < tokens.length) {
-    const token = tokens[index]
+    const token = ALIASES[tokens[index]] ?? tokens[index]
     const digit = parseDigitToken(token)
 
     if (digit !== null) {

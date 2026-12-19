@@ -190,3 +190,44 @@ describe('parseCommand', () => {
     expect(best.transcript).toBe('dua es teh')
   })
 })
+
+describe('bahasa Jawa dan Sunda', () => {
+  it.each([
+    ['loro', 2],
+    ['rolas', 12],
+    ['rong puluh limo', 25],
+    ['selawe ewu', 25000],
+    ['seket ewu', 50000],
+    ['telung atus', 300],
+    ['sewu limang atus', 1500],
+    ['tilu', 3],
+    ['dua welas', 12],
+    ['sarebu lima ratus', 1500],
+    ['separo', 0.5],
+  ])('"%s" = %d', (text, expected) => {
+    expect(parseNumberText(text)).toBe(expected)
+  })
+
+  it('membaca pesanan bahasa Jawa', () => {
+    const result = parseCommand('es teh loro karo indomie goreng siji', products)
+    expect(summary(result.items)).toEqual([
+      ['Es Teh', 2],
+      ['Indomie Goreng', 1],
+    ])
+  })
+
+  it('membaca pesanan bahasa Sunda', () => {
+    const result = parseCommand('kopi hitam hiji jeung gorengan tilu', products)
+    expect(summary(result.items)).toEqual([
+      ['Kopi Kapal Api', 1],
+      ['Gorengan', 3],
+    ])
+  })
+
+  it('membaca bayar dan batal dalam bahasa daerah', () => {
+    expect(parseCommand('duite seket ewu', products).payment).toBe(50000)
+    expect(summary(parseCommand('gorengan ora sido', products).removals)).toEqual([['Gorengan', null]])
+    expect(summary(parseCommand('es teh nggak jadi', products).removals)).toEqual([['Es Teh', null]])
+    expect(summary(parseCommand('ora sido gorengan', products).removals)).toEqual([['Gorengan', null]])
+  })
+})

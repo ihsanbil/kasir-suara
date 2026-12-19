@@ -27,6 +27,11 @@ const INTENT_PHRASES = [
   { words: ['ga', 'jadi'], intent: 'remove' },
   { words: ['tidak', 'jadi'], intent: 'remove' },
   { words: ['enggak', 'jadi'], intent: 'remove' },
+  { words: ['ora', 'sido'], intent: 'remove' }, // Jawa
+  { words: ['ra', 'sido'], intent: 'remove' },
+  { words: ['mboten', 'sido'], intent: 'remove' },
+  { words: ['teu', 'jadi'], intent: 'remove' }, // Sunda
+  { words: ['henteu', 'jadi'], intent: 'remove' },
 ]
 
 const INTENT_WORDS = {
@@ -53,6 +58,16 @@ const INTENT_WORDS = {
   cash: 'pay',
   restok: 'restock',
   restock: 'restock',
+  // Jawa dan Sunda
+  kosongke: 'clear',
+  kosongkeun: 'clear',
+  duite: 'pay',
+  dhuwite: 'pay',
+  artos: 'pay',
+  artosna: 'pay',
+  bayare: 'pay',
+  busak: 'remove',
+  bucal: 'remove',
 }
 
 /**
@@ -103,6 +118,17 @@ export function splitSegments(tokens) {
     current.tokens.push(token)
   }
   flush()
+
+  // Kata batal di AKHIR kalimat berlaku untuk barang sebelumnya:
+  // "gorengan ora sido" atau "es teh nggak jadi" berarti hapus barang itu.
+  for (let i = segments.length - 1; i > 0; i--) {
+    const segment = segments[i]
+    const previous = segments[i - 1]
+    if (segment.intent === 'remove' && !segment.tokens.length && !previous.intent && previous.tokens.length) {
+      previous.intent = 'remove'
+      segments.splice(i, 1)
+    }
+  }
 
   let inherited = null
   for (const segment of segments) {

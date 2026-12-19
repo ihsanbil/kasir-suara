@@ -23,11 +23,16 @@ export const FILLER_WORDS = new Set([
   'sama', 'dan', 'terus', 'lalu', 'plus', 'trus', 'serta', 'ditambah', 'tambah',
   'tambahin', 'rp', 'rupiah', 'perak', 'masukkan', 'masukin', 'tambahkan', 'catat', 'catatkan',
   'input', 'ke', 'di', 'struk', 'pesanan', 'tolong',
+  // Jawa dan Sunda
+  'tuku', 'tumbas', 'meser', 'sing', 'nggih', 'njih', 'nggeh', 'monggo', 'mangga', 'punten', 'atuh',
+  'wae', 'bae', 'kang', 'teteh', 'akang', 'aa', 'karo', 'lan', 'ambi', 'jeung', 'sareng', 'kalih', 'pak', 'bapak', 'ibu',
 ])
 
 /** Kata sambung yang memisahkan beberapa pesanan dalam satu kalimat. */
 export const CONJUNCTIONS = new Set([
   'dan', 'sama', 'terus', 'trus', 'lalu', 'plus', 'serta', 'ditambah', ',',
+  'karo', 'lan', 'ambi', 'kalih', // Jawa
+  'jeung', 'sareng', // Sunda
 ])
 
 /**

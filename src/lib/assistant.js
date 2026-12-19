@@ -20,12 +20,13 @@ import { rupiah, formatNumber, startOfDay } from './format.js'
 import { terbilangRupiah } from './terbilang.js'
 
 const DAY = 86_400_000
+// Kata Jawa dan Sunda ikut dikenali: "pira", "sabaraha", "bathi", "wingi", "kamari".
 
 /** Rentang waktu dari kata-kata di pertanyaan. */
 export function detectPeriod(words, now = Date.now()) {
   const today = startOfDay(new Date(now)).getTime()
   const has = (...w) => w.some((x) => words.includes(x))
-  if (has('kemarin', 'kemaren')) return { from: today - DAY, to: today, label: 'kemarin' }
+  if (has('kemarin', 'kemaren', 'wingi', 'kamari')) return { from: today - DAY, to: today, label: 'kemarin' }
   if (has('minggu', 'seminggu', 'pekan')) return { from: today - 6 * DAY, to: today + DAY, label: '7 hari terakhir' }
   if (has('bulan', 'sebulan')) return { from: today - 29 * DAY, to: today + DAY, label: '30 hari terakhir' }
   return { from: today, to: today + DAY, label: 'hari ini' }
@@ -114,17 +115,21 @@ function say(text) {
 }
 
 /** Kata yang menandakan kalimat adalah pertanyaan, bukan pesanan. */
-const QUESTION_WORDS = new Set(['berapa', 'brp', 'apa', 'apakah', 'siapa', 'kapan', 'gimana', 'bagaimana', 'cek', 'lihat', 'info', 'tinggal', 'sisa', 'laporan'])
+const QUESTION_WORDS = new Set([
+  'berapa', 'brp', 'apa', 'apakah', 'siapa', 'kapan', 'gimana', 'bagaimana', 'cek', 'lihat', 'info', 'tinggal', 'sisa', 'laporan',
+  // Jawa dan Sunda
+  'pira', 'pinten', 'sabaraha', 'sinten', 'saha', 'opo', 'naon', 'kari', 'kantun',
+])
 
 /** Topik pertanyaan beserta tool-nya, dicek berurutan. */
 const TOPICS = [
-  { tool: 'laba', words: ['laba', 'untung', 'keuntungan', 'cuan'] },
-  { tool: 'omzet', words: ['omzet', 'omset', 'pendapatan', 'pemasukan', 'penjualan', 'dapat', 'hasil'] },
-  { tool: 'utang', words: ['utang', 'hutang', 'ngutang', 'kasbon', 'bon'] },
+  { tool: 'laba', words: ['laba', 'untung', 'keuntungan', 'cuan', 'bathi', 'bati'] },
+  { tool: 'omzet', words: ['omzet', 'omset', 'pendapatan', 'pemasukan', 'penjualan', 'dapat', 'hasil', 'dodolan', 'payu'] },
+  { tool: 'utang', words: ['utang', 'hutang', 'ngutang', 'kasbon', 'bon', 'utange', 'ngutang'] },
   { tool: 'terlaris', words: ['laris', 'terlaris', 'laku', 'terlaku'] },
   { tool: 'belanja', words: ['belanja', 'kulakan', 'beli', 'dibeli', 'restok'] },
   { tool: 'jamRamai', words: ['ramai', 'rame', 'sibuk'] },
-  { tool: 'stok', words: ['stok', 'stock', 'sisa', 'tinggal'] },
+  { tool: 'stok', words: ['stok', 'stock', 'sisa', 'tinggal', 'stoke', 'kari', 'kantun'] },
 ]
 
 /**
