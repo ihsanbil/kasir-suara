@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { DesktopSiteHint } from './DesktopSiteHint.jsx'
 import { NavLink, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid, QrCode, LockKeyhole, LockKeyholeOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid, QrCode, LockKeyhole, LockKeyholeOpen, PanelLeftClose, PanelLeftOpen, House, Store } from 'lucide-react'
 import { db } from '../db/database.js'
 import { isLowStock } from '../services/products.js'
 import { groupDebts } from '../services/debts.js'
@@ -45,6 +45,7 @@ export function AppShell({ children }) {
   )
 
   const nav = [
+    { to: '/beranda', label: 'Beranda', icon: House, desktopOnly: true },
     { to: '/', label: 'Kasir', icon: ReceiptText, end: true },
     { to: '/asisten', label: 'Asisten', icon: MessageSquareText, desktopOnly: true },
     { to: '/produk', label: 'Produk', icon: Package, badge: lowStock, badgeLabel: 'produk stoknya menipis' },
@@ -71,23 +72,22 @@ export function AppShell({ children }) {
 
       {/* Rel samping, hanya di layar lebar */}
       <aside className={`sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-rolling py-6 [scrollbar-width:none] text-white lg:flex print:hidden ${slim ? 'px-3' : 'px-4'}`}>
-        {slim ? (
-          <img src="/icon.svg" alt={settings.storeName} className="mx-auto size-11" />
-        ) : (
-          <Brand storeName={settings.storeName} />
-        )}
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-expanded={!slim}
-          aria-label={slim ? 'Tampilkan nama menu' : 'Sembunyikan nama menu'}
-          title={slim ? 'Tampilkan nama menu' : 'Sembunyikan nama menu'}
-          className={`mt-5 flex min-h-11 items-center gap-3 rounded-xl bg-white/10 font-semibold text-white hover:bg-white/20 ${slim ? 'justify-center' : 'px-3'}`}
-        >
-          {slim ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
-          {!slim && <span className="text-kecil whitespace-nowrap">Sembunyikan menu</span>}
-        </button>
-        <nav className="mt-4 flex flex-col gap-1" aria-label="Menu utama">
+        {/* Logo dan tombol ciutkan menu berdampingan; nama warung tampil lengkap di kepala halaman. */}
+        <div className={`flex items-center ${slim ? 'flex-col gap-3' : 'gap-3'}`}>
+          <img src="/icon.svg" alt="Wara" className="size-10 shrink-0" />
+          {!slim && <p className="flex-1 text-sedang font-bold">Wara</p>}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-expanded={!slim}
+            aria-label={slim ? 'Tampilkan nama menu' : 'Ciutkan menu'}
+            title={slim ? 'Tampilkan nama menu' : 'Ciutkan menu'}
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
+          >
+            {slim ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
+          </button>
+        </div>
+        <nav className="mt-6 flex flex-col gap-1" aria-label="Menu utama">
           {desktopNav.map((item) => (
             <NavLink
               key={item.to}
@@ -132,7 +132,12 @@ export function AppShell({ children }) {
               {greeting()}
               {settings.ownerName?.trim() ? `, ${settings.ownerName.trim().split(/\s+/)[0]}` : ''}
             </p>
-            <p className="text-kecil text-abu">{formatDateLong(new Date())}</p>
+            <p className="flex min-w-0 items-center gap-1.5 text-kecil text-abu">
+              <Store size={14} className="shrink-0 text-rolling" aria-hidden="true" />
+              <span className="font-semibold text-rolling">{settings.storeName}</span>
+              <span aria-hidden="true">·</span>
+              <span className="whitespace-nowrap">{formatDateLong(new Date())}</span>
+            </p>
           </div>
           {!online && <OfflinePill dark />}
           {pinSet && !isOwner && <RoleButton isOwner={false} />}

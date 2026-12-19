@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { MessageSquareText, Wallet, FileBadge, MapPinned, Settings, ChevronRight, QrCode } from 'lucide-react'
+import { House, MessageSquareText, Wallet, FileBadge, MapPinned, Settings, ChevronRight, QrCode } from 'lucide-react'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { showsSalesMap } from '../lib/business.js'
 
@@ -7,6 +7,7 @@ import { showsSalesMap } from '../lib/business.js'
 export default function LainnyaPage() {
   const { settings } = useSettings()
   const items = [
+    { to: '/beranda', icon: House, label: 'Beranda', hint: 'Ringkasan warung hari ini: omzet, target, utang, stok' },
     { to: '/asisten', icon: MessageSquareText, label: 'Tanya asisten', hint: 'Tanya omzet, stok, atau utang dengan suara' },
     { to: '/qr-menu', icon: QrCode, label: 'Menu pesan sendiri', hint: 'Kode QR supaya pembeli memesan dari HP-nya' },
     { to: '/kas', icon: Wallet, label: 'Buku kas', hint: 'Pengeluaran, laba bersih, target, tutup kasir' },

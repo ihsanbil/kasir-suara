@@ -8,6 +8,7 @@ import { useCloud } from './hooks/useCloud.js'
 import LoginPage from './pages/LoginPage.jsx'
 import LandingPage from './pages/LandingPage.jsx'
 import LainnyaPage from './pages/LainnyaPage.jsx'
+import BerandaPage from './pages/BerandaPage.jsx'
 import { ErrorBoundary } from './components/ErrorBoundary.jsx'
 import { AppShell } from './components/AppShell.jsx'
 import KasirPage from './pages/KasirPage.jsx'
@@ -72,6 +73,7 @@ export default function App() {
       ) : (
       <Routes>
         <Route path="/" element={<KasirPage />} />
+        <Route path="/beranda" element={<BerandaPage />} />
         <Route path="/asisten" element={<AsistenPage />} />
         <Route path="/produk" element={<ProdukPage />} />
         <Route path="/laporan" element={<LaporanPage />} />

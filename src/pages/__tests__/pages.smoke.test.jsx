@@ -28,6 +28,7 @@ beforeAll(async () => {
 
 const ROUTES = [
   ['/', 'Sebut pesanan'],
+  ['/beranda', 'Warung'],
   ['/produk', 'Produk dan stok'],
   ['/laporan', 'Laporan penjualan'],
   ['/utang', null],
