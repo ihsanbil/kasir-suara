@@ -16,14 +16,16 @@ export function countDenominations(counts) {
  * @param {object} input
  * @param {number} input.opening uang modal di laci saat buka
  * @param {object[]} input.sales transaksi yang dibuat hari ini
- * @param {object[]} input.settled transaksi utang yang dilunasi hari ini (dibayar tunai)
+ * @param {object[]} [input.debtPayments] cicilan dan pelunasan utang hari ini: { amount, via }
+ * @param {object[]} [input.settled] cara lama: transaksi utang yang dilunasi hari ini
  * @param {object[]} input.expenses pengeluaran hari ini
  */
-export function expectedCash({ opening = 0, sales = [], settled = [], expenses = [] }) {
+export function expectedCash({ opening = 0, sales = [], settled = [], debtPayments, expenses = [] }) {
   const cashSales = sales.filter((t) => t.method === 'tunai' && t.status !== 'batal').reduce((s, t) => s + t.total, 0)
   const qrisSales = sales.filter((t) => t.method === 'qris' && t.status !== 'batal').reduce((s, t) => s + t.total, 0)
   // Utang yang dilunasi lewat QRIS tidak masuk laci.
-  const debtPaid = settled.filter((t) => t.status !== 'batal' && t.settledVia !== 'qris').reduce((s, t) => s + t.total, 0)
+  const payments = debtPayments ?? settled.filter((t) => t.status !== 'batal').map((t) => ({ amount: t.total, via: t.settledVia }))
+  const debtPaid = payments.filter((p) => p.via !== 'qris').reduce((s, p) => s + p.amount, 0)
   const expensesOut = expenses.filter((e) => e.fromDrawer !== false).reduce((s, e) => s + e.amount, 0)
   return { opening, cashSales, qrisSales, debtPaid, expensesOut, expected: opening + cashSales + debtPaid - expensesOut }
 }

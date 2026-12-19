@@ -8,12 +8,14 @@ import { dueDebts } from '../lib/debtReminder.js'
 import { summarize } from '../lib/report.js'
 import { startOfDay } from '../lib/format.js'
 import { useSettings } from './useSettings.jsx'
+import { useBillClaims } from './useBillClaims.js'
 
 const DAY = 86_400_000
 
 /** Pengingat terkini beserta jumlah yang belum dilihat. */
 export function useNotifications() {
   const { settings, update } = useSettings()
+  const claims = useBillClaims()
   const data = useLiveQuery(async () => {
     const start = startOfDay(new Date()).getTime()
     const [products, recentSales, openDebts, closing, totalSales] = await Promise.all([
@@ -35,6 +37,7 @@ export function useNotifications() {
       recentSales: data.recentSales,
       debts,
       debtsDue: dueDebts(debts, settings.debtContacts ?? {}),
+      claims,
       revenueToday: today.revenue,
       salesToday: today.count,
       target: Number(settings.dailyTarget) || 0,
@@ -42,7 +45,7 @@ export function useNotifications() {
       lastBackupAt: settings.lastBackupAt ?? null,
       totalSales: data.totalSales,
     })
-  }, [data, settings.dailyTarget, settings.lastBackupAt, settings.debtContacts])
+  }, [data, claims, settings.dailyTarget, settings.lastBackupAt, settings.debtContacts])
 
   const seen = useMemo(() => (Array.isArray(settings.notifSeen) ? settings.notifSeen : []), [settings.notifSeen])
   return {

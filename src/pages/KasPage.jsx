@@ -16,6 +16,7 @@ import { useSpeechRecognition } from '../hooks/useSpeechRecognition.js'
 import { Sheet } from '../components/Sheet.jsx'
 import { Field, MoneyInput, Stepper } from '../components/ui.jsx'
 import { MicButton, CommandInput, Transcript } from '../components/Voice.jsx'
+import { paymentsBetween } from '../lib/debtPayments.js'
 
 const DAY = 86_400_000
 
@@ -36,7 +37,7 @@ export default function KasPage() {
   const data = useLiveQuery(async () => {
     const [sales, settled, expenses, closing, history] = await Promise.all([
       db.transactions.where('createdAt').between(start, end, true, false).toArray(),
-      db.transactions.where('method').equals('utang').filter((t) => t.settledAt >= start && t.settledAt < end).toArray(),
+      db.transactions.where('method').equals('utang').toArray().then((list) => paymentsBetween(list, start, end)),
       db.expenses.where('createdAt').between(start, end, true, false).reverse().sortBy('createdAt'),
       db.closings.where('createdAt').between(start, end, true, false).last(),
       db.transactions.where('createdAt').between(start - 14 * DAY, start, true, false).toArray(),
@@ -68,7 +69,7 @@ export default function KasPage() {
     const summary = summarize(data.sales)
     const costs = profitAfterExpenses(data.expenses, summary.grossProfit)
     const opening = Number(settings[`modal-${today}`]) || 0
-    const cash = expectedCash({ opening, sales: data.sales, settled: data.settled, expenses: data.expenses })
+    const cash = expectedCash({ opening, sales: data.sales, debtPayments: data.settled, expenses: data.expenses })
     const daily = revenueByDay(data.history, 14, new Date(start - 1)).map((d) => d.revenue)
     return {
       summary,
@@ -222,7 +223,7 @@ export default function KasPage() {
           </div>
           <dl className="mt-4 flex flex-col gap-1.5 text-kecil">
             <Row label="Penjualan tunai" value={`+ ${rupiah(cash.cashSales)}`} />
-            {cash.debtPaid > 0 && <Row label="Pelunasan utang tunai" value={`+ ${rupiah(cash.debtPaid)}`} />}
+            {cash.debtPaid > 0 && <Row label="Cicilan dan pelunasan utang tunai" value={`+ ${rupiah(cash.debtPaid)}`} />}
             <Row label="Pengeluaran dari laci" value={`- ${rupiah(cash.expensesOut)}`} />
             <Row label="QRIS (masuk rekening, bukan laci)" value={rupiah(cash.qrisSales)} muted />
             <div className="mt-1 border-t border-garis pt-2">

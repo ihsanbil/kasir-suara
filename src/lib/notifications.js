@@ -23,13 +23,26 @@ const list = (names) => (names.length <= 3 ? names.join(', ') : `${names.slice(0
  * @param {number|null} input.lastBackupAt
  * @param {number} input.totalSales jumlah seluruh transaksi
  * @param {{name:string,total:number,pastDue:number}[]} [input.debtsDue] utang yang jatuh tempo dan belum diingatkan hari ini
+ * @param {{customer_key:string,amount:number}[]} [input.claims] cicilan QRIS dari pelanggan yang menunggu dicek
  * @param {Date} [input.now]
  */
-export function buildNotifications({ products, recentSales, debts, debtsDue = [], revenueToday, salesToday, target, closedToday, lastBackupAt, totalSales, now = new Date() }) {
+export function buildNotifications({ products, recentSales, debts, debtsDue = [], claims = [], revenueToday, salesToday, target, closedToday, lastBackupAt, totalSales, now = new Date() }) {
   const today = dayKey(now)
   const items = []
   const stocked = products.filter((p) => !hasRecipe(p))
   const usage = expandToStock(recentSales, new Map(products.map((p) => [p.id, p])))
+
+  if (claims.length) {
+    const total = claims.reduce((s, c) => s + c.amount, 0)
+    items.push({
+      id: `cicilan-${claims.map((c) => c.id).join('.')}`,
+      tone: 'rolling',
+      kind: 'cicilan',
+      title: claims.length === 1 ? 'Ada cicilan QRIS yang perlu dicek' : `${claims.length} cicilan QRIS perlu dicek`,
+      body: `Totalnya ${idr(total)}. Cek uangnya di aplikasi QRIS-mu, lalu tekan Terima.`,
+      to: '/utang',
+    })
+  }
 
   if (debtsDue.length) {
     const total = debtsDue.reduce((s, d) => s + d.total, 0)

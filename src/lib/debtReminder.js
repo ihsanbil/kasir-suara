@@ -90,8 +90,8 @@ export function reminderMessage({ storeName, customer, total, url, hasQris, past
   const greeting = customer ? `Halo ${customer},` : 'Halo,'
   const when = pastDue > 0 ? `sudah lewat ${pastDue} hari dari jatuh tempo` : 'jatuh tempo hari ini'
   const amount = `Rp${new Intl.NumberFormat('id-ID').format(Math.round(total))}`
-  const pay = hasQris ? 'Rinciannya, dan QRIS untuk membayar langsung, ada di tautan ini:' : 'Rinciannya ada di tautan ini:'
-  return `${greeting} ini pengingat dari ${storeName}. Catatan belanja sebesar ${amount} ${when}. ${pay}\n${url}\n\nTerima kasih.`
+  const pay = hasQris ? 'Rinciannya ada di tautan ini, dan bisa dibayar atau dicicil lewat QRIS:' : 'Rinciannya ada di tautan ini:'
+  return `${greeting} ini pengingat dari ${storeName}. Sisa belanja sebesar ${amount} ${when}. ${pay}\n${url}\n\nTerima kasih.`
 }
 
 /** Tautan yang membuka WhatsApp ke nomor tertentu dengan pesan terisi. */

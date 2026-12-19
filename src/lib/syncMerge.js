@@ -8,12 +8,15 @@
  *   nomor urut (id) yang sama untuk catatan berbeda.
  * - Transaksi yang ada di salah satu sisi dipakai semua. Kalau ada di kedua
  *   sisi, yang statusnya lebih maju menang (batal > lunas > belum lunas).
+ *   Cicilan utang dari kedua sisi digabung.
  * - Stok produk = stok di HP ini + gerakan stok yang hanya ada di sisi lain.
  * - Data produk (nama, harga) mengikuti suntingan terakhir (editedAt).
  * - Pengaturan mengikuti yang terakhir diubah (updatedAt); daftar pelanggan
  *   dan supplier digabung.
  * - Catatan yang sudah dihapus (tercatat di "tombstones") tidak hidup lagi.
  */
+
+import { mergePayments, paymentsOf, withPayments } from './debtPayments.js'
 
 export const SYNC_TABLES = ['products', 'transactions', 'stockMoves', 'settings', 'expenses', 'closings']
 export const TOMBSTONE_KEY = 'tombstones'
@@ -149,7 +152,14 @@ export function mergeStores(local, remote) {
     const mine = txByKey.get(key)
     const items = (rt.items ?? []).map((i) => ({ ...i, productId: mapProduct(i.productId) }))
     if (mine) {
+      const localPayments = paymentsOf(mine)
+      const remotePayments = paymentsOf(rt)
       if (progress(rt) > progress(mine)) Object.assign(mine, { ...rt, id: mine.id, items })
+      // Cicilan dari dua HP digabung, lalu status dihitung ulang dari pembayarannya.
+      if ((localPayments.length || remotePayments.length) && mine.status !== 'batal' && mine.method === 'utang') {
+        const merged = mergePayments(localPayments, remotePayments)
+        Object.assign(mine, withPayments(mine, merged))
+      }
       continue
     }
     const copy = { ...rt, id: txIds(rt.id), items }

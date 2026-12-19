@@ -5,6 +5,7 @@
 import { PAYMENT_METHODS } from '../db/database.js'
 import { EXPENSE_CATEGORIES, profitAfterExpenses } from './expense.js'
 import { dayKey, formatDateTime, formatDateShort, formatNumber, receiptNumber, startOfDay } from './format.js'
+import { remainingOf } from './debtPayments.js'
 
 const DAY = 86_400_000
 const counted = (list) => list.filter((t) => t.status !== 'batal')
@@ -110,11 +111,11 @@ export function buildReport(kind, { transactions = [], expenses = [], openDebts 
       const key = trx.customer.trim().toLowerCase()
       const row = byCustomer.get(key) ?? { name: trx.customer.trim(), count: 0, total: 0, oldest: trx.createdAt }
       row.count += 1
-      row.total += trx.total
+      row.total += remainingOf(trx)
       row.oldest = Math.min(row.oldest, trx.createdAt)
       byCustomer.set(key, row)
     }
-    const list = [...byCustomer.values()].sort((a, b) => b.total - a.total)
+    const list = [...byCustomer.values()].filter((r) => r.total > 0).sort((a, b) => b.total - a.total)
     return {
       columns: [{ label: 'Pelanggan' }, { label: 'Struk', number: true }, { label: 'Sejak' }, { label: 'Sisa utang', money: true }],
       rows: list.map((r) => [r.name, r.count, formatDateShort(r.oldest), r.total]),
