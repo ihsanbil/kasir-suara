@@ -104,7 +104,7 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
       {method === 'qris' && <QrisPay total={total} />}
 
       {method === 'utang' && (
-        <Field label="Nama pelanggan" hint="Utang tercatat di menu Utang dan bisa ditandai lunas nanti.">
+        <Field label="Nama pelanggan">
           {(props) => (
             <>
               <input
@@ -132,8 +132,8 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
             label="Nomor WhatsApp pelanggan"
             hint={
               known?.phone && !phone.trim()
-                ? `Memakai nomor yang dulu dicatat, berakhiran ${known.phone.slice(-4)}. Ketik nomor baru kalau sudah ganti.`
-                : 'Wajib, supaya pengingat jatuh tempo langsung terbuka ke WhatsApp pelanggan.'
+                ? `Nomor lama berakhiran ${known.phone.slice(-4)}`
+                : 'Wajib, untuk pengingat WhatsApp'
             }
           >
             {(props) => (
@@ -169,7 +169,7 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
             {dueOk ? (
               <span className="text-kecil text-abu">{formatDateLong(`${due}T12:00:00`)}</span>
             ) : (
-              <span className="text-kecil font-semibold text-cabai">{due ? 'Pilih hari ini atau sesudahnya' : 'Ketuk untuk pilih tanggal'}</span>
+              <span className={`text-kecil ${due ? 'font-semibold text-cabai' : 'text-abu'}`}>{due ? 'Pilih hari ini atau sesudahnya' : 'Ketuk untuk pilih tanggal'}</span>
             )}
           </label>
         </>
