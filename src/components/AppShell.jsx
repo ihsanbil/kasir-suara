@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { DesktopSiteHint } from './DesktopSiteHint.jsx'
 import { NavLink, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid, QrCode, LockKeyhole, LockKeyholeOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid, QrCode, LockKeyhole, LockKeyholeOpen, PanelLeftClose, PanelLeftOpen, LogIn } from 'lucide-react'
 import { db } from '../db/database.js'
 import { isLowStock } from '../services/products.js'
 import { groupDebts } from '../services/debts.js'
@@ -17,6 +17,7 @@ import { useCloud } from '../hooks/useCloud.js'
 import { isOwnerRoute } from '../lib/roles.js'
 import { ProfileMenu } from './ProfileMenu.jsx'
 import { greeting } from '../lib/greeting.js'
+import { setGuest } from '../services/cloud.js'
 
 /**
  * Kerangka halaman: kepala, navigasi bawah di HP, dan rel samping di layar lebar.
@@ -123,6 +124,7 @@ export function AppShell({ children }) {
           {!online && <OfflinePill />}
           {pinSet && !isOwner && <RoleButton isOwner={false} dark />}
           <NotificationBell dark />
+          {cloud.guest && !cloud.user && isOwner && <LoginButton dark />}
           <ProfileMenu dark />
         </header>
         <header className="sticky top-0 z-20 hidden items-center gap-4 border-b border-garis bg-lantai/90 px-8 py-3 backdrop-blur lg:flex print:hidden">
@@ -136,6 +138,7 @@ export function AppShell({ children }) {
           {!online && <OfflinePill dark />}
           {pinSet && !isOwner && <RoleButton isOwner={false} />}
           <NotificationBell />
+          {cloud.guest && !cloud.user && isOwner && <LoginButton />}
           <ProfileMenu />
         </header>
 
@@ -208,6 +211,20 @@ function RoleButton({ isOwner, dark = false }) {
     >
       <LockKeyholeOpen size={16} aria-hidden="true" />
       {dark ? 'Kunci' : 'Kunci ke mode kasir'}
+    </button>
+  )
+}
+
+/** Mode tamu: jalan pintas kembali ke layar masuk atau daftar. */
+function LoginButton({ dark = false }) {
+  return (
+    <button
+      type="button"
+      onClick={() => setGuest(false)}
+      className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-kecil font-semibold ${dark ? 'bg-white text-rolling' : 'bg-rolling text-white'}`}
+    >
+      <LogIn size={16} aria-hidden="true" />
+      {dark ? 'Masuk' : 'Masuk atau daftar'}
     </button>
   )
 }

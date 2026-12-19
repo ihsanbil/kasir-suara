@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowRight, Check, FileScan, PackagePlus, Sparkles, Type, PartyPopper, LogIn } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, FileScan, PackagePlus, Sparkles, Type, PartyPopper, LogIn } from 'lucide-react'
 import { Sheet } from './Sheet.jsx'
 import { QrisSettings } from './QrisSettings.jsx'
 import { NotaImport } from './NotaImport.jsx'
@@ -11,6 +11,7 @@ import { useToast } from '../hooks/useToast.jsx'
 import { seedSampleData } from '../services/seed.js'
 import { speak } from '../hooks/speak.js'
 import { useCloud } from '../hooks/useCloud.js'
+import { setGuest } from '../services/cloud.js'
 
 const STEPS = 4
 
@@ -123,6 +124,12 @@ export function SetupWizard({ onNavigate }) {
             Lanjut
             <ArrowRight size={20} aria-hidden="true" />
           </button>
+          {cloud.guest && !cloud.user && (
+            <button type="button" className="btn btn-ghost min-h-12" onClick={() => setGuest(false)}>
+              <ArrowLeft size={18} aria-hidden="true" />
+              Kembali ke layar masuk
+            </button>
+          )}
         </form>
       )}
 
