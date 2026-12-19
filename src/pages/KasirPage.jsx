@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Keyboard, ChevronUp, PackagePlus, Sparkles, Plus, X, Mic } from 'lucide-react'
+import { Keyboard, ChevronUp, PackagePlus, Sparkles, Plus, X, Mic, Ear } from 'lucide-react'
 import { db } from '../db/database.js'
 import { useCartContext } from '../hooks/CartContext.jsx'
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition.js'
@@ -28,6 +28,7 @@ import { Sheet } from '../components/Sheet.jsx'
 import { CrossSellHint } from '../components/Bundles.jsx'
 import { PrintReceipt } from '../components/PrintReceipt.jsx'
 import { EmptyState } from '../components/ui.jsx'
+import { HandsFree } from '../components/HandsFree.jsx'
 
 const EXAMPLES = ['dua es teh sama satu indomie goreng', 'tiga gorengan, bayar dua puluh ribu', 'hapus kopi', 'omzet hari ini berapa?']
 
@@ -48,6 +49,7 @@ export default function KasirPage() {
   const [lastSale, setLastSale] = useState(null)
   const [newestId, setNewestId] = useState(null)
   const [checkoutKey, setCheckoutKey] = useState(0)
+  const [handsFree, setHandsFree] = useState(false)
   const confirmCounter = useRef(0)
 
   const stockById = useMemo(() => new Map((products ?? []).map((p) => [p.id, p.stock])), [products])
@@ -127,7 +129,8 @@ export default function KasirPage() {
     setNewestId(product.id)
   }
 
-  const handleSave = async ({ method, paid, customer }) => {
+  /** Menyimpan transaksi. quiet: tanpa ucapan, karena mode tanpa layar bicara sendiri. */
+  const handleSave = async ({ method, paid, customer }, { quiet = false } = {}) => {
     setSaving(true)
     try {
       const sale = await saveSale({
@@ -142,14 +145,16 @@ export default function KasirPage() {
       setStrukOpen(false)
       cart.clear()
       setCheckoutKey((k) => k + 1)
-      if (settings.speakTotal) {
+      if (settings.speakTotal && !quiet) {
         const parts = [`Total ${terbilangRupiah(sale.total)}`]
         if (sale.method === 'tunai' && sale.change > 0) parts.push(`kembalian ${terbilangRupiah(sale.change)}`)
         if (sale.method === 'utang') parts.push(`dicatat sebagai utang ${sale.customer}`)
         speak(parts.join(', '))
       }
+      return true
     } catch (error) {
       toast(error.message, { tone: 'error' })
+      return false
     } finally {
       setSaving(false)
     }
@@ -223,9 +228,15 @@ export default function KasirPage() {
           <div className="flex items-center gap-5">
             <MicButton speech={speech} disabled={micDisabled} disabledReason={micReason} size="lg" />
             <div className="min-w-0 flex-1">
-              <h1 id="judul-suara" className="text-judul font-bold">
-                Sebut pesanan
-              </h1>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 id="judul-suara" className="text-judul font-bold">
+                  Sebut pesanan
+                </h1>
+                <button type="button" className="btn btn-quiet min-h-10 px-3 text-kecil" onClick={() => setHandsFree(true)} disabled={micDisabled}>
+                  <Ear size={16} aria-hidden="true" />
+                  Mode tanpa layar
+                </button>
+              </div>
               <div className="mt-1 min-h-6">
                 <Transcript speech={speech} idleText={micDisabled ? micReason : 'Tekan mikrofon, lalu bicara seperti biasa ke pembeli.'} />
               </div>
@@ -251,10 +262,16 @@ export default function KasirPage() {
 
         <div className="flex items-start gap-3 rounded-2xl bg-rolling-soft px-4 py-3 lg:hidden">
           <Mic size={18} className="mt-0.5 shrink-0 text-rolling" aria-hidden="true" />
-          <h1 className="text-kecil">
-            <span className="font-semibold">Tekan mikrofon di bawah dan sebut pesanan</span>, misalnya{' '}
-            <span className="font-struk">"dua es teh sama satu indomie goreng"</span>.
-          </h1>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-kecil">
+              <span className="font-semibold">Tekan mikrofon di bawah dan sebut pesanan</span>, misalnya{' '}
+              <span className="font-struk">"dua es teh sama satu indomie goreng"</span>.
+            </h1>
+            <button type="button" className="mt-1.5 inline-flex min-h-9 items-center gap-1.5 text-kecil font-semibold text-rolling" onClick={() => setHandsFree(true)} disabled={micDisabled}>
+              <Ear size={16} aria-hidden="true" />
+              Mode tanpa layar, untuk tangan yang sibuk
+            </button>
+          </div>
         </div>
         <ProductGrid products={products} cartLines={cart.lines} onAdd={addManual} />
       </div>
@@ -264,6 +281,16 @@ export default function KasirPage() {
         <aside className="sticky top-6 self-start" aria-label="Struk">
           {strukPanel}
         </aside>
+      )}
+
+      {handsFree && (
+        <HandsFree
+          products={products}
+          cart={cart}
+          onApply={applyParsed}
+          onSave={(payment) => handleSave(payment, { quiet: true })}
+          onExit={() => setHandsFree(false)}
+        />
       )}
 
       {/* Dok suara dan ringkasan struk di HP */}
