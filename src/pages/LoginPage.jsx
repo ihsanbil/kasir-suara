@@ -66,7 +66,7 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <section className="-mt-5 rounded-t-3xl bg-lantai px-5 pt-6 pb-10 md:mt-0 md:flex md:flex-col md:justify-center md:rounded-none md:px-12">
+      <section className="relative -mt-5 rounded-t-3xl bg-lantai px-5 pt-6 pb-10 md:mt-0 md:flex md:flex-col md:justify-center md:rounded-none md:px-12">
         <div className="mx-auto w-full max-w-md muncul [animation-delay:200ms]">
           <div className="panel p-5">
             <AuthForm large initialMode="daftar" />
