@@ -27,7 +27,7 @@ const DEBOUNCE_MS = 6000
 
 // --- status sinkron yang bisa didengar komponen ---------------------------------
 const listeners = new Set()
-let status = { user: null, state: 'idle', lastSync: null, error: '', conflict: null }
+let status = { user: null, authReady: false, state: 'idle', lastSync: null, error: '', conflict: null }
 
 function readSaved() {
   try {
@@ -55,6 +55,26 @@ export const subscribeCloud = (fn) => {
   return () => listeners.delete(fn)
 }
 export const getCloudStatus = () => status
+
+// --- mode tamu: mencoba tanpa akun, data hanya di HP ini ---------------------------
+const GUEST_KEY = 'wara:guest'
+export const isGuest = () => {
+  try {
+    return localStorage.getItem(GUEST_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+export function setGuest(on) {
+  try {
+    if (on) localStorage.setItem(GUEST_KEY, '1')
+    else localStorage.removeItem(GUEST_KEY)
+  } catch {
+    /* abaikan */
+  }
+  setStatus({ guest: on })
+}
+status.guest = isGuest()
 
 // --- akun ------------------------------------------------------------------------
 const deviceName = () => {
@@ -93,6 +113,7 @@ export async function signOut() {
   await uploadNow().catch(() => {})
   await supabase.auth.signOut()
   writeSaved({ lastSync: null, dirtyAt: null })
+  setGuest(false)
   setStatus({ user: null, state: 'idle', lastSync: null, conflict: null })
 }
 
@@ -195,6 +216,12 @@ async function reconcile(user) {
   }
 }
 
+/** Untuk tes: anggap pemeriksaan sesi selesai tanpa menghubungi server. */
+export function markAuthReadyForTests({ guest = true } = {}) {
+  setGuest(guest)
+  setStatus({ authReady: true })
+}
+
 let started = false
 /** Memasang pemantau perubahan dan sesi akun. Dipanggil sekali saat aplikasi mulai. */
 export function startCloudSync() {
@@ -209,11 +236,18 @@ export function startCloudSync() {
   window.addEventListener('online', () => {
     if (status.user && readSaved().dirtyAt) uploadNow()
   })
-  supabase.auth.getSession().then(({ data }) => {
-    if (data.session?.user) reconcile(data.session.user)
-  })
+  supabase.auth
+    .getSession()
+    .then(({ data }) => {
+      setStatus({ authReady: true })
+      if (data.session?.user) reconcile(data.session.user)
+    })
+    .catch(() => setStatus({ authReady: true }))
   supabase.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_IN' && session?.user && session.user.id !== status.user?.id) reconcile(session.user)
+    if (event === 'SIGNED_IN' && session?.user && session.user.id !== status.user?.id) {
+      setGuest(false)
+      reconcile(session.user)
+    }
     if (event === 'SIGNED_OUT') setStatus({ user: null, state: 'idle' })
   })
 }

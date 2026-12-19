@@ -199,7 +199,7 @@ npm run preview    # mencoba versi produksi secara lokal
 
 ### Mencoba aplikasi
 
-1. Buka aplikasi di **Google Chrome** (input suara tidak didukung Firefox).
+1. Buka aplikasi di **Google Chrome** (input suara tidak didukung Firefox). Layar pertama adalah **Masuk / Daftar baru**. Daftar dengan email, atau tekan **Coba dulu tanpa akun** untuk langsung mencoba; tanpa akun, data hanya tersimpan di HP itu.
 2. Di jendela pengaturan awal, isi nama usaha, pilih jenis usaha, pasang QRIS atau tekan **Nanti saja**, lalu tekan **Coba dengan contoh warung** untuk mengisi produk dan transaksi 90 hari terakhir.
 3. Tekan tombol mikrofon, izinkan mikrofon, lalu sebut misalnya *"dua es teh sama satu indomie goreng"*.
 4. Periksa layar konfirmasi, tekan **Masukkan ke struk**, pilih metode bayar, lalu **Simpan transaksi**.

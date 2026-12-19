@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../../App.jsx'
+import { markAuthReadyForTests } from '../../services/cloud.js'
 import { SettingsProvider } from '../../hooks/useSettings.jsx'
 import { ToastProvider } from '../../hooks/useToast.jsx'
 import { CartProvider } from '../../hooks/CartContext.jsx'
@@ -23,6 +24,8 @@ const renderAt = (path) =>
     </MemoryRouter>,
   )
 
+
+markAuthReadyForTests()
 describe('mode kasir', () => {
   beforeAll(async () => {
     window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} })

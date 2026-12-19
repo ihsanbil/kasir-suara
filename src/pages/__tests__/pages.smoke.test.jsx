@@ -9,6 +9,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../../App.jsx'
+import { markAuthReadyForTests } from '../../services/cloud.js'
 import { SettingsProvider } from '../../hooks/useSettings.jsx'
 import { ToastProvider } from '../../hooks/useToast.jsx'
 import { CartProvider } from '../../hooks/CartContext.jsx'
@@ -38,6 +39,8 @@ const ROUTES = [
   ['/asisten', null],
 ]
 
+
+markAuthReadyForTests()
 describe('halaman tampil tanpa galat', () => {
   it.each(ROUTES)('%s', async (path, heading) => {
     const errors = vi.spyOn(console, 'error').mockImplementation((...a) => { if (String(a[0]).includes('gagal digambar')) process.stdout.write('ERR ' + String(a[1]?.stack ?? a[1]).slice(0, 600) + '\n') })

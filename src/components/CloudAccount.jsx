@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Cloud, CloudOff, LogIn, LogOut, RefreshCw, UserPlus, CircleCheck, TriangleAlert } from 'lucide-react'
-import { Field } from './ui.jsx'
+import { Cloud, CloudOff, LogOut, RefreshCw, CircleCheck, TriangleAlert } from 'lucide-react'
 import { useCloud } from '../hooks/useCloud.js'
-import { pullFromCloud, pushToCloud, signIn, signOut, signUp, uploadNow } from '../services/cloud.js'
+import { pullFromCloud, pushToCloud, signOut, uploadNow } from '../services/cloud.js'
+import { AuthForm } from './AuthForm.jsx'
 import { useToast } from '../hooks/useToast.jsx'
 import { formatDateTime } from '../lib/format.js'
 
@@ -21,40 +21,13 @@ const STATE_TEXT = {
 export function CloudAccount() {
   const cloud = useCloud()
   const toast = useToast()
-  const [mode, setMode] = useState('masuk')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [info, setInfo] = useState('')
   const ref = useRef(null)
 
   // Tautan "/pengaturan#akun" dari pengaturan awal atau peringatan langsung menggulir ke sini.
   useEffect(() => {
     if (window.location.hash === '#akun') ref.current?.scrollIntoView({ block: 'start' })
   }, [])
-
-  const submit = async (e) => {
-    e.preventDefault()
-    setBusy(true)
-    setError('')
-    setInfo('')
-    try {
-      if (mode === 'daftar') {
-        const { needsConfirm } = await signUp(email.trim(), password)
-        if (needsConfirm) setInfo(`Akun dibuat. Buka email ${email.trim()}, tekan tautan konfirmasi, lalu kembali ke sini dan tekan Masuk.`)
-        else toast('Akun dibuat dan sudah masuk')
-      } else {
-        await signIn(email.trim(), password)
-        toast('Berhasil masuk. Data toko disimpan ke akun.')
-      }
-      setPassword('')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
 
   const run = async (fn, message) => {
     setBusy(true)
@@ -125,61 +98,7 @@ export function CloudAccount() {
           </div>
         </>
       ) : (
-        <form onSubmit={submit}>
-          <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-lantai p-1" role="group" aria-label="Pilih masuk atau daftar">
-            {[
-              ['masuk', 'Sudah punya akun'],
-              ['daftar', 'Buat akun baru'],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={mode === value}
-                onClick={() => {
-                  setMode(value)
-                  setError('')
-                  setInfo('')
-                }}
-                className={`min-h-11 rounded-lg font-semibold ${mode === value ? 'bg-kertas shadow-sm' : 'text-abu'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-            <Field label="Email">
-              {(props) => <input {...props} className="input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />}
-            </Field>
-            <Field label="Kata sandi">
-              {(props) => (
-                <input
-                  {...props}
-                  className="input"
-                  type="password"
-                  autoComplete={mode === 'daftar' ? 'new-password' : 'current-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  minLength={6}
-                  required
-                  aria-describedby="sandi-keterangan"
-                />
-              )}
-            </Field>
-            <button type="submit" className="btn btn-primary" disabled={busy || !email.trim() || password.length < 6}>
-              {mode === 'daftar' ? <UserPlus size={18} aria-hidden="true" /> : <LogIn size={18} aria-hidden="true" />}
-              {busy ? 'Sebentar' : mode === 'daftar' ? 'Daftar' : 'Masuk'}
-            </button>
-          </div>
-          <p id="sandi-keterangan" className="field-hint">
-            Kata sandi minimal 6 karakter. Ini berbeda dari PIN pemilik.
-          </p>
-          {error && (
-            <p role="alert" className="mt-2 rounded-xl bg-cabai-soft p-3 text-kecil font-semibold text-cabai">
-              {error}
-            </p>
-          )}
-          {info && <p className="mt-2 rounded-xl bg-rolling-soft p-3 text-kecil">{info}</p>}
-        </form>
+        <AuthForm />
       )}
     </section>
   )

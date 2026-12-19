@@ -4,6 +4,8 @@ import { SetupWizard } from './components/SetupWizard.jsx'
 import { OwnerGate } from './components/OwnerGate.jsx'
 import { useRole } from './hooks/useRole.js'
 import { isOwnerRoute } from './lib/roles.js'
+import { useCloud } from './hooks/useCloud.js'
+import LoginPage from './pages/LoginPage.jsx'
 import LainnyaPage from './pages/LainnyaPage.jsx'
 import { ErrorBoundary } from './components/ErrorBoundary.jsx'
 import { AppShell } from './components/AppShell.jsx'
@@ -26,12 +28,15 @@ export default function App() {
   const navigate = useNavigate()
   const { settings, ready } = useSettings()
   const { isOwner } = useRole()
+  const cloud = useCloud()
   // Struk digital dibuka oleh pembeli, jadi tampil tanpa menu kasir.
   if (location.pathname === '/struk') return <StrukDigitalPage />
   // Menu pesan sendiri dan tagihan juga dibuka oleh pembeli di HP-nya.
   if (location.pathname === '/menu') return <MenuPesanPage />
   if (location.pathname === '/tagihan') return <TagihanPage />
-  if (!ready) return null
+  if (!ready || !cloud.authReady) return null
+  // Layar pertama: masuk atau daftar akun, atau coba dulu tanpa akun.
+  if (!cloud.user && !cloud.guest) return <LoginPage />
   return (
     <AppShell>
       {/* Saat pertama dibuka, jendela pengaturan awal muncul di atas kasir. */}

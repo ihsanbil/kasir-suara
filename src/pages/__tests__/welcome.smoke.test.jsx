@@ -4,10 +4,13 @@ import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../../App.jsx'
+import { markAuthReadyForTests } from '../../services/cloud.js'
 import { SettingsProvider } from '../../hooks/useSettings.jsx'
 import { ToastProvider } from '../../hooks/useToast.jsx'
 import { CartProvider } from '../../hooks/CartContext.jsx'
 
+
+markAuthReadyForTests()
 describe('pengaturan awal', () => {
   it('muncul sebagai jendela saat pertama dibuka dan berjalan empat langkah', async () => {
     window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
