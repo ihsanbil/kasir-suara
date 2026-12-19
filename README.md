@@ -205,7 +205,7 @@ Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih d
 - Data tersimpan di browser perangkat. Gunakan fitur cadangan sebelum ganti HP atau menghapus data browser.
 - Kamera uang mengenali warna, bukan gambar, sehingga tidak bisa mendeteksi uang palsu dan bisa keliru di cahaya ekstrem. Ajari kamera sekali di tempat jualan untuk hasil terbaik.
 - Gambar peta butuh internet; daftar tempat dan jadwal tetap terbaca tanpa internet.
-- Sebagian HP Android tidak mengizinkan dua pengguna mikrofon sekaligus. Bila terjadi, spektrum suara otomatis memakai gerakan tiruan supaya pengenalan suara tetap jalan.
+- Chrome Android tidak mengizinkan dua pengguna mikrofon sekaligus, jadi di HP dan tablet spektrum suara digerakkan oleh kata yang dikenali, bukan oleh mikrofon. Bila suara tidak terdengar, **Tes suara** di Pengaturan mencatat di langkah mana suara berhenti. Di tablet, matikan mode Situs desktop di Chrome supaya tampilan pas.
 - Skor di Rapor Usaha adalah penilaian sederhana aplikasi, bukan penilaian resmi bank.
 - QRIS bernominal tidak bisa memastikan uang sudah masuk, karena aplikasi web tidak boleh membaca notifikasi HP. Kasir tetap mengecek notifikasi di aplikasi QRIS sebelum menyimpan transaksi.
 
