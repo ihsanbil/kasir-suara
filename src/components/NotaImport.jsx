@@ -12,6 +12,9 @@ import { MoneyInput } from './ui.jsx'
  * Tulisan dibaca di HP sendiri, lalu pemilik memeriksa setiap baris sebelum
  * stok berubah: aplikasi menebak, manusia memutuskan.
  */
+/** Skor nama yang dianggap yakin. Di bawahnya baris tampil tanpa centang untuk diperiksa. */
+const SURE_SCORE = 0.85
+
 export function NotaImport({ products, onDone }) {
   const [stage, setStage] = useState('pick') // pick | typing | reading | review
   const [progress, setProgress] = useState({ stage: '', percent: 0 })
@@ -29,7 +32,12 @@ export function NotaImport({ products, onDone }) {
   const byId = useMemo(() => new Map(stockable.map((p) => [p.id, p])), [stockable])
 
   const startReview = (text) => {
-    const parsed = parseNote(text, stockable).map((row, i) => ({ ...row, key: i, include: Boolean(row.productId && row.qty) }))
+    const parsed = parseNote(text, stockable).map((row, i) => {
+      const change = row.productId && row.unitCost ? costChange(byId.get(row.productId), row.unitCost) : null
+      // Hanya tebakan yang yakin dan harganya masuk akal yang langsung dicentang.
+      const sure = row.score >= SURE_SCORE && !(change && Math.abs(change.percent) > 100)
+      return { ...row, key: i, sure, include: Boolean(row.productId && row.qty && sure) }
+    })
     if (parsed.length === 0) {
       setError('Tidak ada baris barang yang terbaca. Coba foto lebih dekat, lurus, dan terang, atau ketik isi notanya.')
       setStage('pick')
@@ -112,6 +120,9 @@ export function NotaImport({ products, onDone }) {
                   <input type="checkbox" className="mt-1 size-5 accent-rolling" checked={row.include} onChange={(e) => update(row.key, { include: e.target.checked })} />
                   <span className="min-w-0 flex-1 font-struk text-kecil text-abu">{row.raw}</span>
                 </label>
+                {row.productId && !row.sure && (
+                  <p className="mt-1.5 rounded-lg bg-terpal-soft px-2 py-1 text-kecil font-semibold">Ini tebakan. Periksa barangnya, lalu centang kalau sudah benar.</p>
+                )}
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_6rem_9rem]">
                   <select
                     className="input col-span-2 sm:col-span-1"
@@ -143,7 +154,10 @@ export function NotaImport({ products, onDone }) {
                     Stok {formatNumber(product.stock)} jadi {formatNumber(product.stock + (Number(row.qty) || 0))} {product.unit}
                   </p>
                 )}
-                {change && Math.abs(change.percent) >= 5 && row.include && (
+                {change && Math.abs(change.percent) > 100 && (
+                  <p className="mt-1.5 text-kecil font-semibold text-cabai">Harga beli beda jauh dari catatan ({rupiah(product.cost)}). Mungkin barangnya salah pilih.</p>
+                )}
+                {change && Math.abs(change.percent) >= 5 && Math.abs(change.percent) <= 100 && row.include && (
                   <p className={`mt-1.5 flex items-start gap-1.5 text-kecil font-semibold ${change.percent > 0 ? 'text-cabai' : 'text-rolling'}`}>
                     {change.percent > 0 ? <TrendingUp size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> : <TrendingDown size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}
                     {change.percent > 0

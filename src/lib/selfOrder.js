@@ -34,11 +34,14 @@ function unpack(code) {
   }
 }
 
+/** Kategori "Lainnya" ditaruh paling bawah di menu pembeli. */
+const categoryRank = (p) => (!p.category || p.category === 'Lainnya' ? 1 : 0)
+
 /** Barang yang pantas tampil di menu pembeli: barang jual dengan harga. */
 export function menuProducts(products) {
   return products
     .filter((p) => !p.isIngredient && p.price > 0)
-    .sort((a, b) => (a.category || '').localeCompare(b.category || '', 'id') || a.name.localeCompare(b.name, 'id'))
+    .sort((a, b) => categoryRank(a) - categoryRank(b) || (a.category || '').localeCompare(b.category || '', 'id') || a.name.localeCompare(b.name, 'id'))
     .slice(0, MAX_MENU_ITEMS)
 }
 
