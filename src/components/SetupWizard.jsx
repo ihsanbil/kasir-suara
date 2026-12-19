@@ -168,7 +168,7 @@ export function SetupWizard({ onNavigate }) {
             <button type="button" className="btn btn-quiet min-h-14" onClick={back}>
               Kembali
             </button>
-            <button type="button" className="btn btn-primary min-h-14 flex-1 text-sedang" onClick={next}>
+            <button type="button" className={`btn min-h-14 flex-1 text-sedang ${settings.qrisPayload ? 'btn-primary' : 'btn-quiet'}`} onClick={next}>
               {settings.qrisPayload ? 'Lanjut' : 'Nanti saja'}
               <ArrowRight size={20} aria-hidden="true" />
             </button>
