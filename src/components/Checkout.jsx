@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check } from 'lucide-react'
+import { Check, ScanLine } from 'lucide-react'
+import { Sheet } from './Sheet.jsx'
+import { MoneyCamera } from './MoneyCamera.jsx'
 import { Segmented, MoneyInput, Field } from './ui.jsx'
 import { rupiah } from '../lib/format.js'
 import { suggestCash } from '../lib/cash.js'
@@ -14,6 +16,7 @@ import { PAYMENT_METHODS } from '../db/database.js'
 export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
   const [method, setMethod] = useState('tunai')
   const [customer, setCustomer] = useState('')
+  const [cameraOpen, setCameraOpen] = useState(false)
   const customers = useLiveQuery(knownCustomers, [], [])
 
   // Nominal dari perintah suara ("bayar lima puluh ribu") ikut mengisi kolom ini.
@@ -66,7 +69,11 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
               ))}
             </div>
           )}
-          <div className="mt-3 flex items-baseline justify-between rounded-xl bg-rolling-soft px-4 py-3" aria-live="polite">
+          <button type="button" className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-kecil font-semibold text-rolling hover:underline" onClick={() => setCameraOpen(true)}>
+            <ScanLine size={16} aria-hidden="true" />
+            Hitung uang dengan kamera
+          </button>
+          <div className="mt-2 flex items-baseline justify-between rounded-xl bg-rolling-soft px-4 py-3" aria-live="polite">
             <span className="font-semibold">{short ? 'Uang kurang' : 'Kembalian'}</span>
             <span className={`text-sedang font-bold ${short ? 'text-cabai' : 'text-rolling'}`}>
               {paid > 0 ? rupiah(Math.abs(change)) : rupiah(0)}
@@ -103,6 +110,18 @@ export function Checkout({ total, payment, onPaymentChange, onSave, saving }) {
           )}
         </Field>
       )}
+
+      <Sheet open={cameraOpen} onClose={() => setCameraOpen(false)} title="Hitung uang dengan kamera" description={total ? `Total belanja ${rupiah(total)}` : undefined}>
+        {cameraOpen && (
+          <MoneyCamera
+            total={total}
+            onUse={(amount) => {
+              onPaymentChange(amount)
+              setCameraOpen(false)
+            }}
+          />
+        )}
+      </Sheet>
 
       <button type="submit" className="btn btn-primary min-h-13 text-sedang" disabled={!canSave}>
         <Check size={20} aria-hidden="true" />
