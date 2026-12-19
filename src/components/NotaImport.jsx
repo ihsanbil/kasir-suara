@@ -56,7 +56,8 @@ export function NotaImport({ products, onDone }) {
       startReview(text)
     } catch (err) {
       console.warn(err)
-      setError('Nota belum bisa dibaca. Pastikan ada internet untuk unduhan pertama, lalu coba lagi.')
+      const detail = String(err?.message ?? err ?? '').slice(0, 120)
+      setError(`Nota belum bisa dibaca. Pastikan ada internet untuk unduhan pertama, lalu coba lagi.${detail ? ` (${detail})` : ''}`)
       setStage('pick')
     }
   }
