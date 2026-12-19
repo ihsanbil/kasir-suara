@@ -57,16 +57,19 @@ export function RevenueBars({ days }) {
 export function BusyHours({ hours }) {
   const first = hours.findIndex((n) => n > 0)
   if (first === -1) return <p className="text-abu">Belum ada transaksi di rentang ini.</p>
-  const last = 23 - [...hours].reverse().findIndex((n) => n > 0)
+  const lastWithData = 23 - [...hours].reverse().findIndex((n) => n > 0)
+  // Selalu tampilkan setidaknya jam buka warung (06.00 sampai 21.00) supaya polanya terbaca.
+  const from = Math.min(first, 6)
+  const last = Math.max(lastWithData, 21)
   const max = Math.max(...hours)
   const peak = hours.indexOf(max)
-  const range = hours.slice(first, last + 1)
+  const range = hours.slice(from, last + 1)
 
   return (
     <div>
       <div className="flex gap-1" role="img" aria-label={`Paling ramai pukul ${peak}.00 sampai ${peak + 1}.00 dengan ${max} transaksi`}>
         {range.map((count, i) => {
-          const hour = first + i
+          const hour = from + i
           const level = count / max
           return (
             <div key={hour} className="flex flex-1 flex-col items-center gap-1">
@@ -75,7 +78,7 @@ export function BusyHours({ hours }) {
                 style={{ background: count ? `color-mix(in srgb, var(--color-rolling) ${Math.round(15 + level * 85)}%, white)` : 'var(--color-lantai)' }}
                 title={`${hour}.00: ${count} transaksi`}
               />
-              <span className="text-[0.65rem] text-abu">{hour}</span>
+              <span className="text-[0.65rem] text-abu">{hour % 3 === 0 ? hour : ''}</span>
             </div>
           )
         })}

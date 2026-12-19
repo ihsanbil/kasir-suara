@@ -113,7 +113,7 @@ export function AppShell({ children }) {
 
 function Brand({ storeName, compact = false }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-3">
+    <div className={`flex min-w-0 items-center gap-3 ${compact ? 'flex-1' : ''}`}>
       <img src="/icon.svg" alt="" className={compact ? 'size-9' : 'size-11'} />
       <div className="min-w-0">
         <p className="truncate font-bold leading-tight">{storeName}</p>

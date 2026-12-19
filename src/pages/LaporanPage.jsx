@@ -38,7 +38,10 @@ export default function LaporanPage() {
   const report = useMemo(() => {
     if (!transactions) return null
     const current = transactions.filter((t) => t.createdAt >= start)
-    const previous = transactions.filter((t) => t.createdAt >= previousStart && t.createdAt < start)
+    // Pembanding dipotong sepanjang waktu yang sudah berjalan, supaya hari ini
+    // (yang belum selesai) dibandingkan dengan kemarin di jam yang sama.
+    const elapsed = Date.now() - start
+    const previous = transactions.filter((t) => t.createdAt >= previousStart && t.createdAt < previousStart + elapsed)
     const summary = summarize(current)
     return {
       current,
@@ -53,10 +56,10 @@ export default function LaporanPage() {
   if (!report) return null
   const { summary } = report
   const lowStock = products.filter(isLowStock).sort((a, b) => a.stock - b.stock)
-  const periodText = days === 1 ? 'kemarin' : `${days} hari sebelumnya`
+  const periodText = days === 1 ? 'kemarin di jam yang sama' : `${days} hari sebelumnya`
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="max-w-5xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-judul font-bold">Laporan penjualan</h1>
         <Segmented label="Rentang laporan" value={days} onChange={setDays} options={RANGES} />

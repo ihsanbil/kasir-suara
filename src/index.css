@@ -180,7 +180,7 @@
     @apply inline-flex rounded-xl bg-lantai p-1 ring-1 ring-garis;
   }
   .segmented button {
-    @apply min-h-10 flex-1 rounded-lg px-3 text-kecil font-semibold text-abu transition-colors;
+    @apply min-h-10 flex-1 rounded-lg px-3 text-kecil font-semibold whitespace-nowrap text-abu transition-colors;
   }
   .segmented button[aria-pressed='true'] {
     @apply bg-kertas text-tinta shadow-sm ring-1 ring-garis;

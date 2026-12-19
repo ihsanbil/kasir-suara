@@ -63,7 +63,7 @@ export default function ProdukPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="max-w-5xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-judul font-bold">Produk dan stok</h1>
