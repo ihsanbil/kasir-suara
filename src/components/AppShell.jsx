@@ -1,12 +1,14 @@
+import { useEffect } from 'react'
 import { NavLink, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge } from 'lucide-react'
+import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned } from 'lucide-react'
 import { db } from '../db/database.js'
 import { isLowStock } from '../services/products.js'
 import { groupDebts } from '../services/debts.js'
 import { useOnline } from '../hooks/useOnline.js'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { formatDateLong } from '../lib/format.js'
+import { startTracking, stopTracking } from '../services/location.js'
 
 /**
  * Kerangka halaman: kepala, navigasi bawah di HP, dan rel samping di layar lebar.
@@ -15,6 +17,12 @@ import { formatDateLong } from '../lib/format.js'
 export function AppShell({ children }) {
   const online = useOnline()
   const { settings } = useSettings()
+  // Pedagang keliling: pantau lokasi selama aplikasi terbuka, hanya bila dinyalakan.
+  useEffect(() => {
+    if (!settings.trackLocation) return undefined
+    startTracking()
+    return stopTracking
+  }, [settings.trackLocation])
   const lowStock = useLiveQuery(async () => (await db.products.toArray()).filter(isLowStock).length, [], 0)
   const debtors = useLiveQuery(
     async () => groupDebts(await db.transactions.where('status').equals('utang').toArray()).length,
@@ -29,6 +37,7 @@ export function AppShell({ children }) {
     { to: '/laporan', label: 'Laporan', icon: ChartColumn },
     { to: '/kas', label: 'Buku kas', icon: Wallet, desktopOnly: true },
     { to: '/rapor', label: 'Rapor usaha', icon: FileBadge, desktopOnly: true },
+    { to: '/peta', label: 'Peta jualan', icon: MapPinned, desktopOnly: true },
     { to: '/utang', label: 'Utang', icon: NotebookPen, badge: debtors, badgeLabel: 'pelanggan berutang' },
     { to: '/pengaturan', label: 'Pengaturan', icon: Settings, desktopOnly: true },
   ]

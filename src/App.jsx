@@ -9,6 +9,7 @@ import AsistenPage from './pages/AsistenPage.jsx'
 import StrukDigitalPage from './pages/StrukDigitalPage.jsx'
 import KasPage from './pages/KasPage.jsx'
 import RaporPage from './pages/RaporPage.jsx'
+import PetaPage from './pages/PetaPage.jsx'
 
 export default function App() {
   const location = useLocation()
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/utang" element={<UtangPage />} />
         <Route path="/kas" element={<KasPage />} />
         <Route path="/rapor" element={<RaporPage />} />
+        <Route path="/peta" element={<PetaPage />} />
         <Route path="/pengaturan" element={<PengaturanPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

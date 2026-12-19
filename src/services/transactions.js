@@ -14,9 +14,10 @@ import { db } from '../db/database.js'
  * @param {'tunai'|'qris'|'utang'} sale.method
  * @param {string} [sale.customer] wajib untuk utang
  * @param {'suara'|'manual'|'campuran'} sale.source asal input, untuk statistik
+ * @param {{lat:number,lng:number,accuracy:number}|null} [sale.location] tempat transaksi
  * @returns {Promise<object>} transaksi yang tersimpan
  */
-export async function saveSale({ items, paid, method, customer = '', source = 'manual' }) {
+export async function saveSale({ items, paid, method, customer = '', source = 'manual', location = null }) {
   if (!items.length) throw new Error('Struk masih kosong.')
   const total = items.reduce((sum, item) => sum + item.price * item.qty, 0)
   const cost = items.reduce((sum, item) => sum + (item.cost || 0) * item.qty, 0)
@@ -44,6 +45,8 @@ export async function saveSale({ items, paid, method, customer = '', source = 'm
     customer: name,
     status: method === 'utang' ? 'utang' : 'lunas',
     source,
+    // Hanya terisi bila pencatatan lokasi untuk jualan keliling dinyalakan.
+    ...(location ? { location } : {}),
   }
 
   return db.transaction('rw', db.transactions, db.products, db.stockMoves, async () => {

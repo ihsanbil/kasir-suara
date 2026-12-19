@@ -16,6 +16,7 @@ import { isExpenseCommand } from '../lib/expense.js'
 import { rupiah, formatNumber } from '../lib/format.js'
 import { terbilangRupiah } from '../lib/terbilang.js'
 import { saveSale } from '../services/transactions.js'
+import { startTracking, stopTracking, currentLocation } from '../services/location.js'
 import { restockMany } from '../services/products.js'
 import { seedSampleData } from '../services/seed.js'
 import { ProductGrid } from '../components/ProductGrid.jsx'
@@ -129,7 +130,14 @@ export default function KasirPage() {
   const handleSave = async ({ method, paid, customer }) => {
     setSaving(true)
     try {
-      const sale = await saveSale({ items: cart.lines, paid, method, customer, source: cart.source })
+      const sale = await saveSale({
+        items: cart.lines,
+        paid,
+        method,
+        customer,
+        source: cart.source,
+        location: settings.trackLocation ? currentLocation() : null,
+      })
       setLastSale(sale)
       setStrukOpen(false)
       cart.clear()
