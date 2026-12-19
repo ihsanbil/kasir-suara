@@ -227,5 +227,5 @@ Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih d
 
 ## Deklarasi penggunaan AI
 
-Sesuai aturan lomba yang membolehkan AI pair-programming, kode aplikasi ini ditulis bersama asisten AI (Claude) selama masa lomba 17 sampai 23 Desember 2026, dengan arahan, pengujian, dan keputusan dari peserta. Aplikasinya sendiri tidak memakai layanan AI: parser suara, asisten, mode tanpa layar, pengenal uang, pembaca nota (mesin OCR sumber terbuka yang berjalan di HP, bukan layanan AI berbayar), ramalan stok, analisis keranjang, rapor, dan laporan adalah logika yang ditulis langsung di kode dan diuji dengan unit test.
+Sesuai aturan lomba yang membolehkan AI pair-programming, kode aplikasi ini ditulis bersama asisten AI (Claude) selama masa lomba 17 sampai 23 Desember 2026, dengan arahan, pengujian, dan keputusan dari peserta. Aplikasinya sendiri tidak memakai layanan AI: parser suara, asisten, mode tanpa layar, pengenal uang, pembaca baris nota, ramalan stok, analisis keranjang, rapor, dan laporan adalah logika yang ditulis langsung di kode dan diuji dengan unit test. Untuk mengubah foto nota menjadi teks, aplikasi memakai Tesseract, mesin OCR sumber terbuka yang berjalan di HP dan tidak memakai layanan berbayar.
 
