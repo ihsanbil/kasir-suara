@@ -120,7 +120,14 @@ export function isLowStock(product) {
 export async function applyPurchase(rows) {
   return db.transaction('rw', db.products, db.stockMoves, async () => {
     const now = Date.now()
-    for (const { productId, qty, unitCost } of rows) {
+    for (const { productId, qty, unitCost, newProduct } of rows) {
+      if (newProduct) {
+        // Barang yang belum ada di toko langsung dibuat dari baris nota.
+        const data = sanitizeProduct(newProduct)
+        const id = await db.products.add({ ...data, createdAt: now, updatedAt: now })
+        if (data.stock) await db.stockMoves.add({ productId: id, delta: data.stock, reason: 'Nota belanja', createdAt: now })
+        continue
+      }
       const product = await db.products.get(productId)
       if (!product || !(qty > 0)) continue
       const changes = { stock: product.stock + qty, updatedAt: now }

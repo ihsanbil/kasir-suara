@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { costChange, interpretNumbers, parseNote, readNoteNumber } from './purchaseNote.js'
+import { costChange, interpretNumbers, looksLikeNewProduct, newProductFromRow, parseNote, readNoteNumber, suggestPrice } from './purchaseNote.js'
 
 const products = [
   { id: 1, name: 'Indomie Goreng', aliases: ['indomi'], price: 7000, cost: 2800 },
@@ -58,5 +58,23 @@ describe('membaca nota belanja grosir', () => {
   it('kenaikan harga modal dihitung untuk peringatan', () => {
     expect(costChange(products[2], 4000)).toEqual({ percent: 14, marginAfter: 1000 })
     expect(costChange({ cost: 0 }, 1000)).toBeNull()
+  })
+})
+
+describe('produk baru dari nota', () => {
+  it('harga jual saran dibulatkan ke atas', () => {
+    expect(suggestPrice(2950)).toBe(4000)
+    expect(suggestPrice(800)).toBe(1000)
+    expect(suggestPrice(0)).toBe(0)
+  })
+  it('baris yang tidak dikenal jadi produk baru dengan modal, stok, dan kategori', () => {
+    const [row] = parseNote('SUSU BENDERA 12 X 9.500 114.000', [])
+    expect(row.productId).toBeNull()
+    expect(looksLikeNewProduct(row)).toBe(true)
+    expect(newProductFromRow(row)).toMatchObject({ name: 'Susu Bendera', cost: 9500, price: 11500, stock: 12, category: 'Minuman' })
+  })
+  it('baris tanpa harga atau tanpa kata tidak dijadikan produk', () => {
+    expect(looksLikeNewProduct({ label: 'ab', qty: 2, unitCost: 1000 })).toBe(false)
+    expect(looksLikeNewProduct({ label: 'gula pasir', qty: 2, unitCost: 0 })).toBe(false)
   })
 })

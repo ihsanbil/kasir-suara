@@ -146,3 +146,43 @@ export function costChange(product, unitCost) {
   const marginAfter = product.price > 0 ? product.price - unitCost : null
   return { percent, marginAfter }
 }
+
+const UNIT_MAP = {
+  dus: 'dus', ds: 'dus', box: 'dus', krat: 'dus',
+  bks: 'bungkus', bungkus: 'bungkus', pak: 'bungkus', pack: 'bungkus',
+  btl: 'botol', botol: 'botol',
+  renceng: 'renteng', renteng: 'renteng', rtg: 'renteng',
+  kg: 'kg', liter: 'liter', ltr: 'liter', ons: 'ons', butir: 'butir',
+}
+const DRINK = /\b(aqua|air|teh|kopi|susu|jus|sirup|sprite|fanta|coca|cola|pocari|mizone|ultra|milo|nescafe|good\s?day|kapal\s?api|le\s?minerale|cleo|floridina|yakult|minuman|soda|tebs|frestea)\b/i
+const FOOD = /\b(mie|mi|indomie|sarimi|supermi|roti|biskuit|wafer|chitato|taro|kacang|beras|telur|gula|minyak|tepung|sarden|kecap|saos|sambal|snack|keripik|kerupuk|coklat|permen|bihun|sosis|nugget)\b/i
+
+const titleCase = (text) => text.replace(/\b\p{L}/gu, (c) => c.toUpperCase())
+
+/** Harga jual saran: modal ditambah 20%, dibulatkan ke atas ke Rp500 (Rp100 untuk barang murah). */
+export function suggestPrice(cost) {
+  if (!(cost > 0)) return 0
+  const step = cost >= 2000 ? 500 : 100
+  return Math.ceil((cost * 1.2) / step) * step
+}
+
+/** Baris nota yang belum ada di toko dan cukup jelas untuk dijadikan produk baru. */
+export function looksLikeNewProduct(row) {
+  const words = String(row.label ?? '').split(' ').filter((w) => /\p{L}{3,}/u.test(w))
+  return words.length > 0 && row.qty > 0 && row.unitCost >= 100
+}
+
+/** Data produk baru dari satu baris nota, siap disimpan; pemilik masih bisa mengubahnya. */
+export function newProductFromRow(row) {
+  const name = titleCase(String(row.label ?? '').trim())
+  return {
+    name,
+    cost: Math.round(row.unitCost || 0),
+    price: suggestPrice(row.unitCost),
+    stock: Number(row.qty) || 0,
+    minStock: 0,
+    unit: UNIT_MAP[row.unit] ?? 'pcs',
+    category: DRINK.test(row.label) ? 'Minuman' : FOOD.test(row.label) ? 'Makanan' : 'Lainnya',
+    aliases: [],
+  }
+}

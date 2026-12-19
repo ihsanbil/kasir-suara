@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
-import { Camera, ImageUp, FileText, TrendingUp, TrendingDown, PackageCheck, Keyboard } from 'lucide-react'
-import { parseNote, costChange } from '../lib/purchaseNote.js'
+import { Camera, ImageUp, FileText, TrendingUp, TrendingDown, PackageCheck, PackagePlus, Keyboard } from 'lucide-react'
+import { parseNote, costChange, looksLikeNewProduct, newProductFromRow } from '../lib/purchaseNote.js'
 import { readNoteImage } from '../services/ocr.js'
 import { applyPurchase } from '../services/products.js'
 import { addExpense } from '../services/expenses.js'
@@ -36,6 +36,10 @@ export function NotaImport({ products, onDone }) {
       const change = row.productId && row.unitCost ? costChange(byId.get(row.productId), row.unitCost) : null
       // Hanya tebakan yang yakin dan harganya masuk akal yang langsung dicentang.
       const sure = row.score >= SURE_SCORE && !(change && Math.abs(change.percent) > 100)
+      // Barang yang belum ada di toko langsung disiapkan sebagai produk baru.
+      if (!row.productId && looksLikeNewProduct(row)) {
+        return { ...row, key: i, sure: true, isNew: true, draft: newProductFromRow(row), include: true }
+      }
       return { ...row, key: i, sure, include: Boolean(row.productId && row.qty && sure) }
     })
     if (parsed.length === 0) {
@@ -74,15 +78,27 @@ export function NotaImport({ products, onDone }) {
   }
 
   const update = (key, changes) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...changes } : r)))
-  const chosen = rows.filter((r) => r.include && r.productId && r.qty > 0)
+  const chosen = rows.filter((r) => r.include && (r.productId || (r.isNew && r.draft?.name.trim() && r.draft.price > 0)) && r.qty > 0)
   const total = chosen.reduce((s, r) => s + (r.unitCost || 0) * r.qty, 0)
+  const newCount = chosen.filter((r) => r.isNew).length
+  const updateDraft = (key, changes) =>
+    setRows((list) => list.map((r) => (r.key === key ? { ...r, draft: { ...r.draft, ...changes } } : r)))
 
   const save = async () => {
     setSaving(true)
     try {
-      await applyPurchase(chosen.map((r) => ({ productId: r.productId, qty: Number(r.qty), unitCost: r.unitCost })))
+      await applyPurchase(
+        chosen.map((r) =>
+          r.isNew
+            ? { newProduct: { ...r.draft, stock: Number(r.qty), cost: Math.round(r.unitCost || 0) } }
+            : { productId: r.productId, qty: Number(r.qty), unitCost: r.unitCost },
+        ),
+      )
       if (asExpense && total > 0) await addExpense({ amount: total, category: 'stok', note: 'Belanja dari nota' })
-      onDone?.(`Stok ${chosen.length} barang bertambah${asExpense && total > 0 ? ` dan belanja ${rupiah(total)} tercatat di Buku kas` : ''}`)
+      const restocked = chosen.length - newCount
+      const parts = [restocked > 0 && `stok ${restocked} barang bertambah`, newCount > 0 && `${newCount} produk baru ditambahkan`].filter(Boolean)
+      const summary = parts.join(' dan ')
+      onDone?.(`${summary.charAt(0).toUpperCase()}${summary.slice(1)}${asExpense && total > 0 ? `. Belanja ${rupiah(total)} tercatat di Buku kas` : ''}`)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -110,7 +126,7 @@ export function NotaImport({ products, onDone }) {
   if (stage === 'review') {
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-kecil text-abu">Periksa tebakan aplikasi. Hilangkan centang baris yang salah, atau ubah barang, jumlah, dan harga belinya.</p>
+        <p className="text-kecil text-abu">Barang yang sudah ada stoknya bertambah, barang yang belum ada langsung jadi produk baru. Kalau semuanya benar, cukup tekan tombol simpan di bawah. Hilangkan centang baris yang salah.</p>
         <ul className="flex flex-col gap-3">
           {rows.map((row) => {
             const product = byId.get(row.productId)
@@ -127,11 +143,19 @@ export function NotaImport({ products, onDone }) {
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_6rem_9rem]">
                   <select
                     className="input col-span-2 sm:col-span-1"
-                    value={row.productId ?? ''}
+                    value={row.isNew ? 'baru' : (row.productId ?? '')}
                     aria-label="Barang di toko"
-                    onChange={(e) => update(row.key, { productId: Number(e.target.value) || null, include: Boolean(e.target.value) })}
+                    onChange={(e) => {
+                      const value = e.target.value
+                      if (value === 'baru') {
+                        update(row.key, { isNew: true, productId: null, include: true, draft: row.draft ?? newProductFromRow(row) })
+                      } else {
+                        update(row.key, { isNew: false, productId: Number(value) || null, include: Boolean(value) })
+                      }
+                    }}
                   >
                     <option value="">Bukan barang toko, lewati</option>
+                    <option value="baru">Tambah sebagai produk baru</option>
                     {stockable.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
@@ -150,6 +174,29 @@ export function NotaImport({ products, onDone }) {
                   />
                   <MoneyInput value={row.unitCost || 0} onChange={(v) => update(row.key, { unitCost: v || null })} aria-label="Harga beli satuan" />
                 </div>
+                {row.isNew && row.draft && (
+                  <div className="mt-2 rounded-xl bg-rolling-soft p-2.5">
+                    <p className="flex items-center gap-1.5 text-kecil font-semibold text-rolling">
+                      <PackagePlus size={16} aria-hidden="true" />
+                      Produk baru, belum ada di toko
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_9rem]">
+                      <input
+                        className="input col-span-2 sm:col-span-1"
+                        value={row.draft.name}
+                        aria-label="Nama produk baru"
+                        onChange={(e) => updateDraft(row.key, { name: e.target.value })}
+                      />
+                      <label className="col-span-2 flex flex-col gap-1 sm:col-span-1">
+                        <span className="text-kecil text-abu">Harga jual</span>
+                        <MoneyInput value={row.draft.price || 0} onChange={(v) => updateDraft(row.key, { price: v || 0 })} aria-label="Harga jual produk baru" />
+                      </label>
+                    </div>
+                    <p className="mt-1.5 text-kecil text-abu">
+                      Harga jual disarankan dari modal ditambah sekitar 20%. Masuk kategori {row.draft.category}, stok {formatNumber(Number(row.qty) || 0)} {row.draft.unit}.
+                    </p>
+                  </div>
+                )}
                 {product && row.include && (
                   <p className="mt-1.5 text-kecil text-abu">
                     Stok {formatNumber(product.stock)} jadi {formatNumber(product.stock + (Number(row.qty) || 0))} {product.unit}
@@ -178,7 +225,7 @@ export function NotaImport({ products, onDone }) {
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-primary flex-1" disabled={chosen.length === 0 || saving} onClick={save}>
             <PackageCheck size={18} aria-hidden="true" />
-            Masukkan {chosen.length} barang ke stok
+            {newCount > 0 ? `Simpan ${chosen.length} barang (${newCount} baru)` : `Masukkan ${chosen.length} barang ke stok`}
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => setStage('pick')}>
             Ulangi
@@ -214,7 +261,7 @@ export function NotaImport({ products, onDone }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-abu">Foto nota belanja dari grosir. Aplikasi membaca barang, jumlah, dan harga belinya, lalu kamu memeriksa sebelum stok bertambah.</p>
+      <p className="text-abu">Foto nota belanja dari grosir. Aplikasi membaca barang, jumlah, dan harga belinya. Barang yang belum ada di toko langsung jadi produk baru.</p>
       {error && <p className="rounded-xl bg-cabai-soft p-3 text-kecil font-semibold text-cabai">{error}</p>}
       <button type="button" className="btn btn-primary" onClick={() => cameraRef.current?.click()}>
         <Camera size={18} aria-hidden="true" />
