@@ -214,6 +214,14 @@
       removeEventListener: function () {},
       speak: function (u) {
         if (!u) return
+        var app = window.__WARA_APP__ || {}
+        if (Date.now() < (app.quietTotalUntil || 0) && /^\s*total\b/i.test(u.text || '')) {
+          app.quietTotalUntil = 0
+          setTimeout(function () {
+            fire(u, 'end', { elapsedTime: 0 })
+          })
+          return
+        }
         queue.push(u)
         synth.pending = queue.length > 0 && !!current
         if (!current) next()
@@ -467,15 +475,38 @@
   /** Kode QRIS bernominal yang sedang tampil, beserta tombol simpan transaksinya. */
   function visibleQris() {
     var imgs = document.querySelectorAll('img[alt^="Kode QRIS"]')
+    var found = null
     for (var i = 0; i < imgs.length; i++) {
       var img = imgs[i]
       if (!img.offsetParent && img.getClientRects().length === 0) continue
       var form = img.closest('form')
       var submit = form ? form.querySelector('button[type="submit"]') : null
-      return { amount: digitsOf(img.getAttribute('alt')), submit: submit }
+      var info = { amount: digitsOf(img.getAttribute('alt')), submit: submit }
+      if (submit) return info
+      if (!found) found = info
     }
-    return null
+    if (found && !found.submit) {
+      // QRIS layar penuh: tombol simpannya ada di formulir di belakang lembar.
+      var any = document.querySelector('form button[type="submit"]')
+      var other = document.querySelector('form img[alt^="Kode QRIS"]')
+      if (other) found.submit = other.closest('form').querySelector('button[type="submit"]') || any
+    }
+    return found
   }
+
+  /** Tutup lembar QRIS layar penuh supaya bilah konfirmasi terlihat. */
+  function closeQrisSheets() {
+    document.querySelectorAll('dialog[open]').forEach(function (d) {
+      if (!d.querySelector('img[alt^="Kode QRIS"]')) return
+      var b = d.querySelector('button[aria-label="Tutup"]')
+      if (b) b.click()
+      else d.close()
+    })
+  }
+
+  // Setelah transaksi QRIS disimpan otomatis, bacaan "Total ..." dari halaman
+  // dilewati supaya yang terdengar kalimat Suara Wara.
+  window.__WARA_APP__.quietTotalUntil = 0
 
   var seen = {}
   function onPayment(p) {
@@ -488,6 +519,7 @@
     var sumber = (parsed.name ? 'dari ' + parsed.name + ' ' : '') + (p.app ? 'lewat ' + p.app : '')
     sumber = sumber.trim()
     if (qris && qris.amount === parsed.amount && qris.submit && !qris.submit.disabled) {
+      closeQrisSheets()
       var left = 3
       var cancelled = false
       var countdownBtn = { label: 'Simpan sekarang', primary: true, onClick: save }
@@ -511,8 +543,12 @@
         if (cancelled) return
         cancelled = true
         closeBanner()
+        closeQrisSheets()
         var now = visibleQris()
-        if (now && now.amount === parsed.amount && now.submit && !now.submit.disabled) now.submit.click()
+        if (now && now.amount === parsed.amount && now.submit && !now.submit.disabled) {
+          window.__WARA_APP__.quietTotalUntil = Date.now() + 8000
+          now.submit.click()
+        }
       }
       return
     }
@@ -544,7 +580,7 @@
       if (Number(localStorage.getItem(SNOOZE_KEY) || 0) > Date.now()) return
     } catch (e) {}
     invoke('plugin:wara|notifstatus').then(function (st) {
-      if (!st || st.granted) return
+      if (!st || st.granted || banner) return
       showBanner({
         dark: false,
         icon: IKON_LONCENG,

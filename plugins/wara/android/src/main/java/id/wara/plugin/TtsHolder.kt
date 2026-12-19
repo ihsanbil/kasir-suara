@@ -11,7 +11,23 @@ import android.speech.tts.UtteranceProgressListener
  * Perintah yang datang sebelum mesin siap diantrekan. Semua dipanggil di
  * thread utama.
  */
-class TtsHolder(private val context: Context) {
+class TtsHolder private constructor(private val context: Context) {
+    companion object {
+        @Volatile private var instance: TtsHolder? = null
+
+        /** Satu mesin untuk seluruh aplikasi: halaman Wara dan layanan notifikasi. */
+        fun shared(context: Context): TtsHolder =
+            instance ?: synchronized(this) {
+                instance ?: TtsHolder(context.applicationContext).also { instance = it }
+            }
+    }
+
+    /** Pengumuman QRIS masuk yang sedang dibacakan; tidak boleh terpotong bacaan lain. */
+    private var announcing: String? = null
+    private var announcingUntil = 0L
+
+    fun isAnnouncing(): Boolean = announcing != null && System.currentTimeMillis() < announcingUntil
+
     private val main = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
     private var engine: String? = null
@@ -57,6 +73,7 @@ class TtsHolder(private val context: Context) {
 
     private fun emit(id: String, type: String, last: Boolean) {
         main.post {
+            if (last && id == announcing) announcing = null
             val cb = if (last) callbacks.remove(id) else callbacks[id]
             cb?.invoke(type)
         }
@@ -70,6 +87,7 @@ class TtsHolder(private val context: Context) {
         extraRate: Float = 1f,
         extraPitch: Float = 1f,
         onEvent: ((String) -> Unit)? = null,
+        announce: Boolean = false,
     ) {
         withEngine(v.engine) { engineTts ->
             if (engineTts == null) {
@@ -80,15 +98,23 @@ class TtsHolder(private val context: Context) {
             counter += 1
             val id = "wara-$counter"
             if (onEvent != null) callbacks[id] = onEvent
-            if (engineTts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
+            // Bacaan lain yang datang saat pengumuman QRIS diantrekan di belakangnya.
+            val mode = if (!announce && isAnnouncing()) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH
+            if (announce) {
+                announcing = id
+                announcingUntil = System.currentTimeMillis() + 2_000 + text.length * 120L
+            }
+            if (engineTts.speak(text, mode, null, id) != TextToSpeech.SUCCESS) {
+                if (announce) announcing = null
                 callbacks.remove(id)
                 onEvent?.invoke("error")
             }
         }
     }
 
+    /** Hentikan bacaan halaman; pengumuman QRIS yang sedang berjalan dibiarkan selesai. */
     fun stop() {
-        main.post { tts?.stop() }
+        main.post { if (!isAnnouncing()) tts?.stop() }
     }
 
     fun current(): TextToSpeech? = if (ready) tts else null

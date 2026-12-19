@@ -48,10 +48,10 @@ class PaymentListenerService : NotificationListenerService() {
 
         // Dibacakan dari sini, jadi tetap bersuara walau layar mati atau Wara tertutup.
         val v = VoiceSettings.read(this)
-        voice.speak(v, PaymentText.render(v.template, payment))
+        voice.speak(v, PaymentText.render(v.template, payment), announce = true)
     }
 
-    private val voice by lazy { TtsHolder(applicationContext) }
+    private val voice by lazy { TtsHolder.shared(applicationContext) }
     private val recentKeys = HashMap<String, Long>()
 
     override fun onListenerConnected() {
@@ -61,7 +61,7 @@ class PaymentListenerService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
-        voice.shutdown()
+        // Mesin suara dipakai bersama halaman dan layanan, jadi tidak dimatikan di sini.
         super.onDestroy()
     }
 

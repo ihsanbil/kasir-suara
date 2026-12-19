@@ -118,7 +118,7 @@ class WaraPlugin(private val activity: Activity) : Plugin(activity) {
 
     // --- Membacakan teks dan pengaturan Suara Wara ----------------------------
 
-    private val voice by lazy { TtsHolder(activity.applicationContext) }
+    private val voice by lazy { TtsHolder.shared(activity) }
 
     private fun channelEvents(ch: Channel?): ((String) -> Unit)? =
         ch?.let { c -> { type: String -> try { c.send(event(type)) } catch (_: Exception) {} } }
@@ -196,7 +196,7 @@ class WaraPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     override fun onDestroy() {
-        voice.shutdown()
+        // Mesin suara dipakai bersama halaman dan layanan, jadi tidak dimatikan di sini.
         super.onDestroy()
     }
 

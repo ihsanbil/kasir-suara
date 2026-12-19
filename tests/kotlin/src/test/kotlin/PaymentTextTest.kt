@@ -13,6 +13,9 @@ class PaymentTextTest {
         assertEquals(Payment(12000, null), PaymentText.parse("Payment received", "You received Rp 12,000.00"))
         assertEquals(Payment(50000, "Siti Aminah"), PaymentText.parse("BCA", "Transfer dari SITI AMINAH Rp. 50.000"))
         assertEquals(Payment(20000, "Andi Pratama"), PaymentText.parse("Uang masuk", "Pembayaran QRIS Rp20.000 dari ANDI PRATAMA via ShopeePay"))
+        // GoPay Merchant: "di ..." adalah nama toko, bukan pembeli.
+        assertEquals(Payment(1, null), PaymentText.parse("Pembayaran QRIS statis diterima", "Rp 1 di IHSAN BILHAQ, Edukasi."))
+        assertEquals(Payment(15000, null), PaymentText.parse("Pembayaran QRIS diterima", "Rp 15.000 di Warung Bapak Aben."))
         assertEquals(Payment(8000, "Rina"), PaymentText.parse("GoPay Merchant", "Pembayaran Rp8.000 diterima. Dibayar oleh: Rina"))
     }
 
