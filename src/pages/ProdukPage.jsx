@@ -24,12 +24,12 @@ export default function ProdukPage() {
   // Stok produk beresep dihitung dari bahannya (berapa porsi yang bisa dibuat).
   const products = useMemo(() => (rawProducts ? withComputedStock(rawProducts) : undefined), [rawProducts])
   const byId = useMemo(() => new Map((rawProducts ?? []).map((p) => [p.id, p])), [rawProducts])
-  const usage = useMemo(() => expandToStock(recentSales, byId), [recentSales, byId])
   const recentSales = useLiveQuery(
     () => db.transactions.where('createdAt').aboveOrEqual(Date.now() - HISTORY_DAYS * 86_400_000).toArray(),
     [],
     [],
   )
+  const usage = useMemo(() => expandToStock(recentSales, byId), [recentSales, byId])
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('semua')

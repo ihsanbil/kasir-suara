@@ -4,6 +4,7 @@ import { db } from './db/database.js'
 import { useSettings } from './hooks/useSettings.jsx'
 import WelcomePage from './pages/WelcomePage.jsx'
 import LainnyaPage from './pages/LainnyaPage.jsx'
+import { ErrorBoundary } from './components/ErrorBoundary.jsx'
 import { AppShell } from './components/AppShell.jsx'
 import KasirPage from './pages/KasirPage.jsx'
 import ProdukPage from './pages/ProdukPage.jsx'
@@ -28,6 +29,7 @@ export default function App() {
   if (!settings.onboarded && productCount === 0) return <WelcomePage onDone={(to) => navigate(to, { replace: true })} />
   return (
     <AppShell>
+      <ErrorBoundary key={location.pathname}>
       <Routes>
         <Route path="/" element={<KasirPage />} />
         <Route path="/asisten" element={<AsistenPage />} />
@@ -41,6 +43,7 @@ export default function App() {
         <Route path="/pengaturan" element={<PengaturanPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </ErrorBoundary>
     </AppShell>
   )
 }
