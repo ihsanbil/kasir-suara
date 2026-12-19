@@ -173,7 +173,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t border-garis">
-        <p className="mx-auto max-w-6xl px-5 py-6 text-kecil text-abu md:px-8">Wara dibuat untuk PADECO 2026 oleh Ihsan Bilhaq.</p>
+        <p className="mx-auto max-w-6xl px-5 py-6 text-center text-kecil text-abu md:px-8">Wara dibuat untuk PADECO 2026 oleh Ihsan Bilhaq.</p>
       </footer>
     </div>
   )
