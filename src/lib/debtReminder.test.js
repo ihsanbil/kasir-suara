@@ -26,6 +26,11 @@ describe('pengingat utang jatuh tempo', () => {
     expect(mergeContact({ phone: '6281111111111' }, { phone: '', days: 7 }, now)).toMatchObject({ due: '2026-12-26', phone: '6281111111111', remindedOn: null })
   })
 
+  it('tanggal dari kalender kasir dipakai', () => {
+    expect(mergeContact({ due: '2026-12-22', remindedOn: '2026-12-19' }, { phone: '', due: '2026-12-31' }, now)).toMatchObject({ due: '2026-12-31', remindedOn: null })
+    expect(mergeContact({ due: '2026-12-22', remindedOn: '2026-12-19' }, { phone: '', due: '2026-12-22' }, now)).toMatchObject({ due: '2026-12-22', remindedOn: '2026-12-19' })
+  })
+
   it('daftar jatuh tempo melewatkan yang belum waktunya dan yang sudah diingatkan hari ini', () => {
     const groups = [
       { key: 'budi', name: 'Pak Budi', total: 40000 },

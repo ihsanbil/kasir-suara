@@ -11,8 +11,8 @@ import { dayKey } from './format.js'
 
 const DAY = 86_400_000
 
-/** Pilihan jangka waktu utang, dalam hari. */
-export const DUE_CHOICES = [3, 7, 14, 30]
+/** Bila tanggal belum dipilih, utang jatuh tempo seminggu lagi. */
+export const DEFAULT_DUE_DAYS = 7
 
 /**
  * Menyeragamkan nomor HP Indonesia ke format internasional tanpa tanda plus,
@@ -48,16 +48,17 @@ export function daysPastDue(due, now = new Date()) {
 }
 
 /**
- * Data kontak terbaru setelah pelanggan berutang lagi. Jatuh tempo yang sudah
- * ada dipertahankan sampai utang dilunasi, supaya utang baru tidak memundurkan
- * atau menyembunyikan tagihan lama.
+ * Data kontak terbaru setelah pelanggan berutang lagi. Tanggal yang dipilih
+ * kasir di kalender dipakai. Tanpa tanggal, jatuh tempo yang sudah ada
+ * dipertahankan sampai utang dilunasi, supaya tagihan lama tidak tersembunyi.
  */
-export function mergeContact(existing = {}, { phone, days }, now = new Date()) {
+export function mergeContact(existing = {}, { phone, due, days = DEFAULT_DUE_DAYS }, now = new Date()) {
   const current = existing.due || null
+  const next = due || current || dueInDays(days, now)
   return {
     phone: normalizePhone(phone) || existing.phone || '',
-    due: current ?? dueInDays(days, now),
-    remindedOn: current ? existing.remindedOn ?? null : null,
+    due: next,
+    remindedOn: next === current ? existing.remindedOn ?? null : null,
   }
 }
 
