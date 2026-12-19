@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Mic, NotebookPen, PackagePlus, Wallet, PackageX, ChevronRight, CircleCheck, Target, Store, Trophy } from 'lucide-react'
 import { db } from '../db/database.js'
-import { summarize, bestSellers } from '../lib/report.js'
+import { summarize, bestSellers, revenueByDay } from '../lib/report.js'
+import { RevenueBars } from '../components/Charts.jsx'
 import { rupiah, formatNumber, formatDateLong, startOfDay } from '../lib/format.js'
 import { targetProgress } from '../lib/cashbook.js'
 import { dueDebts, dueLabel } from '../lib/debtReminder.js'
@@ -20,12 +21,12 @@ export default function BerandaPage() {
   const { settings } = useSettings()
   const start = startOfDay(new Date()).getTime()
   const data = useLiveQuery(async () => {
-    const [sales, openDebts, products] = await Promise.all([
-      db.transactions.where('createdAt').aboveOrEqual(start).toArray(),
+    const [week, openDebts, products] = await Promise.all([
+      db.transactions.where('createdAt').aboveOrEqual(start - 6 * 86_400_000).toArray(),
       db.transactions.where('status').equals('utang').toArray(),
       db.products.toArray(),
     ])
-    return { sales, openDebts, products: withComputedStock(products) }
+    return { week, sales: week.filter((t) => t.createdAt >= start), openDebts, products: withComputedStock(products) }
   }, [start])
 
   const kind = kindOf(settings)
@@ -38,6 +39,7 @@ export default function BerandaPage() {
   const top = bestSellers(data?.sales ?? [], 3)
   const target = Number(settings.dailyTarget) || 0
   const progress = targetProgress(today.revenue, target, today.average)
+  const daily = revenueByDay(data?.week ?? [], 7)
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
@@ -52,7 +54,7 @@ export default function BerandaPage() {
             {formatDateLong(new Date())}
           </p>
         </div>
-        <Link to="/" className="btn btn-primary min-h-14 px-6 text-sedang">
+        <Link to="/" className="btn btn-primary min-h-14 w-full px-6 text-sedang sm:w-auto">
           <Mic size={22} aria-hidden="true" />
           Mulai jualan
         </Link>
@@ -97,7 +99,11 @@ export default function BerandaPage() {
             </Link>
           )}
 
-          <dl className="grid grid-cols-2 gap-3 border-t border-dashed border-garis pt-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-dashed border-garis pt-4 sm:grid-cols-3">
+            <div>
+              <dt className="text-kecil text-abu">Laba kotor</dt>
+              <dd className="font-bold tabular-nums">{rupiah(today.grossProfit)}</dd>
+            </div>
             <div>
               <dt className="text-kecil text-abu">Utang belum lunas</dt>
               <dd className="font-bold tabular-nums">{rupiah(debtTotal)}</dd>
@@ -141,6 +147,18 @@ export default function BerandaPage() {
         </section>
       </div>
 
+      <section className="panel p-5" aria-labelledby="grafik-minggu">
+        <div className="mb-4 flex items-baseline justify-between gap-3">
+          <h2 id="grafik-minggu" className="text-sedang font-bold">
+            Penjualan 7 hari terakhir
+          </h2>
+          <Link to="/laporan" className="text-kecil font-semibold text-rolling hover:underline">
+            Lihat laporan lengkap
+          </Link>
+        </div>
+        <RevenueBars days={daily} />
+      </section>
+
       <section aria-labelledby="pintas">
         <h2 id="pintas" className="sr-only">
           Pintasan
@@ -148,7 +166,7 @@ export default function BerandaPage() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Shortcut to="/" icon={Mic} label="Jualan pakai suara" />
           <Shortcut to="/utang" icon={NotebookPen} label="Buku utang" />
-          <Shortcut to="/produk" icon={PackagePlus} label="Tambah produk" />
+          <Shortcut to="/stok-masuk" icon={PackagePlus} label="Catat stok masuk" />
           <Shortcut to="/kas" icon={Wallet} label="Catat pengeluaran" />
         </div>
       </section>

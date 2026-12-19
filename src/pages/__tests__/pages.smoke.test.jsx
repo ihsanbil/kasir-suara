@@ -29,15 +29,17 @@ beforeAll(async () => {
 const ROUTES = [
   ['/', 'Sebut pesanan'],
   ['/beranda', 'Warung'],
+  ['/transaksi', 'Riwayat penjualan'],
+  ['/stok-masuk', 'Stok masuk'],
+  ['/pelanggan', 'Pelanggan'],
+  ['/supplier', 'Supplier'],
   ['/produk', 'Produk dan stok'],
-  ['/laporan', 'Laporan penjualan'],
+  ['/laporan', 'Laporan'],
   ['/utang', null],
   ['/kas', 'Buku kas hari ini'],
   ['/rapor', 'Rapor usaha'],
   ['/peta', 'Peta jualan'],
-  ['/lainnya', 'Menu lainnya'],
   ['/pengaturan', 'Pengaturan'],
-  ['/asisten', null],
 ]
 
 
@@ -62,6 +64,33 @@ describe('halaman tampil tanpa galat', () => {
     const pageErrors = errors.mock.calls.filter((args) => String(args[0]).includes('gagal digambar'))
     expect(pageErrors).toEqual([])
     errors.mockRestore()
+    cleanup()
+  })
+})
+
+describe('asisten di layar kasir', () => {
+  it('pertanyaan omzet dijawab di Kasir tanpa pindah halaman', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    window.speechSynthesis ??= { speak() {}, cancel() {}, getVoices: () => [] }
+    window.SpeechSynthesisUtterance ??= class { constructor(text) { this.text = text } }
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <SettingsProvider>
+          <ToastProvider>
+            <CartProvider>
+              <App />
+            </CartProvider>
+          </ToastProvider>
+        </SettingsProvider>
+      </MemoryRouter>,
+    )
+    await screen.findAllByRole('heading', { level: 1, name: /Sebut pesanan/i }, { timeout: 4000 })
+    const [input] = screen.getAllByLabelText('Ketik perintah kasir')
+    fireEvent.change(input, { target: { value: 'omzet hari ini berapa' } })
+    fireEvent.submit(input.closest('form'))
+    const card = await screen.findByRole('region', { name: 'Jawaban asisten' }, { timeout: 4000 })
+    expect(card.textContent).toMatch(/omzet hari ini berapa/i)
+    expect(screen.getAllByRole('heading', { level: 1, name: /Sebut pesanan/i }).length).toBeGreaterThan(0)
     cleanup()
   })
 })

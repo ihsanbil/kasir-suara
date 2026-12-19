@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { DesktopSiteHint } from './DesktopSiteHint.jsx'
-import { NavLink, Link } from 'react-router-dom'
+import { NavLink, Link, useLocation } from 'react-router-dom'
+import { SectionTabs, sectionOf } from './SectionTabs.jsx'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid, QrCode, LockKeyhole, LockKeyholeOpen, PanelLeftClose, PanelLeftOpen, House, Store } from 'lucide-react'
+import { NotebookPen, ArrowLeftRight, Database, ChartColumn, ReceiptText, WifiOff, LockKeyhole, LockKeyholeOpen, PanelLeftClose, PanelLeftOpen, House, Store } from 'lucide-react'
 import { db } from '../db/database.js'
 import { isLowStock } from '../services/products.js'
 import { groupDebts } from '../services/debts.js'
@@ -10,7 +11,6 @@ import { useOnline } from '../hooks/useOnline.js'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { formatDateLong } from '../lib/format.js'
 import { startTracking, stopTracking } from '../services/location.js'
-import { showsSalesMap } from '../lib/business.js'
 import { NotificationBell } from './NotificationBell.jsx'
 import { useRole, lockOwner } from '../hooks/useRole.js'
 import { useCloud } from '../hooks/useCloud.js'
@@ -25,6 +25,7 @@ import { greeting } from '../lib/greeting.js'
  */
 export function AppShell({ children }) {
   const online = useOnline()
+  const location = useLocation()
   const { settings, update } = useSettings()
   const { pinSet, isOwner } = useRole()
   const cloud = useCloud()
@@ -44,25 +45,22 @@ export function AppShell({ children }) {
     0,
   )
 
+  // Lima menu mengikuti siklus data warung. Pengaturan ada di menu profil di kepala.
   const nav = [
-    { to: '/beranda', label: 'Beranda', icon: House, desktopOnly: true },
+    { to: '/beranda', label: 'Beranda', icon: House },
     { to: '/', label: 'Kasir', icon: ReceiptText, end: true },
-    { to: '/asisten', label: 'Asisten', icon: MessageSquareText, desktopOnly: true },
-    { to: '/produk', label: 'Produk', icon: Package, badge: lowStock, badgeLabel: 'produk stoknya menipis' },
-    { to: '/utang', label: 'Utang', icon: NotebookPen, badge: debtors, badgeLabel: 'pelanggan berutang' },
-    { to: '/laporan', label: 'Laporan', icon: ChartColumn },
-    { to: '/qr-menu', label: 'Menu pesan sendiri', icon: QrCode, desktopOnly: true },
-    { to: '/kas', label: 'Buku kas', icon: Wallet, desktopOnly: true },
-    { to: '/rapor', label: 'Rapor usaha', icon: FileBadge, desktopOnly: true },
-    ...(showsSalesMap(settings) ? [{ to: '/peta', label: 'Peta jualan', icon: MapPinned, desktopOnly: true }] : []),
-    { to: '/pengaturan', label: 'Pengaturan', icon: Settings, desktopOnly: true },
-    // Di HP, menu tambahan dikumpulkan di satu halaman supaya navigasi bawah tetap lima tombol.
-    { to: '/lainnya', label: 'Lainnya', icon: LayoutGrid, mobileOnly: true },
+    { to: '/transaksi', label: 'Transaksi', icon: ArrowLeftRight, badge: debtors, badgeLabel: 'pelanggan berutang', section: 'transaksi' },
+    { to: '/produk', label: 'Data master', short: 'Data', icon: Database, badge: lowStock, badgeLabel: 'produk stoknya menipis', section: 'master' },
+    { to: '/laporan', label: 'Laporan', icon: ChartColumn, section: 'laporan' },
   ]
   // Mode kasir: menu pemilik disembunyikan, diganti satu tombol untuk membuka dengan PIN.
-  const allowed = isOwner ? nav : [...nav.filter((item) => !isOwnerRoute(item.to) && item.to !== '/lainnya'), { to: '/pengaturan', label: 'Pemilik', icon: LockKeyhole }]
-  const mobileNav = allowed.filter((item) => !item.desktopOnly || item.label === 'Pemilik')
-  const desktopNav = allowed.filter((item) => !item.mobileOnly)
+  const allowed = isOwner
+    ? nav
+    : [...nav.filter((item) => !isOwnerRoute(item.to)), { to: '/utang', label: 'Utang', icon: NotebookPen, badge: debtors, badgeLabel: 'pelanggan berutang' }, { to: '/pengaturan', label: 'Pemilik', icon: LockKeyhole }]
+  const mobileNav = allowed
+  const current = sectionOf(location.pathname)
+  const activeFor = (item, isActive) => isActive || (item.section && item.section === current)
+  const desktopNav = allowed
 
   return (
     <div className={`min-h-dvh lg:grid print:block ${slim ? 'lg:grid-cols-[84px_1fr]' : 'lg:grid-cols-[232px_1fr]'}`}>
@@ -97,7 +95,7 @@ export function AppShell({ children }) {
               aria-label={slim ? item.label : undefined}
               className={({ isActive }) =>
                 `relative flex min-h-11 items-center gap-3 rounded-xl font-semibold transition-colors ${slim ? 'justify-center' : 'px-3'} ${
-                  isActive ? 'bg-white text-rolling' : 'text-white/85 hover:bg-white/10'
+                  activeFor(item, isActive) ? 'bg-white text-rolling' : 'text-white/85 hover:bg-white/10'
                 }`
               }
             >
@@ -156,6 +154,7 @@ export function AppShell({ children }) {
           </div>
         )}
         <main id="konten" className="min-w-0 flex-1 px-4 pt-4 pb-28 lg:px-8 lg:pb-10 print:p-0">
+          {isOwner && <SectionTabs />}
           {children}
         </main>
 
@@ -171,17 +170,17 @@ export function AppShell({ children }) {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.75rem] font-semibold ${
-                  isActive ? 'text-rolling' : 'text-abu'
+                `relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.8rem] font-semibold ${
+                  activeFor(item, isActive) ? 'text-rolling' : 'text-abu'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <span className={`flex h-8 w-14 items-center justify-center rounded-full ${isActive ? 'bg-rolling-soft' : ''}`}>
+                  <span className={`flex h-8 w-14 items-center justify-center rounded-full ${activeFor(item, isActive) ? 'bg-rolling-soft' : ''}`}>
                     <item.icon size={20} aria-hidden="true" />
                   </span>
-                  {item.label}
+                  {item.short ?? item.label}
                   {item.badge > 0 && (
                     <span className="absolute top-1.5 left-1/2 ml-2.5">
                       <Badge count={item.badge} label={item.badgeLabel} />

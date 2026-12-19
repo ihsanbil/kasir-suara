@@ -9,7 +9,7 @@
  */
 
 /** Halaman yang bisa dibuka kasir. Selain ini hanya untuk pemilik. */
-export const KASIR_ROUTES = ['/', '/utang', '/lainnya']
+export const KASIR_ROUTES = ['/', '/utang', '/asisten', '/lainnya']
 
 export const isOwnerRoute = (path) => !KASIR_ROUTES.includes(path)
 
