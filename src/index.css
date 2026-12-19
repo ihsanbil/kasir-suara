@@ -222,6 +222,19 @@
     background: transparent;
   }
 }
+@keyframes muncul {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.muncul {
+  animation: muncul 360ms ease-out both;
+}
 @keyframes sheet-naik {
   from {
     transform: translateY(16px);

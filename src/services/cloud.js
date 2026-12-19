@@ -88,13 +88,13 @@ const deviceName = () => {
 
 export function explainAuthError(error) {
   const message = String(error?.message ?? error ?? '')
-  if (/invalid login credentials/i.test(message)) return 'Email atau kata sandi belum cocok.'
-  if (/email not confirmed/i.test(message)) return 'Email belum dikonfirmasi. Buka email dari Supabase lalu tekan tautan konfirmasinya.'
-  if (/already registered|already exists/i.test(message)) return 'Email ini sudah terdaftar. Tekan Masuk.'
-  if (/password/i.test(message) && /6/.test(message)) return 'Kata sandi minimal 6 karakter.'
-  if (/rate limit|too many/i.test(message)) return 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'
-  if (/fetch|network/i.test(message)) return 'Tidak ada internet. Data tetap aman di HP ini.'
-  return message || 'Terjadi kesalahan. Coba lagi.'
+  if (/invalid login credentials/i.test(message)) return 'Email atau kata sandinya belum cocok. Coba cek lagi ya.'
+  if (/email not confirmed/i.test(message)) return 'Emailnya belum dikonfirmasi. Buka email dari Wara, tekan tautannya, lalu masuk lagi.'
+  if (/already registered|already exists/i.test(message)) return 'Email ini sudah terdaftar. Langsung masuk saja ya.'
+  if (/password/i.test(message) && /6/.test(message)) return 'Kata sandinya minimal 6 huruf atau angka.'
+  if (/rate limit|too many/i.test(message)) return 'Kebanyakan percobaan. Tunggu beberapa menit, lalu coba lagi ya.'
+  if (/fetch|network/i.test(message)) return 'Internetnya sedang putus. Coba lagi sebentar, data di HP ini tetap aman.'
+  return message || 'Ada yang belum beres. Coba lagi ya.'
 }
 
 export async function signUp(email, password) {

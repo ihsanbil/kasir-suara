@@ -10,6 +10,7 @@ import { useSettings } from '../hooks/useSettings.jsx'
 import { useToast } from '../hooks/useToast.jsx'
 import { seedSampleData } from '../services/seed.js'
 import { speak } from '../hooks/speak.js'
+import { useCloud } from '../hooks/useCloud.js'
 
 const STEPS = 4
 
@@ -22,6 +23,7 @@ const STEPS = 4
 export function SetupWizard({ onNavigate }) {
   const { settings, update } = useSettings()
   const toast = useToast()
+  const cloud = useCloud()
   const products = useLiveQuery(() => db.products.toArray(), [])
   const [step, setStep] = useState(1)
   const [name, setName] = useState(settings.storeName === 'Warung Saya' ? '' : settings.storeName ?? '')
@@ -65,20 +67,21 @@ export function SetupWizard({ onNavigate }) {
   const back = () => setStep((s) => Math.max(1, s - 1))
 
   const titles = {
-    1: 'Apa nama usahamu?',
-    2: 'Usahanya seperti apa?',
-    3: 'Pasang QRIS toko',
-    4: productCount > 0 ? 'Barang siap dijual' : 'Masukkan barang jualan',
+    1: 'Halo! Nama warungmu apa?',
+    2: 'Jualannya seperti apa?',
+    3: 'Mau terima bayar QRIS?',
+    4: productCount > 0 ? 'Barangnya sudah siap' : 'Sekarang isi barang jualan',
   }
 
   return (
-    <Sheet open closeOnBackdrop={false} onClose={skipAll} title={titles[step]} description={`Pengaturan awal, langkah ${step} dari ${STEPS}`}>
+    <Sheet open closeOnBackdrop={false} onClose={skipAll} title={titles[step]} description={`Langkah ${step} dari ${STEPS}, sebentar saja kok`}>
       <div className="mb-5 flex gap-2" aria-hidden="true">
         {Array.from({ length: STEPS }, (_, i) => (
-          <span key={i} className={`h-2 flex-1 rounded-full ${i < step ? 'bg-rolling' : 'bg-garis'}`} />
+          <span key={i} className={`h-2 flex-1 rounded-full transition-colors duration-300 ${i < step ? 'bg-rolling' : 'bg-garis'}`} />
         ))}
       </div>
 
+      <div key={nota ? 'nota' : step} className="muncul">
       {step === 1 && (
         <form
           className="flex flex-col gap-4"
@@ -87,7 +90,7 @@ export function SetupWizard({ onNavigate }) {
             next()
           }}
         >
-          <p className="text-abu">Nama ini tercetak di struk dan pesan WhatsApp. Bisa diganti kapan saja di Pengaturan.</p>
+          <p className="text-abu">Nama ini muncul di struk dan pesan WhatsApp. Bisa diganti kapan saja kok.</p>
           <label htmlFor="setup-nama" className="sr-only">
             Nama usaha
           </label>
@@ -110,7 +113,7 @@ export function SetupWizard({ onNavigate }) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-bold">Huruf besar</span>
-              <span className="block text-kecil text-abu">{settings.largeText ? 'Menyala. Tulisan dibuat lebih besar.' : 'Ketuk kalau tulisan terasa kecil.'}</span>
+              <span className="block text-kecil text-abu">{settings.largeText ? 'Menyala. Tulisannya jadi lebih besar.' : 'Ketuk kalau tulisannya terasa kecil.'}</span>
             </span>
             <span className={`relative h-8 w-14 shrink-0 rounded-full ${settings.largeText ? 'bg-rolling' : 'bg-tepi'}`} aria-hidden="true">
               <span className={`absolute top-1 left-1 size-6 rounded-full bg-white transition-transform ${settings.largeText ? 'translate-x-6' : ''}`} />
@@ -125,7 +128,7 @@ export function SetupWizard({ onNavigate }) {
 
       {step === 2 && (
         <div className="flex flex-col gap-3">
-          <p className="text-abu">Pilih yang paling mirip. Aplikasi menyesuaikan menu dan contohnya.</p>
+          <p className="text-abu">Pilih yang paling mirip, nanti menu dan contohnya ikut menyesuaikan.</p>
           <ul className="flex flex-col gap-2.5">
             {Object.entries(BUSINESS_KINDS).map(([key, item]) => (
               <li key={key}>
@@ -184,7 +187,7 @@ export function SetupWizard({ onNavigate }) {
               <span>Sudah ada {productCount} barang di toko. Kamu bisa langsung jualan, atau tambah barang dari nota belanja.</span>
             </p>
           ) : (
-            <p className="text-abu">Cara paling cepat: foto nota belanja dari grosir. Barang, harga modal, dan stoknya langsung masuk tanpa diketik.</p>
+            <p className="text-abu">Paling gampang: foto nota belanja dari grosir. Nama barang, harga modal, dan stoknya langsung masuk, nggak perlu diketik.</p>
           )}
           <button type="button" className={`btn min-h-14 text-sedang ${productCount > 0 ? 'btn-quiet' : 'btn-primary'}`} disabled={busy} onClick={() => setNota(true)}>
             <FileScan size={20} aria-hidden="true" />
@@ -200,10 +203,12 @@ export function SetupWizard({ onNavigate }) {
                 <PackagePlus size={18} aria-hidden="true" />
                 Ketik barang satu per satu
               </button>
-              <button type="button" className="btn btn-ghost min-h-12" disabled={busy} onClick={() => finish('/pengaturan#akun')}>
-                <LogIn size={18} aria-hidden="true" />
-                Sudah punya akun? Ambil data dari akun
-              </button>
+              {!cloud.user && (
+                <button type="button" className="btn btn-ghost min-h-12" disabled={busy} onClick={() => finish('/pengaturan#akun')}>
+                  <LogIn size={18} aria-hidden="true" />
+                  Sudah punya akun? Ambil data dari akun
+                </button>
+              )}
             </>
           )}
           {productCount > 0 && (
@@ -227,6 +232,7 @@ export function SetupWizard({ onNavigate }) {
           }}
         />
       )}
+      </div>
     </Sheet>
   )
 }
