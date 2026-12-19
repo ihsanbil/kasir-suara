@@ -1,0 +1,406 @@
+import { useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Plus, Search, PackagePlus, Pencil, TriangleAlert, Package, History } from 'lucide-react'
+import { db, UNITS } from '../db/database.js'
+import { createProduct, updateProduct, deleteProduct, adjustStock, restockMany, isLowStock, stockHistory } from '../services/products.js'
+import { rupiah, formatNumber, formatDateTime } from '../lib/format.js'
+import { normalizeName } from '../lib/parser/normalize.js'
+import { pickBestTranscript } from '../lib/parser/index.js'
+import { useToast } from '../hooks/useToast.jsx'
+import { useSpeechRecognition } from '../hooks/useSpeechRecognition.js'
+import { useOnline } from '../hooks/useOnline.js'
+import { Sheet } from '../components/Sheet.jsx'
+import { Field, MoneyInput, Segmented, EmptyState } from '../components/ui.jsx'
+import { MicButton, CommandInput, Transcript } from '../components/Voice.jsx'
+import { VoiceConfirm } from '../components/VoiceConfirm.jsx'
+
+const EMPTY_FORM = { name: '', price: 0, cost: 0, stock: 0, minStock: 5, unit: 'pcs', category: '', aliases: '' }
+
+export default function ProdukPage() {
+  const products = useLiveQuery(() => db.products.orderBy('name').toArray(), [])
+  const [params, setParams] = useSearchParams()
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('semua')
+  const [editing, setEditing] = useState(params.get('tambah') ? 'new' : null)
+  const [restocking, setRestocking] = useState(null)
+  const [confirm, setConfirm] = useState(null)
+  const counter = useRef(0)
+  const toast = useToast()
+  const online = useOnline()
+
+  const handleStockCommand = (transcripts) => {
+    // Kata "stok masuk" ditambahkan di depan, jadi cukup sebut "indomie goreng dua puluh".
+    const best = pickBestTranscript(
+      transcripts.map((t) => (/^(stok masuk|tambah stok|restok)/i.test(t) ? t : `stok masuk ${t}`)),
+      products ?? [],
+    )
+    if (!best?.parsed.restocks.length) {
+      toast(`Tidak ada produk yang dikenali dari "${transcripts[0]}".`, { tone: 'error' })
+      return
+    }
+    counter.current += 1
+    const parsed = { ...best.parsed, items: [], removals: [], payment: null, clear: false }
+    setConfirm({ id: counter.current, transcript: transcripts[0], parsed })
+  }
+  const speech = useSpeechRecognition({ onResult: handleStockCommand })
+
+  const visible = useMemo(() => {
+    const q = normalizeName(query)
+    return (products ?? []).filter((p) => {
+      if (filter === 'menipis' && !isLowStock(p)) return false
+      if (!q) return true
+      return [p.name, p.category, ...(p.aliases ?? [])].some((s) => normalizeName(s).includes(q))
+    })
+  }, [products, query, filter])
+
+  if (products === undefined) return null
+  const lowCount = products.filter(isLowStock).length
+
+  const closeEditor = () => {
+    setEditing(null)
+    if (params.get('tambah')) setParams({}, { replace: true })
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-judul font-bold">Produk dan stok</h1>
+          <p className="text-abu">
+            {products.length} produk
+            {lowCount > 0 && <span className="font-semibold text-cabai">, {lowCount} stoknya menipis</span>}
+          </p>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
+          <Plus size={18} aria-hidden="true" />
+          Tambah produk
+        </button>
+      </div>
+
+      <section className="panel mt-5 p-4" aria-labelledby="judul-stok-cepat">
+        <h2 id="judul-stok-cepat" className="font-bold">
+          Catat stok masuk
+        </h2>
+        <p className="text-kecil text-abu">Sebut atau ketik nama barang dan jumlahnya, misalnya "indomie goreng dua puluh dan aqua satu dus".</p>
+        <div className="mt-3 flex items-center gap-3">
+          <MicButton speech={speech} disabled={!online} disabledReason="Input suara butuh internet." />
+          <CommandInput onSubmit={(text) => handleStockCommand([text])} placeholder="indomie goreng 20, telur 30" />
+        </div>
+        {(speech.listening || speech.error) && (
+          <div className="mt-2">
+            <Transcript speech={speech} idleText="" />
+          </div>
+        )}
+      </section>
+
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-abu" aria-hidden="true" />
+          <input
+            type="search"
+            className="input pl-10"
+            placeholder="Cari nama, kategori, atau nama lain"
+            aria-label="Cari produk"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <Segmented
+          label="Saring produk"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'semua', label: 'Semua' },
+            { value: 'menipis', label: `Stok menipis (${lowCount})` },
+          ]}
+        />
+      </div>
+
+      {products.length === 0 ? (
+        <div className="panel mt-4">
+          <EmptyState icon={Package} title="Belum ada produk" actions={
+            <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
+              <Plus size={18} aria-hidden="true" /> Tambah produk
+            </button>
+          }>
+            Masukkan barang dagangan beserta harga dan stoknya. Kasir suara akan mengenali nama-nama ini.
+          </EmptyState>
+        </div>
+      ) : visible.length === 0 ? (
+        <p className="mt-8 text-center text-abu">
+          {filter === 'menipis' ? 'Semua stok masih aman.' : `Tidak ada produk yang cocok dengan "${query}".`}
+        </p>
+      ) : (
+        <ul className="panel mt-4 divide-y divide-garis overflow-hidden">
+          {visible.map((product) => (
+            <ProductRow key={product.id} product={product} onEdit={() => setEditing(product)} onRestock={() => setRestocking(product)} />
+          ))}
+        </ul>
+      )}
+
+      {editing && (
+        <ProductForm
+          product={editing === 'new' ? null : editing}
+          categories={[...new Set(products.map((p) => p.category))]}
+          onClose={closeEditor}
+          onSaved={(message) => {
+            toast(message)
+            closeEditor()
+          }}
+        />
+      )}
+
+      {restocking && (
+        <RestockSheet
+          product={restocking}
+          onClose={() => setRestocking(null)}
+          onSaved={(qty) => {
+            toast(`Stok ${restocking.name} ditambah ${formatNumber(qty)} ${restocking.unit}`)
+            setRestocking(null)
+          }}
+        />
+      )}
+
+      <VoiceConfirm
+        result={confirm}
+        onClose={() => setConfirm(null)}
+        onRetry={() => {
+          setConfirm(null)
+          if (online) speech.start()
+        }}
+        onApply={async (parsed) => {
+          await restockMany(parsed.restocks.map((r) => ({ productId: r.product.id, qty: r.qty ?? 1 })))
+          toast(`Stok masuk dicatat untuk ${parsed.restocks.length} produk`)
+          setConfirm(null)
+        }}
+      />
+    </div>
+  )
+}
+
+function ProductRow({ product, onEdit, onRestock }) {
+  const low = isLowStock(product)
+  const margin = product.cost ? product.price - product.cost : null
+  return (
+    <li className="flex items-center gap-3 px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-2 font-semibold">
+          <span className="truncate">{product.name}</span>
+          {low && <TriangleAlert size={16} className="shrink-0 text-cabai" aria-label="Stok menipis" />}
+        </p>
+        <p className="text-kecil text-abu">
+          {product.category}
+          {product.aliases?.length > 0 && <span>, dikenali juga sebagai {product.aliases.slice(0, 3).join(', ')}</span>}
+        </p>
+      </div>
+      <div className="hidden text-right sm:block">
+        <p className="font-semibold">{rupiah(product.price)}</p>
+        {margin !== null && <p className="text-kecil text-abu">untung {rupiah(margin)}</p>}
+      </div>
+      <div className="w-24 text-right">
+        <p className={`font-bold ${low || product.stock <= 0 ? 'text-cabai' : ''}`}>{formatNumber(product.stock)}</p>
+        <p className="text-kecil text-abu">{product.unit}</p>
+      </div>
+      <div className="flex">
+        <button type="button" className="icon-btn text-rolling" onClick={onRestock} aria-label={`Tambah stok ${product.name}`} title="Tambah stok">
+          <PackagePlus size={20} aria-hidden="true" />
+        </button>
+        <button type="button" className="icon-btn" onClick={onEdit} aria-label={`Ubah ${product.name}`} title="Ubah">
+          <Pencil size={18} aria-hidden="true" />
+        </button>
+      </div>
+    </li>
+  )
+}
+
+function ProductForm({ product, categories, onClose, onSaved }) {
+  const [form, setForm] = useState(() =>
+    product ? { ...product, aliases: (product.aliases ?? []).join(', ') } : EMPTY_FORM,
+  )
+  const [error, setError] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const history = useLiveQuery(() => (product ? stockHistory(product.id) : []), [product?.id], [])
+  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
+
+  const submit = async (e) => {
+    e.preventDefault()
+    try {
+      if (product) {
+        await updateProduct(product.id, form)
+        onSaved(`${form.name} disimpan`)
+      } else {
+        await createProduct(form)
+        onSaved(`${form.name} ditambahkan`)
+      }
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={product ? `Ubah ${product.name}` : 'Tambah produk'}
+      footer={
+        <div className="flex gap-2">
+          {product &&
+            (confirmDelete ? (
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={async () => {
+                  await deleteProduct(product.id)
+                  onSaved(`${product.name} dihapus`)
+                }}
+              >
+                Ya, hapus
+              </button>
+            ) : (
+              <button type="button" className="btn btn-danger" onClick={() => setConfirmDelete(true)}>
+                Hapus
+              </button>
+            ))}
+          <button type="submit" form="form-produk" className="btn btn-primary flex-1">
+            {product ? 'Simpan perubahan' : 'Tambah produk'}
+          </button>
+        </div>
+      }
+    >
+      <form id="form-produk" onSubmit={submit} className="grid grid-cols-2 gap-4" noValidate>
+        {error && (
+          <p role="alert" className="col-span-2 rounded-xl bg-cabai-soft px-4 py-3 text-kecil font-semibold text-cabai">
+            {error}
+          </p>
+        )}
+        {confirmDelete && (
+          <p role="alert" className="col-span-2 rounded-xl bg-cabai-soft px-4 py-3 text-kecil text-cabai">
+            Produk dan riwayat stoknya akan dihapus. Transaksi lama tetap tersimpan.
+          </p>
+        )}
+        <Field label="Nama produk" className="col-span-2">
+          {(props) => (
+            <input {...props} className="input" value={form.name} onChange={(e) => set('name')(e.target.value)} placeholder="Misalnya Es Teh" autoFocus={!product} required />
+          )}
+        </Field>
+        <Field label="Harga jual">
+          {(props) => <MoneyInput {...props} value={form.price} onChange={set('price')} placeholder="0" />}
+        </Field>
+        <Field label="Harga modal" hint="Untuk menghitung laba. Boleh dikosongkan.">
+          {(props) => <MoneyInput {...props} value={form.cost} onChange={set('cost')} placeholder="0" />}
+        </Field>
+        <Field label="Stok sekarang">
+          {(props) => (
+            <input {...props} type="number" inputMode="decimal" className="input" value={form.stock} onChange={(e) => set('stock')(e.target.value)} />
+          )}
+        </Field>
+        <Field label="Ingatkan bila stok di bawah">
+          {(props) => (
+            <input {...props} type="number" inputMode="numeric" min="0" className="input" value={form.minStock} onChange={(e) => set('minStock')(e.target.value)} />
+          )}
+        </Field>
+        <Field label="Satuan">
+          {(props) => (
+            <select {...props} className="input" value={form.unit} onChange={(e) => set('unit')(e.target.value)}>
+              {UNITS.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Kategori">
+          {(props) => (
+            <>
+              <input {...props} className="input" list="daftar-kategori" value={form.category} onChange={(e) => set('category')(e.target.value)} placeholder="Minuman" />
+              <datalist id="daftar-kategori">
+                {categories.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </>
+          )}
+        </Field>
+        <Field
+          label="Nama lain yang sering diucapkan"
+          hint="Pisahkan dengan koma. Contoh untuk Es Teh: teh es, es teh manis."
+          className="col-span-2"
+        >
+          {(props) => (
+            <input {...props} className="input" value={form.aliases} onChange={(e) => set('aliases')(e.target.value)} placeholder="teh es, es teh manis" />
+          )}
+        </Field>
+      </form>
+
+      {product && history.length > 0 && (
+        <section className="mt-6" aria-labelledby="judul-riwayat">
+          <h3 id="judul-riwayat" className="mb-2 flex items-center gap-2 font-bold">
+            <History size={18} aria-hidden="true" /> Riwayat stok
+          </h3>
+          <ul className="divide-y divide-garis rounded-xl bg-kertas ring-1 ring-garis">
+            {history.map((move) => (
+              <li key={move.id} className="flex items-center justify-between gap-3 px-3 py-2 text-kecil">
+                <span>
+                  <span className="block font-semibold">{move.reason}</span>
+                  <span className="text-abu">{formatDateTime(move.createdAt)}</span>
+                </span>
+                <span className={`font-bold ${move.delta < 0 ? 'text-cabai' : 'text-rolling'}`}>
+                  {move.delta > 0 ? '+' : ''}
+                  {formatNumber(move.delta)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </Sheet>
+  )
+}
+
+function RestockSheet({ product, onClose, onSaved }) {
+  const [qty, setQty] = useState('')
+  const amount = Number(qty)
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={`Stok masuk ${product.name}`}
+      description={`Stok sekarang ${formatNumber(product.stock)} ${product.unit}`}
+      footer={
+        <button
+          type="submit"
+          form="form-restok"
+          className="btn btn-primary w-full"
+          disabled={!amount}
+        >
+          Tambah stok
+        </button>
+      }
+    >
+      <form
+        id="form-restok"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (!amount) return
+          await adjustStock(product.id, amount, 'Stok masuk')
+          onSaved(amount)
+        }}
+      >
+        <Field label={`Jumlah masuk (${product.unit})`} hint={amount ? `Stok menjadi ${formatNumber(product.stock + amount)} ${product.unit}` : undefined}>
+          {(props) => (
+            <input {...props} type="number" inputMode="decimal" className="input text-sedang" value={qty} onChange={(e) => setQty(e.target.value)} autoFocus placeholder="0" />
+          )}
+        </Field>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {[5, 10, 12, 24, 50].map((n) => (
+            <button key={n} type="button" className="btn btn-quiet min-h-10 px-3" onClick={() => setQty(String(n))}>
+              +{n}
+            </button>
+          ))}
+        </div>
+      </form>
+    </Sheet>
+  )
+}

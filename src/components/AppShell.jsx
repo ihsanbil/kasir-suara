@@ -1,0 +1,147 @@
+import { NavLink } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff } from 'lucide-react'
+import { db } from '../db/database.js'
+import { isLowStock } from '../services/products.js'
+import { groupDebts } from '../services/debts.js'
+import { useOnline } from '../hooks/useOnline.js'
+import { useSettings } from '../hooks/useSettings.jsx'
+import { formatDateLong } from '../lib/format.js'
+
+/**
+ * Kerangka halaman: kepala, navigasi bawah di HP, dan rel samping di layar lebar.
+ * Navigasi menampilkan lencana jumlah stok menipis dan pelanggan yang berutang.
+ */
+export function AppShell({ children }) {
+  const online = useOnline()
+  const { settings } = useSettings()
+  const lowStock = useLiveQuery(async () => (await db.products.toArray()).filter(isLowStock).length, [], 0)
+  const debtors = useLiveQuery(
+    async () => groupDebts(await db.transactions.where('status').equals('utang').toArray()).length,
+    [],
+    0,
+  )
+
+  const nav = [
+    { to: '/', label: 'Kasir', icon: ReceiptText, end: true },
+    { to: '/produk', label: 'Produk', icon: Package, badge: lowStock, badgeLabel: 'produk stoknya menipis' },
+    { to: '/laporan', label: 'Laporan', icon: ChartColumn },
+    { to: '/utang', label: 'Utang', icon: NotebookPen, badge: debtors, badgeLabel: 'pelanggan berutang' },
+    { to: '/pengaturan', label: 'Atur', icon: Settings },
+  ]
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
+      <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-kertas focus:px-4 focus:py-2">
+        Lompat ke konten
+      </a>
+
+      {/* Rel samping, hanya di layar lebar */}
+      <aside className="sticky top-0 hidden h-dvh flex-col bg-rolling px-4 py-6 text-white lg:flex">
+        <Brand storeName={settings.storeName} />
+        <nav className="mt-8 flex flex-col gap-1" aria-label="Menu utama">
+          {nav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold transition-colors ${
+                  isActive ? 'bg-white text-rolling' : 'text-white/85 hover:bg-white/10'
+                }`
+              }
+            >
+              <item.icon size={20} aria-hidden="true" />
+              <span className="flex-1">{item.label === 'Atur' ? 'Pengaturan' : item.label}</span>
+              <Badge count={item.badge} label={item.badgeLabel} />
+            </NavLink>
+          ))}
+        </nav>
+        <p className="mt-auto text-kecil text-white/70">Data tersimpan di perangkat ini.</p>
+      </aside>
+
+      <div className="flex min-h-dvh flex-col">
+        <header className="sticky top-0 z-20 flex items-center gap-3 bg-rolling px-4 py-3 text-white lg:hidden">
+          <Brand storeName={settings.storeName} compact />
+          {!online && <OfflinePill />}
+        </header>
+        <div className="hidden items-center justify-between px-8 pt-6 lg:flex">
+          <p className="text-abu">{formatDateLong(new Date())}</p>
+          {!online && <OfflinePill dark />}
+        </div>
+
+        <main id="konten" className="flex-1 px-4 pt-4 pb-28 lg:px-8 lg:pb-10">
+          {children}
+        </main>
+
+        {/* Navigasi bawah, hanya di HP */}
+        <nav
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-garis bg-kertas pb-[env(safe-area-inset-bottom)] lg:hidden"
+          aria-label="Menu utama"
+        >
+          {nav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.75rem] font-semibold ${
+                  isActive ? 'text-rolling' : 'text-abu'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className={`flex h-8 w-14 items-center justify-center rounded-full ${isActive ? 'bg-rolling-soft' : ''}`}>
+                    <item.icon size={20} aria-hidden="true" />
+                  </span>
+                  {item.label}
+                  {item.badge > 0 && (
+                    <span className="absolute top-1.5 left-1/2 ml-2.5">
+                      <Badge count={item.badge} label={item.badgeLabel} />
+                    </span>
+                  )}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+    </div>
+  )
+}
+
+function Brand({ storeName, compact = false }) {
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <img src="/icon.svg" alt="" className={compact ? 'size-9' : 'size-11'} />
+      <div className="min-w-0">
+        <p className="truncate font-bold leading-tight">{storeName}</p>
+        <p className="text-kecil text-white/75">Kasir Suara</p>
+      </div>
+    </div>
+  )
+}
+
+function Badge({ count, label }) {
+  if (!count) return null
+  return (
+    <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-cabai px-1.5 text-[0.7rem] leading-5 font-bold text-white">
+      {count}
+      <span className="sr-only"> {label}</span>
+    </span>
+  )
+}
+
+function OfflinePill({ dark = false }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-kecil font-semibold ${
+        dark ? 'bg-tinta text-white' : 'bg-white/15 text-white'
+      }`}
+    >
+      <WifiOff size={14} aria-hidden="true" />
+      Offline
+    </span>
+  )
+}

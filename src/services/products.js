@@ -1,0 +1,100 @@
+/**
+ * Layanan produk: tambah, ubah, hapus, dan mutasi stok.
+ * Setiap perubahan stok selalu dicatat di tabel stockMoves supaya bisa dilacak.
+ */
+import { db } from '../db/database.js'
+
+/** Membersihkan dan memvalidasi isian formulir produk. Melempar Error berisi pesan untuk pengguna. */
+export function sanitizeProduct(input) {
+  const name = String(input.name ?? '').trim()
+  if (!name) throw new Error('Nama produk wajib diisi.')
+  const price = Math.round(Number(input.price))
+  if (!Number.isFinite(price) || price <= 0) throw new Error('Harga jual harus lebih dari nol.')
+  const cost = Math.round(Number(input.cost) || 0)
+  if (cost < 0) throw new Error('Harga modal tidak boleh negatif.')
+  const stock = Number(input.stock) || 0
+  const minStock = Math.max(0, Number(input.minStock) || 0)
+
+  // Alias ditulis dipisah koma. Duplikat dan alias yang sama dengan nama dibuang.
+  const aliasSource = Array.isArray(input.aliases) ? input.aliases : String(input.aliases ?? '').split(',')
+  const aliases = [...new Set(aliasSource.map((a) => a.trim().toLowerCase()).filter(Boolean))].filter(
+    (a) => a !== name.toLowerCase(),
+  )
+
+  return {
+    name,
+    price,
+    cost,
+    stock,
+    minStock,
+    unit: input.unit || 'pcs',
+    category: String(input.category ?? '').trim() || 'Lainnya',
+    aliases,
+  }
+}
+
+export async function createProduct(input) {
+  const data = sanitizeProduct(input)
+  const now = Date.now()
+  return db.transaction('rw', db.products, db.stockMoves, async () => {
+    const id = await db.products.add({ ...data, createdAt: now, updatedAt: now })
+    if (data.stock) {
+      await db.stockMoves.add({ productId: id, delta: data.stock, reason: 'Stok awal', createdAt: now })
+    }
+    return id
+  })
+}
+
+/**
+ * Mengubah produk. Kalau stok ikut diubah lewat formulir, selisihnya dicatat
+ * sebagai koreksi supaya riwayat stok tetap utuh.
+ */
+export async function updateProduct(id, input) {
+  const data = sanitizeProduct(input)
+  return db.transaction('rw', db.products, db.stockMoves, async () => {
+    const previous = await db.products.get(id)
+    if (!previous) throw new Error('Produk tidak ditemukan.')
+    const now = Date.now()
+    const delta = data.stock - previous.stock
+    await db.products.update(id, { ...data, updatedAt: now })
+    if (delta !== 0) {
+      await db.stockMoves.add({ productId: id, delta, reason: 'Koreksi stok', createdAt: now })
+    }
+  })
+}
+
+export async function deleteProduct(id) {
+  // Transaksi lama menyimpan salinan nama dan harga, jadi produk aman dihapus.
+  return db.transaction('rw', db.products, db.stockMoves, async () => {
+    await db.products.delete(id)
+    await db.stockMoves.where('productId').equals(id).delete()
+  })
+}
+
+/** Menambah atau mengurangi stok beserta alasannya. */
+export async function adjustStock(productId, delta, reason = 'Stok masuk') {
+  if (!delta) return
+  return db.transaction('rw', db.products, db.stockMoves, async () => {
+    const product = await db.products.get(productId)
+    if (!product) throw new Error('Produk tidak ditemukan.')
+    const now = Date.now()
+    await db.products.update(productId, { stock: product.stock + delta, updatedAt: now })
+    await db.stockMoves.add({ productId, delta, reason, createdAt: now })
+  })
+}
+
+/** Stok masuk untuk beberapa produk sekaligus (dari perintah suara). */
+export async function restockMany(rows) {
+  return db.transaction('rw', db.products, db.stockMoves, async () => {
+    for (const { productId, qty } of rows) await adjustStock(productId, qty, 'Stok masuk')
+  })
+}
+
+export function stockHistory(productId, limit = 20) {
+  return db.stockMoves.where('productId').equals(productId).reverse().limit(limit).toArray()
+}
+
+/** Produk dengan stok di bawah atau sama dengan batas minimum. */
+export function isLowStock(product) {
+  return product.minStock > 0 && product.stock <= product.minStock
+}
