@@ -221,7 +221,7 @@ export default function PengaturanPage() {
           <ShieldCheck size={18} aria-hidden="true" /> Data
         </h2>
         <p className="mb-4 text-kecil text-abu">
-          Semua data tersimpan di browser perangkat ini saja, tidak dikirim ke server mana pun. Simpan cadangan secara berkala, terutama sebelum
+          Data tersimpan di browser perangkat ini. Tanpa akun, data tidak dikirim ke mana pun; kalau masuk ke akun, salinannya juga disimpan online. Simpan cadangan secara berkala, terutama sebelum
           ganti HP atau menghapus data browser.
         </p>
         <div className="flex flex-wrap gap-2">
