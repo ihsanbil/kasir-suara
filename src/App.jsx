@@ -1,6 +1,9 @@
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useSettings } from './hooks/useSettings.jsx'
 import { SetupWizard } from './components/SetupWizard.jsx'
+import { OwnerGate } from './components/OwnerGate.jsx'
+import { useRole } from './hooks/useRole.js'
+import { isOwnerRoute } from './lib/roles.js'
 import LainnyaPage from './pages/LainnyaPage.jsx'
 import { ErrorBoundary } from './components/ErrorBoundary.jsx'
 import { AppShell } from './components/AppShell.jsx'
@@ -22,6 +25,7 @@ export default function App() {
   const location = useLocation()
   const navigate = useNavigate()
   const { settings, ready } = useSettings()
+  const { isOwner } = useRole()
   // Struk digital dibuka oleh pembeli, jadi tampil tanpa menu kasir.
   if (location.pathname === '/struk') return <StrukDigitalPage />
   // Menu pesan sendiri dan tagihan juga dibuka oleh pembeli di HP-nya.
@@ -33,6 +37,10 @@ export default function App() {
       {/* Saat pertama dibuka, jendela pengaturan awal muncul di atas kasir. */}
       {!settings.setupDone && <SetupWizard onNavigate={(to) => navigate(to, { replace: true })} />}
       <ErrorBoundary key={location.pathname}>
+      {/* Mode kasir: halaman pemilik diganti layar PIN. */}
+      {!isOwner && isOwnerRoute(location.pathname) ? (
+        <OwnerGate />
+      ) : (
       <Routes>
         <Route path="/" element={<KasirPage />} />
         <Route path="/asisten" element={<AsistenPage />} />
@@ -47,6 +55,7 @@ export default function App() {
         <Route path="/pengaturan" element={<PengaturanPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      )}
       </ErrorBoundary>
     </AppShell>
   )

@@ -32,6 +32,7 @@ import { EmptyState } from '../components/ui.jsx'
 import { HandsFree } from '../components/HandsFree.jsx'
 import { QrScanner } from '../components/QrScanner.jsx'
 import { decodeOrder, matchOrder } from '../lib/selfOrder.js'
+import { useRole } from '../hooks/useRole.js'
 
 const EXAMPLES = ['dua es teh sama satu indomie goreng', 'tiga gorengan, bayar dua puluh ribu', 'hapus kopi', 'omzet hari ini berapa?']
 
@@ -43,6 +44,7 @@ export default function KasirPage() {
   // Struk dan pembayaran hanya dirender di satu tempat: kolom kanan atau lembar bawah.
   const wide = useMediaQuery('(min-width: 1024px)')
   const { settings } = useSettings()
+  const { isOwner } = useRole()
   const toast = useToast()
   const navigate = useNavigate()
 
@@ -278,7 +280,7 @@ export default function KasirPage() {
             <CommandInput onSubmit={(text) => handleTranscripts([text])} />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            {EXAMPLES.map((example) => (
+            {(isOwner ? EXAMPLES : EXAMPLES.slice(0, 3)).map((example) => (
               <button
                 key={example}
                 type="button"

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldCheck, Printer, MessageSquareText, Type, Check, RotateCcw } from 'lucide-react'
 import { BUSINESS_KINDS } from '../lib/business.js'
 import { QrisSettings } from '../components/QrisSettings.jsx'
+import { OwnerPinSettings } from '../components/OwnerPinSettings.jsx'
 import { SpeechTest } from '../components/SpeechTest.jsx'
 import { isInAppBrowser } from '../hooks/micConflict.js'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -124,6 +125,8 @@ export default function PengaturanPage() {
       </section>
 
       <QrisSettings />
+
+      <OwnerPinSettings />
 
       <section className="panel p-5" aria-labelledby="judul-printer">
         <h2 id="judul-printer" className="mb-1 flex items-center gap-2 font-bold">

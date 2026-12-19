@@ -57,6 +57,7 @@ Di warung, pencatatan penjualan sering dilewati karena tangan sibuk melayani pem
 | Data aman di perangkat | Cadangan dan pemulihan JSON, ekspor transaksi ke CSV. |
 | Bisa dipasang dan offline | PWA: bisa dipasang di layar utama HP dan tetap jalan tanpa internet. |
 | Pengingat | Lonceng di kepala aplikasi mengumpulkan hal yang perlu diurus dari catatan toko sendiri: stok habis atau hampir habis, utang lebih dari seminggu, target tercapai, kasir belum ditutup, dan cadangan data. |
+| Pemilik dan kasir | Pemilik memasang PIN 4 sampai 6 angka di Pengaturan. Sejak itu aplikasi terbuka dalam mode kasir: kasir bisa jualan dan mencatat utang, sedangkan laporan, produk dan harga, Buku kas, Rapor, Asisten, dan Pengaturan perlu PIN. PIN disimpan sebagai sidik SHA-256 bergaram, salah lima kali harus menunggu, dan kode cadangan melepas PIN bila pemilik lupa. |
 | Ramah pemula | Jendela pengaturan awal empat langkah saat aplikasi pertama dibuka (nama usaha dan huruf besar, jenis usaha, pasang QRIS, lalu masukkan barang lewat foto nota atau contoh warung), bisa diulang dari Pengaturan, menu menyesuaikan jenis usaha, huruf besar, dan spektrum suara yang bergerak saat aplikasi mendengar. |
 
 ## Alur program
@@ -220,6 +221,7 @@ Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih d
 - Pembaca nota bisa salah membaca tulisan buram atau tulisan tangan. Karena itu setiap baris diperiksa pemilik dulu, dan tebakan yang kurang yakin tidak langsung dicentang. Pertama kali dipakai, mesin baca nota diunduh sekitar 5 MB.
 - Pesanan lewat QR memakai daftar menu saat poster dicetak. Kalau barang atau harga berubah, cetak ulang posternya; harga akhir selalu mengikuti kasir.
 - Aplikasi web tidak boleh mengirim WhatsApp sendiri di latar belakang, dan jalur otomatis penuh (WhatsApp Business API) berbayar. Karena itu pengingat jatuh tempo menyiapkan pesannya, lalu pemilik menekan Kirim di WhatsApp. Pengingat muncul saat aplikasi dibuka.
+- PIN pemilik adalah kunci untuk karyawan di warung, bukan pengaman data. Data tetap tersimpan di browser HP, jadi orang yang paham browser masih bisa membukanya.
 - QRIS bernominal tidak bisa memastikan uang sudah masuk, karena aplikasi web tidak boleh membaca notifikasi HP. Kasir tetap mengecek notifikasi di aplikasi QRIS sebelum menyimpan transaksi.
 
 ## Rencana pengembangan

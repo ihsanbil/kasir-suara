@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { DesktopSiteHint } from './DesktopSiteHint.jsx'
 import { NavLink } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid, QrCode } from 'lucide-react'
+import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid, QrCode, LockKeyhole, LockKeyholeOpen } from 'lucide-react'
 import { db } from '../db/database.js'
 import { isLowStock } from '../services/products.js'
 import { groupDebts } from '../services/debts.js'
@@ -12,6 +12,8 @@ import { formatDateLong } from '../lib/format.js'
 import { startTracking, stopTracking } from '../services/location.js'
 import { showsSalesMap } from '../lib/business.js'
 import { NotificationBell } from './NotificationBell.jsx'
+import { useRole, lockOwner } from '../hooks/useRole.js'
+import { isOwnerRoute } from '../lib/roles.js'
 
 /**
  * Kerangka halaman: kepala, navigasi bawah di HP, dan rel samping di layar lebar.
@@ -20,6 +22,7 @@ import { NotificationBell } from './NotificationBell.jsx'
 export function AppShell({ children }) {
   const online = useOnline()
   const { settings } = useSettings()
+  const { pinSet, isOwner } = useRole()
   // Pedagang keliling: pantau lokasi selama aplikasi terbuka, hanya bila dinyalakan.
   useEffect(() => {
     if (!settings.trackLocation) return undefined
@@ -47,8 +50,10 @@ export function AppShell({ children }) {
     // Di HP, menu tambahan dikumpulkan di satu halaman supaya navigasi bawah tetap lima tombol.
     { to: '/lainnya', label: 'Lainnya', icon: LayoutGrid, mobileOnly: true },
   ]
-  const mobileNav = nav.filter((item) => !item.desktopOnly)
-  const desktopNav = nav.filter((item) => !item.mobileOnly)
+  // Mode kasir: menu pemilik disembunyikan, diganti satu tombol untuk membuka dengan PIN.
+  const allowed = isOwner ? nav : [...nav.filter((item) => !isOwnerRoute(item.to) && item.to !== '/lainnya'), { to: '/pengaturan', label: 'Pemilik', icon: LockKeyhole }]
+  const mobileNav = allowed.filter((item) => !item.desktopOnly || item.label === 'Pemilik')
+  const desktopNav = allowed.filter((item) => !item.mobileOnly)
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr] print:block">
@@ -84,12 +89,14 @@ export function AppShell({ children }) {
         <header className="sticky top-0 z-20 flex items-center gap-3 bg-rolling px-4 py-3 text-white lg:hidden print:hidden">
           <Brand storeName={settings.storeName} compact />
           {!online && <OfflinePill />}
+          {pinSet && <RoleButton isOwner={isOwner} dark />}
           <NotificationBell dark />
         </header>
         <div className="hidden items-center justify-between px-8 pt-6 lg:flex print:hidden">
           <p className="text-abu">{formatDateLong(new Date())}</p>
           <div className="flex items-center gap-3">
             {!online && <OfflinePill dark />}
+            {pinSet && <RoleButton isOwner={isOwner} />}
             <NotificationBell />
           </div>
         </div>
@@ -101,7 +108,8 @@ export function AppShell({ children }) {
 
         {/* Navigasi bawah, hanya di HP */}
         <nav
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-garis bg-kertas pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
+          style={{ gridTemplateColumns: `repeat(${mobileNav.length}, minmax(0, 1fr))` }}
+          className="fixed inset-x-0 bottom-0 z-30 grid border-t border-garis bg-kertas pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
           aria-label="Menu utama"
         >
           {mobileNav.map((item) => (
@@ -133,6 +141,28 @@ export function AppShell({ children }) {
         </nav>
       </div>
     </div>
+  )
+}
+
+/** Pemilik yang sedang terbuka bisa mengunci kembali ke mode kasir; kasir melihat labelnya. */
+function RoleButton({ isOwner, dark = false }) {
+  if (!isOwner) {
+    return (
+      <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-kecil font-semibold ${dark ? 'bg-white/15 text-white' : 'bg-lantai text-tinta'}`}>
+        <LockKeyhole size={14} aria-hidden="true" />
+        Mode kasir
+      </span>
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={lockOwner}
+      className={`flex min-h-10 items-center gap-1.5 rounded-full px-3 text-kecil font-semibold ${dark ? 'bg-white/15 text-white' : 'bg-kertas text-tinta ring-1 ring-garis'}`}
+    >
+      <LockKeyholeOpen size={16} aria-hidden="true" />
+      {dark ? 'Kunci' : 'Kunci ke mode kasir'}
+    </button>
   )
 }
 
