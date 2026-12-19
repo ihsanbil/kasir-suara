@@ -66,3 +66,17 @@ export function billMessage({ storeName, customer, total, url, hasQris }) {
   const pay = hasQris ? 'Rinciannya, dan QRIS untuk membayar langsung, ada di tautan ini:' : 'Rinciannya ada di tautan ini:'
   return `${greeting} ini catatan belanja di ${storeName} yang belum dibayar, totalnya Rp${formatNumber(total)}. ${pay}\n${url}\n\nTerima kasih.`
 }
+
+/**
+ * Nota yang dikirim ke WhatsApp. Bila transaksinya masih utang, nota ditambah
+ * tautan bayar: halaman itu menampilkan QRIS dengan nominal utangnya, karena
+ * tautan WhatsApp hanya bisa membawa teks, bukan gambar.
+ */
+export function receiptWithPayment({ text, transaction, storeName, qris = '', origin }) {
+  if (transaction?.status !== 'utang') return text
+  const url = billUrl({ storeName, customer: transaction.customer, transactions: [transaction], qris }, origin)
+  const how = qris
+    ? 'Bayar lewat QRIS (nominal sudah terisi, simpan gambarnya lalu bayar dari e-wallet atau m-banking):'
+    : 'Rincian utang:'
+  return `${text}\n\n${how}\n${url}`
+}

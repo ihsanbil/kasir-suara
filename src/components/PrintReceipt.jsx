@@ -10,6 +10,7 @@ import { bluetoothSupported, printBytes, printerErrorMessage, connectedPrinterNa
 import { useSettings } from '../hooks/useSettings.jsx'
 import { useToast } from '../hooks/useToast.jsx'
 import { receiptMessage } from '../lib/share.js'
+import { receiptWithPayment } from '../lib/billing.js'
 
 /**
  * Tombol cetak dan kirim struk. Ada tiga jalan:
@@ -96,7 +97,14 @@ export function PrintReceipt({ transaction, compact = false }) {
         title="Kirim nota ke WhatsApp"
         description={`Total ${new Intl.NumberFormat('id-ID').format(transaction.total)} rupiah`}
       >
-        {waOpen && <SendReceiptWa transaction={transaction} text={receiptMessage(lines)} onDone={() => setWaOpen(false)} />}
+        {waOpen && <SendReceiptWa transaction={transaction} text={receiptWithPayment({
+              text: receiptMessage(lines),
+              transaction,
+              storeName: settings.storeName,
+              qris: settings.qrisPayload || '',
+              origin: window.location.origin,
+            })}
+            needsQris={transaction.status === 'utang' && !settings.qrisPayload} onDone={() => setWaOpen(false)} />}
       </Sheet>
       {printing &&
         createPortal(

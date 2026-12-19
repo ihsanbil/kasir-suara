@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { billMessage, decodeBill, describeItems, encodeBill } from './billing.js'
+import { billMessage, decodeBill, describeItems, encodeBill, receiptWithPayment } from './billing.js'
 
 const transactions = [
   { createdAt: Date.UTC(2026, 11, 10, 3), total: 13000, items: [{ name: 'Es Teh', qty: 2 }, { name: 'Indomie Goreng', qty: 1 }] },
@@ -30,5 +30,21 @@ describe('tagihan utang lewat tautan', () => {
     expect(text).toContain('Halo Pak Budi,')
     expect(text).toContain('Rp40.000')
     expect(text).toContain('https://x/tagihan#a')
+  })
+})
+
+describe('nota utang ke WhatsApp', () => {
+  const trx = { createdAt: 1797661000000, status: 'utang', customer: 'Bilhaq', total: 22000, items: [{ qty: 2, name: 'Es teh' }] }
+  it('menambah tautan bayar QRIS bila masih utang', () => {
+    const out = receiptWithPayment({ text: 'NOTA', transaction: trx, storeName: 'Warung', qris: '000201abc', origin: 'https://x.app' })
+    expect(out).toContain('NOTA')
+    expect(out).toContain('Bayar lewat QRIS')
+    const code = out.split('/tagihan#')[1]
+    const bill = decodeBill(code)
+    expect(bill.total).toBe(22000)
+    expect(bill.qris).toBe('000201abc')
+  })
+  it('nota lunas tidak diubah', () => {
+    expect(receiptWithPayment({ text: 'NOTA', transaction: { ...trx, status: 'lunas' }, storeName: 'W', origin: 'https://x.app' })).toBe('NOTA')
   })
 })

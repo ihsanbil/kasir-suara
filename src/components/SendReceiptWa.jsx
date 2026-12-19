@@ -12,7 +12,7 @@ import { shareText } from '../lib/share.js'
  * terbuka langsung ke nomor itu dengan nota yang sudah terisi. Pembeli yang
  * namanya tercatat dan pernah memberi nomor tidak perlu diketik ulang.
  */
-export function SendReceiptWa({ transaction, text, onDone }) {
+export function SendReceiptWa({ transaction, text, needsQris = false, onDone }) {
   const { settings } = useSettings()
   const toast = useToast()
   const key = contactKey(transaction.customer)
@@ -56,6 +56,13 @@ export function SendReceiptWa({ transaction, text, onDone }) {
           />
         )}
       </Field>
+      {transaction.status === 'utang' && (
+        <p className="text-kecil text-abu">
+          {needsQris
+            ? 'Nota utang ini membawa tautan rincian utang. Pasang QRIS toko di Pengaturan supaya pembeli juga bisa langsung bayar dari tautan itu.'
+            : 'Nota utang ini membawa tautan bayar QRIS dengan nominal yang sudah terisi.'}
+        </p>
+      )}
       <button type="submit" className="btn btn-primary w-full" disabled={!number}>
         <Send size={18} aria-hidden="true" />
         Buka WhatsApp
