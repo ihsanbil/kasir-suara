@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-voicetest"
+description = "Enables the voicetest command without any pre-configured scope."
+commands.allow = ["voicetest"]
+
+[[permission]]
+identifier = "deny-voicetest"
+description = "Denies the voicetest command without any pre-configured scope."
+commands.deny = ["voicetest"]

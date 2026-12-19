@@ -451,6 +451,66 @@
           "markdownDescription": "Denies the speak command without any pre-configured scope."
         },
         {
+          "description": "Enables the ttssettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-ttssettings",
+          "markdownDescription": "Enables the ttssettings command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the ttssettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-ttssettings",
+          "markdownDescription": "Denies the ttssettings command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the voiceget command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-voiceget",
+          "markdownDescription": "Enables the voiceget command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the voiceget command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-voiceget",
+          "markdownDescription": "Denies the voiceget command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the voices command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-voices",
+          "markdownDescription": "Enables the voices command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the voices command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-voices",
+          "markdownDescription": "Denies the voices command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the voiceset command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-voiceset",
+          "markdownDescription": "Enables the voiceset command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the voiceset command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-voiceset",
+          "markdownDescription": "Denies the voiceset command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the voicetest command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-voicetest",
+          "markdownDescription": "Enables the voicetest command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the voicetest command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-voicetest",
+          "markdownDescription": "Denies the voicetest command without any pre-configured scope."
+        },
+        {
           "description": "Enables the watch command without any pre-configured scope.",
           "type": "string",
           "const": "allow-watch",
@@ -463,10 +523,10 @@
           "markdownDescription": "Denies the watch command without any pre-configured scope."
         },
         {
-          "description": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`",
+          "description": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`\n- `allow-voiceget`\n- `allow-voiceset`\n- `allow-voices`\n- `allow-voicetest`\n- `allow-ttssettings`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`"
+          "markdownDescription": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`\n- `allow-voiceget`\n- `allow-voiceset`\n- `allow-voices`\n- `allow-voicetest`\n- `allow-ttssettings`"
         }
       ]
     }

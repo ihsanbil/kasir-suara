@@ -2,7 +2,7 @@
 // sama persis dengan nama fungsi Kotlin.
 const COMMANDS: &[&str] = &[
     "available", "listen", "halt", "cancel", "print", "save", "notifstatus", "notifsettings", "watch", "speak", "hush",
-    "access", "grant", "appsettings",
+    "access", "grant", "appsettings", "voiceget", "voiceset", "voices", "voicetest", "ttssettings",
 ];
 
 fn main() {

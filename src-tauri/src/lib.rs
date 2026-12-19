@@ -10,7 +10,7 @@ use tauri::{Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
 /// Skrip yang dijalankan sebelum halaman Wara dimuat.
-const BRIDGE: &str = concat!(include_str!("../payment-parse.js"), "\n", include_str!("../bridge.js"));
+const BRIDGE: &str = include_str!("../bridge.js");
 
 /// Alamat yang termasuk aplikasi sendiri. Selain ini dibuka di aplikasi lain.
 fn is_internal(url: &Url) -> bool {

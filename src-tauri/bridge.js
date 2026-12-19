@@ -482,10 +482,11 @@
     if (!p || seen[p.id]) return
     seen[p.id] = true
     if (Date.now() - Number(p.time || 0) > 5 * 60 * 1000) return
-    var parsed = window.__waraParsePayment && window.__waraParsePayment(p.title, p.text)
-    if (!parsed) return
+    var parsed = { amount: Number(p.amount) || 0, name: p.name || '' }
+    if (!(parsed.amount > 0)) return
     var qris = visibleQris()
-    var sumber = p.app ? 'lewat ' + p.app : ''
+    var sumber = (parsed.name ? 'dari ' + parsed.name + ' ' : '') + (p.app ? 'lewat ' + p.app : '')
+    sumber = sumber.trim()
     if (qris && qris.amount === parsed.amount && qris.submit && !qris.submit.disabled) {
       var left = 3
       var cancelled = false
@@ -770,32 +771,567 @@
       .catch(function () {})
   }
 
+
+  // --- Layar "Suara Wara" -------------------------------------------------------
+  // Pilih mesin suara dan suaranya (kartu beravatar), atur kecepatan dan tinggi
+  // suara, dan ubah kalimat yang dibacakan saat QRIS masuk.
+  var SAMPLE_DEFAULT = 'Halo, saya siap bantu jualan hari ini.'
+  var voiceModal = null
+  var vs = null // { settings, engines, voices, defaultEngine, sample, playing }
+
+  ;(function addStyle() {
+    var st = document.createElement('style')
+    st.textContent =
+      '@keyframes wara-mulut{0%,100%{transform:scaleY(.6)}50%{transform:scaleY(2.4)}}' +
+      '@keyframes wara-angguk{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}' +
+      '.wara-bicara .wara-mulut{transform-box:fill-box;transform-origin:center;animation:wara-mulut .28s ease-in-out infinite}' +
+      '.wara-bicara .wara-avatar{animation:wara-angguk .6s ease-in-out infinite}' +
+      '.wara-chip{min-height:40px;padding:0 14px;border-radius:999px;border:2px dashed ' + HIJAU + ';background:#fff;color:' + HIJAU + ';font:inherit;font-weight:700}' +
+      '.wara-range{width:100%;accent-color:' + HIJAU + '}'
+    ;(document.head || document.documentElement).appendChild(st)
+  })()
+
+  var WARNA_LATAR = ['#FDE7B0', '#CDEBDF', '#F7D3C6', '#D9E3F6', '#E8DAF4', '#F3E1C7']
+  var WARNA_KULIT = ['#F1C7A1', '#D9A27A', '#E8B48C', '#B57B57']
+  var WARNA_RAMBUT = ['#2B211C', '#4A3427', '#1E1E1E', '#6B4A33']
+  var WARNA_BAJU = ['#0E5A4A', '#F4B400', '#C8553D', '#3D6BC8', '#7A4FA8', '#2F8F6B']
+  var GAYA_WANITA = ['hijab', 'panjang', 'sanggul']
+  var GAYA_PRIA = ['peci', 'pendek', 'ikal']
+  var GAYA_SEMUA = ['hijab', 'pendek', 'panjang', 'peci', 'sanggul', 'ikal']
+  var NAMA_WANITA = ['Mbak Sari', 'Mbak Ayu', 'Bu Wati', 'Mbak Rina', 'Mbak Lestari', 'Bu Ningsih']
+  var NAMA_PRIA = ['Mas Bayu', 'Pak Joko', 'Mas Dimas', 'Mas Raka', 'Pak Darto', 'Mas Fajar']
+  var NAMA_BURUNG = ['Kenari', 'Murai', 'Jalak', 'Nuri', 'Kutilang', 'Cucak', 'Perkutut', 'Merpati']
+
+  function avatarSvg(i, gender, o) {
+    o = o || {}
+    var gaya = gender === 'wanita' ? GAYA_WANITA : gender === 'pria' ? GAYA_PRIA : GAYA_SEMUA
+    var g = o.gaya || gaya[i % gaya.length]
+    var bg = o.bg || WARNA_LATAR[i % WARNA_LATAR.length]
+    var kulit = o.kulit || WARNA_KULIT[(i * 3) % WARNA_KULIT.length]
+    var rambut = o.rambut || WARNA_RAMBUT[(i * 5) % WARNA_RAMBUT.length]
+    var baju = o.baju || WARNA_BAJU[(i * 7) % WARNA_BAJU.length]
+    var id = o.id || 'v' + i
+    var belakang = '', depan = ''
+    if (g === 'hijab') {
+      belakang = '<path d="M10 64c0-15 8-25 22-25s22 10 22 25z" fill="' + baju + '"/>'
+      depan =
+        '<path d="M14 40c0-15 8-24 18-24s18 9 18 24c0 7-3 12-6 15l-3-1c3-4 4-9 4-14 0-9-6-15-13-15s-13 6-13 15c0 5 1 10 4 14l-3 1c-3-3-6-8-6-15z" fill="' + baju + '"/>'
+    } else {
+      belakang = '<path d="M13 64c1-10 8-15 19-15s18 5 19 15z" fill="' + baju + '"/>'
+      if (g === 'panjang') {
+        belakang = '<path d="M15 37c0-14 7-21 17-21s17 7 17 21v15c-4 3-9 4-17 4s-13-1-17-4z" fill="' + rambut + '"/>' + belakang
+        depan = '<path d="M18 34c1-9 6-15 14-15s13 6 14 15c-5-6-9-8-14-8s-9 2-14 8z" fill="' + rambut + '"/>'
+      } else if (g === 'sanggul') {
+        depan = '<circle cx="32" cy="15" r="6" fill="' + rambut + '"/><path d="M18 33c0-10 6-15 14-15s14 5 14 15c-3-5-8-7-14-7s-11 2-14 7z" fill="' + rambut + '"/>'
+      } else if (g === 'peci' || g === 'kopiah') {
+        depan =
+          '<path d="M18 33c0-9 6-14 14-14s14 5 14 14c-3-5-8-6-14-6s-11 1-14 6z" fill="' + rambut + '"/>' +
+          (g === 'kopiah'
+            ? '<path d="M19 27c0-6 6-10 13-10s13 4 13 10v2H19z" fill="#F7F7F2"/><path d="M19 27h26" stroke="#D8D8CF" stroke-width="1.5"/>'
+            : '<path d="M20 26c0-5 5-8 12-8s12 3 12 8v3H20z" fill="#1E1E1E"/>')
+      } else if (g === 'topi') {
+        depan =
+          '<path d="M18 33c0-9 6-14 14-14s14 5 14 14c-3-5-8-6-14-6s-11 1-14 6z" fill="' + rambut + '"/>' +
+          '<path d="M18 27c0-6 6-10 14-10s14 4 14 10z" fill="' + baju + '"/><path d="M30 26h20c0 2-2 3-4 3H30z" fill="' + baju + '"/>'
+      } else if (g === 'ikal') {
+        depan =
+          '<g fill="' + rambut + '"><circle cx="21" cy="27" r="5"/><circle cx="27" cy="22" r="5"/><circle cx="34" cy="21" r="5"/><circle cx="41" cy="24" r="5"/><circle cx="44" cy="30" r="4"/><circle cx="19" cy="32" r="4"/></g>'
+      } else {
+        depan = '<path d="M18 33c0-10 6-16 14-16s14 6 14 16c-3-5-8-7-14-7s-11 2-14 7z" fill="' + rambut + '"/>'
+      }
+    }
+    return (
+      '<svg class="wara-avatar" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">' +
+      '<clipPath id="wara-bulat-' + id + '"><circle cx="32" cy="32" r="32"/></clipPath>' +
+      '<g clip-path="url(#wara-bulat-' + id + ')">' +
+      '<rect width="64" height="64" fill="' + bg + '"/>' + belakang +
+      '<ellipse cx="32" cy="37" rx="13" ry="15" fill="' + kulit + '"/>' + depan +
+      (o.mataBesar
+        ? '<circle cx="26.5" cy="36" r="3" fill="#fff"/><circle cx="37.5" cy="36" r="3" fill="#fff"/><circle cx="27" cy="36.5" r="1.9" fill="#2B2B2B"/><circle cx="38" cy="36.5" r="1.9" fill="#2B2B2B"/>'
+        : '<circle cx="26.5" cy="36" r="1.8" fill="#2B2B2B"/><circle cx="37.5" cy="36" r="1.8" fill="#2B2B2B"/>') +
+      (o.kacamata
+        ? '<g fill="none" stroke="#5A4636" stroke-width="1.6"><circle cx="26.5" cy="36" r="4"/><circle cx="37.5" cy="36" r="4"/><path d="M30.5 36h3"/></g>'
+        : '') +
+      '<circle cx="23" cy="42" r="2.6" fill="#E88C8C" opacity=".35"/><circle cx="41" cy="42" r="2.6" fill="#E88C8C" opacity=".35"/>' +
+      (o.jenggot ? '<path d="M21 43c2 9 7 12 11 12s9-3 11-12c-3 3-7 4-11 4s-8-1-11-4z" fill="' + (o.jenggotWarna || '#9C9C9C') + '"/>' : '') +
+      '<ellipse class="wara-mulut" cx="32" cy="45" rx="3.6" ry="1.4" fill="#8A3B2E"/>' +
+      '</g></svg>'
+    )
+  }
+
+  function voiceNick(v, i) {
+    if (!v) return 'Bawaan HP'
+    var namaW = 0, namaP = 0, burung = 0
+    for (var k = 0; k < i; k++) {
+      var g = vs.voices[k].gender
+      if (g === 'wanita') namaW++
+      else if (g === 'pria') namaP++
+      else burung++
+    }
+    if (v.gender === 'wanita') return NAMA_WANITA[namaW % NAMA_WANITA.length]
+    if (v.gender === 'pria') return NAMA_PRIA[namaP % NAMA_PRIA.length]
+    return 'Suara ' + NAMA_BURUNG[burung % NAMA_BURUNG.length]
+  }
+
+  var IKON_SPEAKER = svg('<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/>')
+  var IKON_PUTAR = svg('<path d="M6 4l14 8-14 8z" fill="currentColor"/>')
+  var IKON_AWAN = svg('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z"/>')
+  var IKON_UNDUH = svg('<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>')
+  var IKON_TUTUP = svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')
+  var IKON_TAMBAH = svg('<path d="M5 12h14"/><path d="M12 5v14"/>')
+
+
+  // Karakter suara orisinal: avatar, jenis suara yang dicari, kecepatan, tinggi.
+  var KARAKTER = [
+    { id: 'haji', nama: 'Pak Haji', gender: 'pria', rate: 0.9, pitch: 0.8,
+      av: { id: 'haji', gaya: 'kopiah', bg: '#CDEBDF', kulit: '#D9A27A', rambut: '#7A7A7A', baju: '#F7F7F2', jenggot: true } },
+    { id: 'sari', nama: 'Mbak Sari', gender: 'wanita', rate: 1.05, pitch: 1.15,
+      av: { id: 'sari', gaya: 'hijab', bg: '#F7D3C6', kulit: '#F1C7A1', baju: '#C8553D' } },
+    { id: 'mbah', nama: 'Mbah Putri', gender: 'wanita', rate: 0.8, pitch: 1.0,
+      av: { id: 'mbah', gaya: 'sanggul', bg: '#E8DAF4', kulit: '#E8B48C', rambut: '#BDBDBD', baju: '#7A4FA8', kacamata: true } },
+    { id: 'bayu', nama: 'Mas Bayu', gender: 'pria', rate: 1.05, pitch: 0.95,
+      av: { id: 'bayu', gaya: 'pendek', bg: '#D9E3F6', kulit: '#E8B48C', rambut: '#2B211C', baju: '#3D6BC8' } },
+    { id: 'bocil', nama: 'Bocil', gender: '', rate: 1.15, pitch: 1.55,
+      av: { id: 'bocil', gaya: 'topi', bg: '#FDE7B0', kulit: '#F1C7A1', rambut: '#4A3427', baju: '#F4B400', mataBesar: true } },
+  ]
+  var GAYA_BAHASA = [
+    { id: 'indonesia', label: 'Indonesia', tpl: 'Alhamdulillah, {nominal} dari {nama} sudah masuk.' },
+    { id: 'jawa', label: 'Jawa', tpl: 'Alhamdulillah, {nominal} saking {nama} sampun mlebet.' },
+    { id: 'sunda', label: 'Sunda', tpl: 'Alhamdulillah, {nominal} ti {nama} parantos lebet.' },
+    { id: 'betawi', label: 'Betawi', tpl: 'Alhamdulillah, {nominal} dari {nama} udah masuk nih.' },
+  ]
+  var KARAKTER_KEY = 'wara-app:karakter'
+
+  /** Suara dasar untuk karakter: yang terpasang di HP, cocok jenisnya bila diketahui. */
+  function baseVoiceFor(ch, idx) {
+    var ready = vs.voices.filter(function (v) {
+      return !v.notInstalled
+    })
+    var pool = ready.length ? ready : vs.voices
+    if (!pool.length) return ''
+    var offline = pool.filter(function (v) {
+      return !v.network
+    })
+    if (offline.length) pool = offline
+    var match = pool.filter(function (v) {
+      return ch.gender && v.gender === ch.gender
+    })
+    var list = match.length ? match : pool
+    return list[idx % list.length].name
+  }
+
+  function pickCharacter(ch, idx) {
+    vs.character = ch.id
+    vs.settings.voice = baseVoiceFor(ch, idx)
+    vs.settings.rate = ch.rate
+    vs.settings.pitch = ch.pitch
+    try {
+      localStorage.setItem(KARAKTER_KEY, ch.id)
+    } catch (e) {}
+  }
+
+  function renderCharacters(card) {
+    card.appendChild(el('div', 'font-weight:800', 'Karakter'))
+    var row = el('div', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px')
+    KARAKTER.forEach(function (ch, idx) {
+      var picked = vs.character === ch.id
+      var c = el(
+        'div',
+        'display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px 8px;border-radius:16px;cursor:pointer;text-align:center;' +
+          'border:2px solid ' + (picked ? HIJAU : '#E1E7E4') + ';background:' + (picked ? '#E3EFEA' : '#fff'),
+      )
+      c.setAttribute('role', 'radio')
+      c.setAttribute('aria-checked', picked ? 'true' : 'false')
+      var av = el('div')
+      av.innerHTML = avatarSvg(idx, ch.gender, ch.av)
+      c.appendChild(av)
+      c.appendChild(el('div', 'font-weight:700', ch.nama))
+      var play = el('button', btnCss(true) + ';min-height:40px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px')
+      play.type = 'button'
+      play.setAttribute('aria-label', 'Dengar ' + ch.nama)
+      play.innerHTML = IKON_PUTAR
+      play.addEventListener('click', function (e) {
+        e.stopPropagation()
+        var save = { voice: vs.settings.voice, rate: vs.settings.rate, pitch: vs.settings.pitch }
+        vs.settings.voice = baseVoiceFor(ch, idx)
+        vs.settings.rate = ch.rate
+        vs.settings.pitch = ch.pitch
+        testVoice({ voice: vs.settings.voice, sample: vs.sample || SAMPLE_DEFAULT }, c)
+        vs.settings.voice = save.voice
+        vs.settings.rate = save.rate
+        vs.settings.pitch = save.pitch
+      })
+      c.appendChild(play)
+      c.addEventListener('click', function () {
+        pickCharacter(ch, idx)
+        renderVoice()
+      })
+      row.appendChild(c)
+    })
+    card.appendChild(row)
+
+    var styles = el('div', 'display:flex;gap:8px;flex-wrap:wrap;align-items:center')
+    styles.appendChild(el('span', 'font-weight:700;margin-right:4px', 'Gaya bahasa'))
+    GAYA_BAHASA.forEach(function (g) {
+      var on = vs.settings.template === g.tpl
+      var b = el('button', btnCss(on) + ';min-height:40px;padding:0 14px', g.label)
+      b.type = 'button'
+      b.setAttribute('aria-pressed', on ? 'true' : 'false')
+      b.addEventListener('click', function () {
+        vs.settings.template = g.tpl
+        renderVoice()
+      })
+      styles.appendChild(b)
+    })
+    card.appendChild(styles)
+  }
+
+  function testVoice(opts, card) {
+    var core = window.__TAURI__ && window.__TAURI__.core
+    if (!core || !core.Channel) return
+    document.querySelectorAll('.wara-bicara').forEach(function (el) {
+      el.classList.remove('wara-bicara')
+    })
+    var ch = new core.Channel()
+    var timer = setTimeout(function () {
+      if (card) card.classList.remove('wara-bicara')
+    }, 15000)
+    ch.onmessage = function (m) {
+      if (!m || !card) return
+      if (m.type === 'start') card.classList.add('wara-bicara')
+      else {
+        card.classList.remove('wara-bicara')
+        clearTimeout(timer)
+      }
+    }
+    if (card) card.classList.add('wara-bicara')
+    invoke('plugin:wara|voicetest', {
+      engine: vs.settings.engine,
+      voice: opts.voice,
+      rate: Number(vs.settings.rate),
+      pitch: Number(vs.settings.pitch),
+      template: opts.template || '',
+      sample: opts.sample || '',
+      channel: ch,
+    }).catch(function () {
+      if (card) card.classList.remove('wara-bicara')
+    })
+  }
+
+  function loadVoices() {
+    return invoke('plugin:wara|voices', { engine: vs.settings.engine }).then(function (r) {
+      vs.engines = r.engines || []
+      // Satu kartu untuk tiap suara: versi offline dipilih bila ada.
+      var byLabel = {}
+      ;(r.voices || []).forEach(function (v) {
+        var cur = byLabel[v.label]
+        var score = (v.notInstalled ? 0 : 2) + (v.network ? 0 : 1)
+        if (!cur || score > cur.score) byLabel[v.label] = { v: v, score: score }
+      })
+      vs.voices = Object.keys(byLabel).map(function (k) {
+        return byLabel[k].v
+      })
+      vs.defaultEngine = r.defaultEngine || ''
+      vs.ok = !!r.ok
+      renderVoice()
+    })
+  }
+
+  function el(tag, css, text) {
+    var e = document.createElement(tag)
+    if (css) e.style.cssText = css
+    if (text != null) e.textContent = text
+    return e
+  }
+
+  function renderVoice() {
+    if (!voiceModal || !vs) return
+    var card = voiceModal.firstChild
+    var scroll = card.scrollTop
+    card.innerHTML = ''
+
+    var head = el('div', 'display:flex;align-items:center;gap:12px')
+    head.innerHTML =
+      '<span style="display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#E3EFEA;color:' + HIJAU + '">' + IKON_SPEAKER + '</span>'
+    var t = el('div', 'flex:1')
+    t.appendChild(el('div', 'font-weight:800;font-size:21px', 'Suara Wara'))
+    t.appendChild(el('div', 'opacity:.7', vs.voices.length + ' suara Indonesia di mesin ini'))
+    head.appendChild(t)
+    var x = el('button', 'width:44px;height:44px;border-radius:12px;border:none;background:#F4F6F5;color:inherit;display:grid;place-items:center')
+    x.type = 'button'
+    x.setAttribute('aria-label', 'Tutup')
+    x.innerHTML = IKON_TUTUP
+    x.addEventListener('click', closeVoice)
+    head.appendChild(x)
+    card.appendChild(head)
+
+    // Kalimat contoh untuk didengar (bisa diganti)
+    var sample = el('input', 'width:100%;min-height:48px;border-radius:12px;border:2px solid #D5DED9;padding:0 12px;font:inherit;box-sizing:border-box')
+    sample.value = vs.sample
+    sample.setAttribute('aria-label', 'Kalimat contoh untuk didengar')
+    sample.addEventListener('input', function () {
+      vs.sample = sample.value
+    })
+    card.appendChild(sample)
+
+
+    // Karakter dan gaya bahasa
+    renderCharacters(card)
+
+    card.appendChild(el('div', 'font-weight:800;margin-top:4px', 'Suara dasar'))
+    // Mesin suara
+    var engRow = el('div', 'display:flex;gap:8px;align-items:center;flex-wrap:wrap')
+    var sel = el('select', 'flex:1;min-width:180px;min-height:48px;border-radius:12px;border:2px solid #D5DED9;padding:0 12px;font:inherit;background:#fff;color:inherit')
+    sel.setAttribute('aria-label', 'Mesin suara')
+    var optDef = el('option', '', 'Bawaan HP')
+    optDef.value = ''
+    sel.appendChild(optDef)
+    vs.engines.forEach(function (e) {
+      var o = el('option', '', e.label + (e.name === vs.defaultEngine ? ' (bawaan)' : ''))
+      o.value = e.name
+      sel.appendChild(o)
+    })
+    sel.value = vs.settings.engine || ''
+    sel.addEventListener('change', function () {
+      vs.settings.engine = sel.value
+      vs.settings.voice = ''
+      loadVoices().catch(function () {})
+    })
+    engRow.appendChild(sel)
+    var add = el('button', btnCss(false) + ';display:inline-flex;align-items:center;gap:6px')
+    add.type = 'button'
+    add.innerHTML = IKON_TAMBAH + '<span>Tambah suara</span>'
+    add.addEventListener('click', function () {
+      invoke('plugin:wara|ttssettings').catch(function () {})
+    })
+    engRow.appendChild(add)
+    card.appendChild(engRow)
+
+    // Kartu suara
+    var grid = el('div', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px')
+    var list = [null].concat(vs.voices)
+    list.forEach(function (v, idx) {
+      var i = idx - 1
+      var name = v ? v.name : ''
+      var picked = (vs.settings.voice || '') === name
+      var c = el(
+        'div',
+        'position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px 10px;border-radius:16px;cursor:pointer;text-align:center;' +
+          'border:2px solid ' + (picked ? HIJAU : '#E1E7E4') + ';background:' + (picked ? '#E3EFEA' : '#fff'),
+      )
+      c.setAttribute('role', 'radio')
+      c.setAttribute('aria-checked', picked ? 'true' : 'false')
+      var av = el('div')
+      av.innerHTML = avatarSvg(idx, v ? v.gender : '')
+      c.appendChild(av)
+      c.appendChild(el('div', 'font-weight:700', voiceNick(v, i)))
+      var sub = el('div', 'display:flex;gap:6px;align-items:center;font-size:13px;opacity:.7;min-height:18px')
+      if (v && v.network) sub.innerHTML += '<span title="Perlu internet" style="display:inline-flex;transform:scale(.7)">' + IKON_AWAN + '</span>'
+      if (v && v.notInstalled) sub.innerHTML += '<span title="Belum terunduh" style="display:inline-flex;transform:scale(.7)">' + IKON_UNDUH + '</span>'
+      if (v && v.gender) sub.appendChild(el('span', '', v.gender === 'wanita' ? 'Wanita' : 'Pria'))
+      if (!v) sub.appendChild(el('span', '', 'Ikut setelan HP'))
+      c.appendChild(sub)
+      var play = el('button', btnCss(true) + ';min-height:40px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px')
+      play.type = 'button'
+      play.innerHTML = IKON_PUTAR + '<span>Dengar</span>'
+      play.addEventListener('click', function (e) {
+        e.stopPropagation()
+        testVoice({ voice: name, sample: vs.sample || SAMPLE_DEFAULT }, c)
+      })
+      c.appendChild(play)
+      c.addEventListener('click', function () {
+        vs.settings.voice = name
+        vs.character = ''
+        try {
+          localStorage.removeItem(KARAKTER_KEY)
+        } catch (e) {}
+        renderVoice()
+      })
+      grid.appendChild(c)
+    })
+    card.appendChild(grid)
+    if (!vs.voices.length) {
+      card.appendChild(el('div', 'font-size:15px;opacity:.75', 'Mesin ini belum punya suara bahasa Indonesia. Ketuk Tambah suara untuk mengunduh, atau pilih mesin lain.'))
+    }
+
+    // Kecepatan dan tinggi suara
+    ;[
+      ['rate', 'Kecepatan'],
+      ['pitch', 'Tinggi suara'],
+    ].forEach(function (pair) {
+      var wrap = el('label', 'display:flex;flex-direction:column;gap:4px')
+      var top = el('div', 'display:flex;justify-content:space-between;font-weight:700')
+      top.appendChild(el('span', '', pair[1]))
+      var val = el('span', 'opacity:.7', Number(vs.settings[pair[0]]).toFixed(1) + 'x')
+      top.appendChild(val)
+      var r = el('input')
+      r.type = 'range'
+      r.min = '0.5'
+      r.max = '2'
+      r.step = '0.1'
+      r.className = 'wara-range'
+      r.value = String(vs.settings[pair[0]])
+      r.addEventListener('input', function () {
+        vs.settings[pair[0]] = Number(r.value)
+        val.textContent = Number(r.value).toFixed(1) + 'x'
+      })
+      wrap.appendChild(top)
+      wrap.appendChild(r)
+      card.appendChild(wrap)
+    })
+
+    // Kalimat saat QRIS masuk
+    var tplBox = el('div', 'display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#F4F6F5')
+    var tplHead = el('div', 'display:flex;align-items:center;gap:8px;font-weight:700')
+    tplHead.innerHTML = '<span style="color:' + HIJAU + ';display:inline-flex">' + IKON.qris + '</span>'
+    tplHead.appendChild(el('span', '', 'Kalimat saat QRIS masuk'))
+    tplBox.appendChild(tplHead)
+    var ta = el('textarea', 'width:100%;min-height:72px;border-radius:12px;border:2px solid #D5DED9;padding:10px 12px;font:inherit;box-sizing:border-box;resize:vertical')
+    ta.value = vs.settings.template
+    ta.maxLength = 200
+    ta.addEventListener('input', function () {
+      vs.settings.template = ta.value
+    })
+    tplBox.appendChild(ta)
+    var chips = el('div', 'display:flex;gap:8px;flex-wrap:wrap;align-items:center')
+    ;['{nominal}', '{nama}'].forEach(function (tag) {
+      var b = el('button', '', tag)
+      b.type = 'button'
+      b.className = 'wara-chip'
+      b.addEventListener('click', function () {
+        var a = ta.selectionStart != null ? ta.selectionStart : ta.value.length
+        var z = ta.selectionEnd != null ? ta.selectionEnd : a
+        ta.value = ta.value.slice(0, a) + tag + ta.value.slice(z)
+        vs.settings.template = ta.value
+        ta.focus()
+        ta.selectionStart = ta.selectionEnd = a + tag.length
+      })
+      chips.appendChild(b)
+    })
+    chips.appendChild(el('span', 'font-size:13px;opacity:.65', '"dari {nama}" hilang sendiri kalau nama tidak ada'))
+    tplBox.appendChild(chips)
+    var tplBtns = el('div', 'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap')
+    var reset = el('button', btnCss(false), 'Bawaan')
+    reset.type = 'button'
+    reset.addEventListener('click', function () {
+      vs.settings.template = vs.settings.defaultTemplate
+      renderVoice()
+    })
+    var hear = el('button', btnCss(true) + ';display:inline-flex;align-items:center;gap:6px')
+    hear.type = 'button'
+    hear.innerHTML = IKON_PUTAR + '<span>Coba dengar</span>'
+    hear.addEventListener('click', function () {
+      testVoice({ voice: vs.settings.voice, template: vs.settings.template }, null)
+    })
+    tplBtns.appendChild(reset)
+    tplBtns.appendChild(hear)
+    tplBox.appendChild(tplBtns)
+    card.appendChild(tplBox)
+
+    // Simpan
+    var foot = el('div', 'display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:-20px;background:#fff;padding:12px 0 4px')
+    var batal = el('button', btnCss(false), 'Tutup')
+    batal.type = 'button'
+    batal.addEventListener('click', closeVoice)
+    var simpan = el('button', btnCss(true), 'Simpan')
+    simpan.type = 'button'
+    simpan.addEventListener('click', function () {
+      invoke('plugin:wara|voiceset', {
+        engine: vs.settings.engine || '',
+        voice: vs.settings.voice || '',
+        rate: Number(vs.settings.rate),
+        pitch: Number(vs.settings.pitch),
+        template: vs.settings.template || '',
+      })
+        .then(function () {
+          closeVoice()
+          showBanner({ dark: true, icon: IKON.cek, title: 'Suara Wara tersimpan' })
+          bannerTimer = setTimeout(closeBanner, 2500)
+        })
+        .catch(function (err) {
+          alert('Gagal menyimpan. ' + err)
+        })
+    })
+    foot.appendChild(batal)
+    foot.appendChild(simpan)
+    card.appendChild(foot)
+    card.scrollTop = scroll
+  }
+
+  function closeVoice() {
+    invoke('plugin:wara|hush').catch(function () {})
+    if (voiceModal) voiceModal.remove()
+    voiceModal = null
+  }
+
+  function openVoice() {
+    if (voiceModal) return
+    var overlay = el('div', 'position:fixed;inset:0;z-index:2147483100;background:rgba(14,40,32,.55);display:flex;align-items:center;justify-content:center;padding:12px')
+    overlay.setAttribute('role', 'dialog')
+    overlay.setAttribute('aria-modal', 'true')
+    overlay.setAttribute('aria-label', 'Suara Wara')
+    var card = el(
+      'div',
+      'width:100%;max-width:720px;max-height:100%;overflow:auto;background:#fff;color:#1B2A24;border-radius:22px;padding:20px;' +
+        'display:flex;flex-direction:column;gap:14px;font-family:inherit;font-size:17px;line-height:1.35;box-shadow:0 20px 50px rgba(0,0,0,.3);box-sizing:border-box',
+    )
+    card.appendChild(el('div', 'opacity:.7', 'Memuat suara...'))
+    overlay.appendChild(card)
+    document.body.appendChild(overlay)
+    voiceModal = overlay
+    invoke('plugin:wara|voiceget')
+      .then(function (settings) {
+        var karakter = ''
+        try {
+          karakter = localStorage.getItem(KARAKTER_KEY) || ''
+        } catch (e) {}
+        vs = { settings: settings, engines: [], voices: [], sample: (vs && vs.sample) || SAMPLE_DEFAULT, character: karakter }
+        return loadVoices()
+      })
+      .catch(function () {
+        closeVoice()
+      })
+  }
+  window.__WARA_APP__.openVoice = openVoice
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && voiceModal && vs) loadVoices().catch(function () {})
+  })
+
   // Tombol "Akses aplikasi" di halaman Pengaturan.
+  function settingsCard(id, icon, title, sub, onClick) {
+    var sec = document.createElement('section')
+    sec.id = id
+    sec.className = 'panel p-5'
+    sec.style.cssText = 'display:flex;align-items:center;gap:12px'
+    var ic = document.createElement('span')
+    ic.style.cssText = 'flex:none;color:' + HIJAU
+    ic.innerHTML = icon
+    var words = document.createElement('div')
+    words.style.cssText = 'flex:1;min-width:0'
+    words.innerHTML = '<div style="font-weight:700"></div><div style="opacity:.65"></div>'
+    words.firstChild.textContent = title
+    words.lastChild.textContent = sub
+    var b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'btn btn-primary'
+    b.textContent = 'Atur'
+    b.addEventListener('click', onClick)
+    sec.appendChild(ic)
+    sec.appendChild(words)
+    sec.appendChild(b)
+    return sec
+  }
   function injectSettingsEntry() {
     if (location.pathname !== '/pengaturan' || document.getElementById('wara-akses-entry')) return
     var h1 = Array.prototype.find.call(document.querySelectorAll('h1'), function (h) {
       return h.textContent.trim() === 'Pengaturan'
     })
     if (!h1 || !h1.parentElement || !h1.parentElement.parentElement) return
-    var sec = document.createElement('section')
-    sec.id = 'wara-akses-entry'
-    sec.className = 'panel p-5'
-    sec.style.cssText = 'display:flex;align-items:center;gap:12px'
-    var ic = document.createElement('span')
-    ic.style.cssText = 'flex:none;color:' + HIJAU
-    ic.innerHTML = IKON.perisai
-    var words = document.createElement('div')
-    words.style.cssText = 'flex:1;min-width:0'
-    words.innerHTML = '<div style="font-weight:700">Akses aplikasi</div><div style="opacity:.65">Mikrofon, kamera, lokasi, QRIS</div>'
-    var b = document.createElement('button')
-    b.type = 'button'
-    b.className = 'btn btn-primary'
-    b.textContent = 'Atur'
-    b.addEventListener('click', openAccess)
-    sec.appendChild(ic)
-    sec.appendChild(words)
-    sec.appendChild(b)
-    h1.parentElement.insertAdjacentElement('afterend', sec)
+    var akses = settingsCard('wara-akses-entry', IKON.perisai, 'Akses aplikasi', 'Mikrofon, kamera, lokasi, QRIS', openAccess)
+    var suara = settingsCard('wara-suara-entry', IKON_SPEAKER, 'Suara Wara', 'Pilih suara, kalimat QRIS masuk', openVoice)
+    h1.parentElement.insertAdjacentElement('afterend', akses)
+    akses.insertAdjacentElement('afterend', suara)
   }
 
   function onReady() {

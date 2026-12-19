@@ -17,4 +17,9 @@ permissions = [
   "allow-access",
   "allow-grant",
   "allow-appsettings",
+  "allow-voiceget",
+  "allow-voiceset",
+  "allow-voices",
+  "allow-voicetest",
+  "allow-ttssettings",
 ]

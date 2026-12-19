@@ -48,8 +48,10 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Tes pembaca notifikasi
-        run: node --test tests/*.test.mjs
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tes pembaca notifikasi dan kalimat suara
+        run: gradle -p tests/kotlin test --no-daemon
 
       - name: Bangun tampilan web Wara
         run: |

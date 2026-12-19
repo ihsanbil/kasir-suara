@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-voiceget"
+description = "Enables the voiceget command without any pre-configured scope."
+commands.allow = ["voiceget"]
+
+[[permission]]
+identifier = "deny-voiceget"
+description = "Denies the voiceget command without any pre-configured scope."
+commands.deny = ["voiceget"]

@@ -18,6 +18,11 @@ Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QR
 - `allow-access`
 - `allow-grant`
 - `allow-appsettings`
+- `allow-voiceget`
+- `allow-voiceset`
+- `allow-voices`
+- `allow-voicetest`
+- `allow-ttssettings`
 
 ## Permission Table
 
@@ -362,6 +367,136 @@ Enables the speak command without any pre-configured scope.
 <td>
 
 Denies the speak command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-ttssettings`
+
+</td>
+<td>
+
+Enables the ttssettings command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-ttssettings`
+
+</td>
+<td>
+
+Denies the ttssettings command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-voiceget`
+
+</td>
+<td>
+
+Enables the voiceget command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-voiceget`
+
+</td>
+<td>
+
+Denies the voiceget command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-voices`
+
+</td>
+<td>
+
+Enables the voices command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-voices`
+
+</td>
+<td>
+
+Denies the voices command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-voiceset`
+
+</td>
+<td>
+
+Enables the voiceset command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-voiceset`
+
+</td>
+<td>
+
+Denies the voiceset command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-voicetest`
+
+</td>
+<td>
+
+Enables the voicetest command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-voicetest`
+
+</td>
+<td>
+
+Denies the voicetest command without any pre-configured scope.
 
 </td>
 </tr>

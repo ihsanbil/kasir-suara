@@ -14,8 +14,8 @@ import app.tauri.plugin.JSObject
  *
  * Hanya notifikasi yang memuat nominal rupiah dari aplikasi pembayaran (atau
  * yang menyebut QRIS) yang diteruskan, dan hanya disimpan di memori HP selama
- * beberapa menit. Tidak ada yang dikirim ke internet. Penentuan apakah itu uang
- * masuk dilakukan bridge.js (payment-parse.js).
+ * beberapa menit. Tidak ada yang dikirim ke internet. Uang masuk, nominal, dan
+ * nama pembayar dibaca PaymentText, lalu dibacakan dengan pengaturan Suara Wara.
  */
 class PaymentListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -29,13 +29,40 @@ class PaymentListenerService : NotificationListenerService() {
         val fromPaymentApp = PAYMENT_APPS.contains(sbn.packageName)
         if (!fromPaymentApp && !all.contains("qris", ignoreCase = true)) return
 
+        val payment = PaymentText.parse(title, text) ?: return
+
+        // Satu pembayaran bisa memunculkan beberapa notifikasi (dompet dan bank).
+        val now = System.currentTimeMillis()
+        val key = "${payment.amount}:${payment.name ?: ""}"
+        recentKeys.entries.removeAll { now - it.value > 30_000 }
+        if (recentKeys.containsKey(key)) return
+        recentKeys[key] = now
+
         val obj = JSObject()
         obj.put("id", "${sbn.key}:${sbn.postTime}")
         obj.put("app", appLabel(sbn.packageName))
-        obj.put("title", title.take(160))
-        obj.put("text", text.take(400))
+        obj.put("amount", payment.amount)
+        obj.put("name", payment.name)
         obj.put("time", sbn.postTime)
         Handler(Looper.getMainLooper()).post { WaraPlugin.deliverPayment(obj) }
+
+        // Dibacakan dari sini, jadi tetap bersuara walau layar mati atau Wara tertutup.
+        val v = VoiceSettings.read(this)
+        voice.speak(v, PaymentText.render(v.template, payment))
+    }
+
+    private val voice by lazy { TtsHolder(applicationContext) }
+    private val recentKeys = HashMap<String, Long>()
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        // Siapkan mesin suara lebih awal supaya pembayaran pertama langsung terbaca.
+        voice.withEngine(VoiceSettings.read(this).engine) {}
+    }
+
+    override fun onDestroy() {
+        voice.shutdown()
+        super.onDestroy()
     }
 
     private fun appLabel(pkg: String): String = try {

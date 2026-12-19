@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-ttssettings"
+description = "Enables the ttssettings command without any pre-configured scope."
+commands.allow = ["ttssettings"]
+
+[[permission]]
+identifier = "deny-ttssettings"
+description = "Denies the ttssettings command without any pre-configured scope."
+commands.deny = ["ttssettings"]
