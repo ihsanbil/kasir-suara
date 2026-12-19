@@ -32,6 +32,13 @@ function seededRandom(seed) {
 }
 
 const CUSTOMERS = ['Pak Darto', 'Bu Sri', 'Mas Andi']
+// Pasangan yang di dunia nyata sering dibeli bersama, supaya analisis keranjang punya pola untuk ditemukan.
+const PARTNERS = {
+  'Indomie Goreng': 'Telur Ceplok',
+  'Indomie Rebus': 'Telur Ceplok',
+  'Kopi Kapal Api': 'Gorengan',
+  'Nasi Uduk': 'Kerupuk',
+}
 // Bobot jam buka warung: ramai pagi (sarapan), siang, dan sore.
 const HOURS = [6, 7, 7, 8, 9, 11, 12, 12, 13, 15, 16, 17, 17, 18, 19, 20]
 
@@ -65,6 +72,11 @@ export async function seedSampleData() {
           chosen.add(product.id)
           const qty = product.price <= 1000 ? 1 + Math.floor(random() * 5) : 1 + Math.floor(random() * 2)
           items.push({ productId: product.id, name: product.name, price: product.price, cost: product.cost, qty, unit: product.unit })
+          const partner = products.find((p) => p.name === PARTNERS[product.name])
+          if (partner && !chosen.has(partner.id) && random() < 0.65) {
+            chosen.add(partner.id)
+            items.push({ productId: partner.id, name: partner.name, price: partner.price, cost: partner.cost, qty: 1, unit: partner.unit })
+          }
         }
         const total = items.reduce((s, i) => s + i.price * i.qty, 0)
         const cost = items.reduce((s, i) => s + i.cost * i.qty, 0)

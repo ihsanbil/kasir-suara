@@ -12,6 +12,7 @@ import { Segmented, EmptyState } from '../components/ui.jsx'
 import { RevenueBars, BusyHours } from '../components/Charts.jsx'
 import { PrintReceipt } from '../components/PrintReceipt.jsx'
 import { ShoppingPlan } from '../components/ShoppingPlan.jsx'
+import { BundleIdeas } from '../components/Bundles.jsx'
 
 const RANGES = [
   { value: 1, label: 'Hari ini' },
@@ -159,6 +160,7 @@ export default function LaporanPage() {
       )}
 
       <ShoppingPlan />
+      <BundleIdeas />
 
       <TransactionHistory
         transactions={report.current}

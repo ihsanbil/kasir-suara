@@ -23,6 +23,7 @@ import { Checkout } from '../components/Checkout.jsx'
 import { MicButton, CommandInput, Transcript } from '../components/Voice.jsx'
 import { VoiceConfirm } from '../components/VoiceConfirm.jsx'
 import { Sheet } from '../components/Sheet.jsx'
+import { CrossSellHint } from '../components/Bundles.jsx'
 import { PrintReceipt } from '../components/PrintReceipt.jsx'
 import { EmptyState } from '../components/ui.jsx'
 
@@ -188,6 +189,7 @@ export default function KasirPage() {
         onQty={cart.setQty}
         onRemove={cart.clear}
       />
+      <CrossSellHint lines={cart.lines} products={products} onAdd={addManual} />
       <Checkout
         key={checkoutKey}
         total={cart.total}
