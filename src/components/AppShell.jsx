@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { DesktopSiteHint } from './DesktopSiteHint.jsx'
 import { NavLink } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid, QrCode, LockKeyhole, LockKeyholeOpen } from 'lucide-react'
+import { MessageSquareText, ChartColumn, NotebookPen, Package, ReceiptText, Settings, WifiOff, Wallet, FileBadge, MapPinned, LayoutGrid, QrCode, LockKeyhole, LockKeyholeOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { db } from '../db/database.js'
 import { isLowStock } from '../services/products.js'
 import { groupDebts } from '../services/debts.js'
@@ -21,8 +21,11 @@ import { isOwnerRoute } from '../lib/roles.js'
  */
 export function AppShell({ children }) {
   const online = useOnline()
-  const { settings } = useSettings()
+  const { settings, update } = useSettings()
   const { pinSet, isOwner } = useRole()
+  // Menu samping di layar lebar bisa diciutkan jadi ikon saja; pilihan diingat di perangkat ini.
+  const slim = Boolean(settings.sidebarCollapsed)
+  const toggleSidebar = () => update('sidebarCollapsed', !slim)
   // Pedagang keliling: pantau lokasi selama aplikasi terbuka, hanya bila dinyalakan.
   useEffect(() => {
     if (!settings.trackLocation) return undefined
@@ -56,33 +59,58 @@ export function AppShell({ children }) {
   const desktopNav = allowed.filter((item) => !item.mobileOnly)
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr] print:block">
+    <div className={`min-h-dvh lg:grid print:block ${slim ? 'lg:grid-cols-[84px_1fr]' : 'lg:grid-cols-[232px_1fr]'}`}>
       <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-kertas focus:px-4 focus:py-2">
         Lompat ke konten
       </a>
 
       {/* Rel samping, hanya di layar lebar */}
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-rolling px-4 py-6 text-white lg:flex print:hidden">
-        <Brand storeName={settings.storeName} />
-        <nav className="mt-8 flex flex-col gap-1" aria-label="Menu utama">
+      <aside className={`sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-rolling py-6 text-white lg:flex print:hidden ${slim ? 'px-3' : 'px-4'}`}>
+        {slim ? (
+          <img src="/icon.svg" alt={settings.storeName} className="mx-auto size-11" />
+        ) : (
+          <Brand storeName={settings.storeName} />
+        )}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-expanded={!slim}
+          aria-label={slim ? 'Tampilkan nama menu' : 'Sembunyikan nama menu'}
+          title={slim ? 'Tampilkan nama menu' : 'Sembunyikan nama menu'}
+          className={`mt-5 flex min-h-11 items-center gap-3 rounded-xl bg-white/10 font-semibold text-white hover:bg-white/20 ${slim ? 'justify-center' : 'px-3'}`}
+        >
+          {slim ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
+          {!slim && <span className="text-kecil">Sembunyikan menu</span>}
+        </button>
+        <nav className="mt-4 flex flex-col gap-1" aria-label="Menu utama">
           {desktopNav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
+              title={slim ? item.label : undefined}
+              aria-label={slim ? item.label : undefined}
               className={({ isActive }) =>
-                `flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold transition-colors ${
+                `relative flex min-h-11 items-center gap-3 rounded-xl font-semibold transition-colors ${slim ? 'justify-center' : 'px-3'} ${
                   isActive ? 'bg-white text-rolling' : 'text-white/85 hover:bg-white/10'
                 }`
               }
             >
               <item.icon size={20} aria-hidden="true" />
-              <span className="flex-1">{item.label}</span>
-              <Badge count={item.badge} label={item.badgeLabel} />
+              {!slim && <span className="flex-1">{item.label}</span>}
+              {slim ? (
+                item.badge > 0 && (
+                  <span className="absolute -top-1 -right-1">
+                    <Badge count={item.badge} label={item.badgeLabel} />
+                  </span>
+                )
+              ) : (
+                <Badge count={item.badge} label={item.badgeLabel} />
+              )}
             </NavLink>
           ))}
         </nav>
-        <p className="mt-auto text-kecil text-white/70">Data tersimpan di perangkat ini.</p>
+        {!slim && <p className="mt-auto pt-4 text-kecil text-white/70">Data tersimpan di perangkat ini.</p>}
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
