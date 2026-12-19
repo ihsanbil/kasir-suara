@@ -65,7 +65,7 @@ export function AppShell({ children }) {
       </a>
 
       {/* Rel samping, hanya di layar lebar */}
-      <aside className={`sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-rolling py-6 text-white lg:flex print:hidden ${slim ? 'px-3' : 'px-4'}`}>
+      <aside className={`sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-rolling py-6 [scrollbar-width:none] text-white lg:flex print:hidden ${slim ? 'px-3' : 'px-4'}`}>
         {slim ? (
           <img src="/icon.svg" alt={settings.storeName} className="mx-auto size-11" />
         ) : (
@@ -80,7 +80,7 @@ export function AppShell({ children }) {
           className={`mt-5 flex min-h-11 items-center gap-3 rounded-xl bg-white/10 font-semibold text-white hover:bg-white/20 ${slim ? 'justify-center' : 'px-3'}`}
         >
           {slim ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
-          {!slim && <span className="text-kecil">Sembunyikan menu</span>}
+          {!slim && <span className="text-kecil whitespace-nowrap">Sembunyikan menu</span>}
         </button>
         <nav className="mt-4 flex flex-col gap-1" aria-label="Menu utama">
           {desktopNav.map((item) => (
