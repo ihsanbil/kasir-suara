@@ -9,7 +9,7 @@
  */
 import { checksum, fromBase64Url, toBase64Url } from './digitalReceipt.js'
 import { formatNumber } from './format.js'
-import { customerLedger, remainingOf } from './debtPayments.js'
+import { customerLedger, openWithLinked, remainingOf } from './debtPayments.js'
 
 const VERSION = 1
 const MAX_ROWS = 20
@@ -89,7 +89,7 @@ export function receiptWithPayment({ text, transaction, storeName, qris = '', or
  */
 export function billSnapshot({ storeName, customer, transactions, qris = '', due = null }) {
   const open = transactions.filter((t) => t.status === 'utang')
-  const entries = customerLedger(open, (t) => describeItems(t.items ?? []))
+  const entries = customerLedger(openWithLinked(transactions), (t) => describeItems(t.items ?? []))
     .slice(-30)
     .map((e) => ({ k: e.kind, at: e.at, amount: Math.round(e.amount), desc: e.desc || '', via: e.via || '' }))
   const remaining = open.reduce((s, t) => s + remainingOf(t), 0)

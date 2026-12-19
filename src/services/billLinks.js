@@ -26,9 +26,9 @@ async function snapshotFor(customerKey) {
   ])
   const [storeName, qris, contacts] = settingsRows.map((r, i) => r?.value ?? DEFAULT_SETTINGS[['storeName', 'qrisPayload', 'debtContacts'][i]])
   const mine = open.filter((t) => customerKeyOf(t.customer) === customerKey)
-  const all = await db.transactions.where('method').equals('utang').toArray()
-  const name = mine[0]?.customer?.trim() || all.find((t) => customerKeyOf(t.customer) === customerKey)?.customer?.trim() || ''
-  return billSnapshot({ storeName, customer: name, transactions: mine, qris, due: contacts?.[customerKey]?.due ?? null })
+  const history = (await db.transactions.where('method').equals('utang').toArray()).filter((t) => customerKeyOf(t.customer) === customerKey)
+  const name = mine[0]?.customer?.trim() || history[0]?.customer?.trim() || ''
+  return billSnapshot({ storeName, customer: name, transactions: history, qris, due: contacts?.[customerKey]?.due ?? null })
 }
 
 /**
