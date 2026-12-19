@@ -1,27 +1,36 @@
-// Uji alur konfirmasi QRIS di bridge.js: notifikasi cocok -> lembar QR layar
-// penuh ditutup -> transaksi disimpan -> kalimat Suara Wara dibacakan PALING
-// AKHIR, dan bacaan "Total ..." dari halaman dilewati.
-const { test } = require('node:test')
+// Uji alur QRIS di bridge.js: menunggu (cincin + "Sudah dibayar") -> notifikasi
+// cocok -> centang di tempat QR -> lembar QR ditutup -> transaksi tersimpan tanpa
+// hitung mundur -> layar "Transaksi tersimpan" diberi keterangan QRIS dan tautan
+// Batalkan -> kalimat Suara Wara dibacakan PALING AKHIR, bacaan "Total" dilewati.
+const { test, afterEach } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { JSDOM } = require('jsdom')
 
 const BRIDGE = fs.readFileSync(path.join(__dirname, '..', 'src-tauri', 'bridge.js'), 'utf8')
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+const windows = []
+afterEach(() => {
+  while (windows.length) windows.pop().close()
+})
 
 function setup() {
   const html =
     '<!doctype html><body><nav aria-label="Menu utama"></nav><form id="f"><img alt="Kode QRIS Rp1" src="x">' +
     '<button type="submit">Simpan transaksi</button><dialog id="d"><button aria-label="Tutup" type="button">x</button>' +
-    '<img alt="Kode QRIS Rp1" src="x"></dialog></form></body>'
+    '<img alt="Kode QRIS Rp1" src="x"></dialog></form>' +
+    '<dialog id="saved"><div><h2>Transaksi tersimpan</h2><p>Stok sudah dikurangi otomatis.</p><div><button type="button" id="baru">Transaksi baru</button></div></div></dialog></body>'
   const dom = new JSDOM(html, { url: 'https://tauri.localhost/', runScripts: 'outside-only', pretendToBeVisual: true })
   const w = dom.window
+  windows.push(w)
   w.URL.revokeObjectURL = () => {}
   w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
   w.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
-  Object.defineProperty(w.HTMLElement.prototype, 'offsetParent', { get() { return this.parentNode } })
+  Object.defineProperty(w.HTMLElement.prototype, 'offsetParent', { get() { return this.closest('dialog:not([open])') ? null : this.parentNode } })
   const calls = []
-  const ctx = { channel: null, calls, w, submitted: 0 }
+  const ctx = { channel: null, calls, w, submitted: 0, voided: [] }
   w.__TAURI_INTERNALS__ = {
     invoke: (cmd, args) => {
       calls.push({ cmd: cmd.split('|')[1], args })
@@ -36,36 +45,60 @@ function setup() {
   const d = w.document.getElementById('d')
   d.showModal()
   w.document.querySelector('[aria-label=Tutup]').addEventListener('click', () => d.close())
-  // Halaman Wara: setelah simpan, membatalkan suara lalu membacakan total.
+  const saved = w.document.getElementById('saved')
+  w.document.getElementById('baru').addEventListener('click', () => saved.close())
+  // Halaman Wara: simpan, buka "Transaksi tersimpan", lalu membacakan total.
   w.document.getElementById('f').addEventListener('submit', (e) => {
     e.preventDefault()
     ctx.submitted++
+    w.__WARA_APP__.lastSale = { id: 42, total: 1, method: 'qris' }
+    w.__WARA_APP__.voidTransaction = (id) => { ctx.voided.push(id); return Promise.resolve() }
+    saved.showModal()
     w.speechSynthesis.cancel()
     w.speechSynthesis.speak(new w.SpeechSynthesisUtterance('Total satu rupiah'))
   })
   return ctx
 }
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-
-test('QRIS cocok: lembar ditutup, transaksi disimpan, kalimat dibacakan terakhir', async () => {
+test('menunggu: ada status Menunggu pembayaran dan tombol Sudah dibayar', async () => {
   const ctx = setup()
-  await wait(100)
-  ctx.channel.onmessage({ id: 'a', amount: 1, name: null, app: 'GoPay Merchant', time: Date.now(), speakByPage: true })
+  await wait(900)
+  assert.match(ctx.w.document.body.textContent, /Menunggu pembayaran/)
+  assert.ok([...ctx.w.document.querySelectorAll('button')].some((b) => b.textContent === 'Sudah dibayar'))
+})
+
+test('QRIS cocok: centang, simpan tanpa hitung mundur, keterangan QRIS, kalimat terakhir', async () => {
+  const ctx = setup()
+  await wait(900)
+  ctx.channel.onmessage({ id: 'a', amount: 1, name: 'Budi', app: 'GoPay Merchant', time: Date.now(), speakByPage: true })
+  assert.equal(ctx.w.document.querySelector('[role=alert]'), null, 'tidak ada bilah Batal/Simpan sekarang')
+  await wait(2500)
   assert.equal(ctx.w.document.getElementById('d').hasAttribute('open'), false, 'lembar QR layar penuh tertutup')
-  await wait(3800)
   assert.equal(ctx.submitted, 1, 'transaksi tersimpan sekali')
+  const hero = ctx.w.document.getElementById('wara-hero')
+  assert.ok(hero, 'keterangan QRIS di layar Transaksi tersimpan')
+  assert.match(hero.textContent, /QRIS Rp\s?1 masuk/)
+  assert.match(hero.textContent, /dari Budi lewat GoPay Merchant/)
   const voice = ctx.calls.filter((c) => ['speak', 'hush', 'announce'].includes(c.cmd))
-  const spokenTotal = voice.some((c) => c.cmd === 'speak' && /^Total/.test(c.args.text))
-  assert.equal(spokenTotal, false, 'bacaan Total dilewati')
+  assert.equal(voice.some((c) => c.cmd === 'speak' && /^Total/.test(c.args.text)), false, 'bacaan Total dilewati')
   assert.equal(voice.at(-1).cmd, 'announce', 'kalimat Suara Wara paling akhir')
-  assert.equal(JSON.stringify(voice.at(-1).args), JSON.stringify({ amount: 1, name: null }))
+  assert.equal(JSON.stringify(voice.at(-1).args), JSON.stringify({ amount: 1, name: 'Budi' }))
+
+  // Batalkan: konfirmasi dulu, lalu transaksi dibatalkan dan layar ditutup.
+  const link = [...ctx.w.document.querySelectorAll('#saved button')].find((b) => /Batalkan/.test(b.textContent))
+  link.click()
+  const yes = [...ctx.w.document.querySelectorAll('#saved button')].find((b) => b.textContent === 'Ya, batalkan')
+  yes.click()
+  await wait(50)
+  assert.deepEqual(ctx.voided, [42])
+  assert.equal(ctx.w.document.getElementById('saved').hasAttribute('open'), false)
 })
 
 test('Wara tertutup (layanan yang membacakan): halaman tidak ikut membacakan', async () => {
   const ctx = setup()
-  await wait(100)
+  await wait(900)
   ctx.channel.onmessage({ id: 'b', amount: 1, name: null, app: 'GoPay Merchant', time: Date.now(), speakByPage: false })
-  await wait(3800)
+  await wait(2500)
   assert.equal(ctx.calls.some((c) => c.cmd === 'announce'), false)
+  assert.equal(ctx.submitted, 1)
 })

@@ -525,33 +525,14 @@
     var sumber = (parsed.name ? 'dari ' + parsed.name + ' ' : '') + (p.app ? 'lewat ' + p.app : '')
     sumber = sumber.trim()
     if (qris && qris.amount === parsed.amount && qris.submit && !qris.submit.disabled) {
-      closeQrisSheets()
-      var left = 3
-      var cancelled = false
-      var countdownBtn = { label: 'Simpan sekarang', primary: true, onClick: save }
-      var box = showBanner({
-        dark: true,
-        icon: IKON_CEK,
-        title: 'Pembayaran ' + rupiah(parsed.amount) + ' sudah masuk',
-        text: (sumber ? sumber.charAt(0).toUpperCase() + sumber.slice(1) + '. ' : '') + 'Transaksi disimpan dalam ' + left + ' detik.',
-        buttons: [
-          { label: 'Batal', onClick: function () { cancelled = true; closeBanner(); announcePayment(p, parsed) } },
-          countdownBtn,
-        ],
-      })
-      var line = box.querySelector('.wara-banner-text')
-      bannerTimer = setInterval(function () {
-        left -= 1
-        if (left <= 0) return save()
-        if (line) line.textContent = (sumber ? sumber.charAt(0).toUpperCase() + sumber.slice(1) + '. ' : '') + 'Transaksi disimpan dalam ' + left + ' detik.'
-      }, 1000)
-      function save() {
-        if (cancelled) return
-        cancelled = true
-        closeBanner()
+      // Satu alur: QR berubah jadi centang di tempatnya, transaksi langsung
+      // tersimpan, lalu layar "Transaksi tersimpan" menampilkan pembayarannya.
+      closeBanner()
+      playSuccess(function () {
         closeQrisSheets()
         var now = visibleQris()
-        if (now && now.amount === parsed.amount && now.submit && !now.submit.disabled) {
+        if (now && now.submit && !now.submit.disabled) {
+          pendingHero = { amount: parsed.amount, name: parsed.name, app: p.app || '', until: Date.now() + 10000 }
           window.__WARA_APP__.quietTotalUntil = Date.now() + 8000
           now.submit.click()
         }
@@ -559,7 +540,7 @@
         setTimeout(function () {
           announcePayment(p, parsed)
         }, 400)
-      }
+      })
       return
     }
     announcePayment(p, parsed)
@@ -571,6 +552,196 @@
       buttons: [{ label: 'Oke', primary: true, onClick: closeBanner }],
     })
     bannerTimer = setTimeout(closeBanner, 10000)
+  }
+
+
+  // --- Tampilan QRIS: menunggu pembayaran, lalu berhasil --------------------------
+  ;(function addQrisStyle() {
+    var st = document.createElement('style')
+    st.textContent =
+      '@keyframes wara-jalan{to{stroke-dashoffset:-240}}' +
+      '@keyframes wara-putar{to{transform:rotate(360deg)}}' +
+      '@keyframes wara-gores{to{stroke-dashoffset:0}}' +
+      '@keyframes wara-pantul{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}' +
+      '.wara-cincin rect{fill:none;stroke:' + HIJAU + ';stroke-width:4;stroke-linecap:round;stroke-dasharray:60 180;animation:wara-jalan 1.6s linear infinite}' +
+      '.wara-cincin.ok rect{stroke-dasharray:none;animation:none;transition:stroke .2s;stroke:' + HIJAU + '}' +
+      '.wara-cincin.cepat rect{animation-duration:.35s}' +
+      '.wara-titik{width:14px;height:14px;border-radius:999px;border:2.5px solid ' + HIJAU + ';border-right-color:transparent;animation:wara-putar .9s linear infinite;flex:none}' +
+      '.wara-centang{animation:wara-pantul .45s ease-out both}' +
+      '.wara-centang path{stroke-dasharray:40;stroke-dashoffset:40;animation:wara-gores .35s .2s ease-out forwards}' +
+      '@media (prefers-reduced-motion: reduce){.wara-cincin rect,.wara-titik,.wara-centang,.wara-centang path{animation:none!important;stroke-dashoffset:0}}'
+    ;(document.head || document.documentElement).appendChild(st)
+  })()
+
+  var rings = [] // { img, ring, pill, host }
+  var ringLoop = 0
+
+  function placeRings() {
+    ringLoop = 0
+    rings = rings.filter(function (r) {
+      var alive = r.img.isConnected && (r.img.offsetParent || r.img.getClientRects().length)
+      if (!alive) {
+        r.ring.remove()
+        r.pill.remove()
+      }
+      return alive
+    })
+    rings.forEach(function (r) {
+      var b = r.img.getBoundingClientRect()
+      var pad = 10
+      r.ring.style.left = b.left - pad + 'px'
+      r.ring.style.top = b.top - pad + 'px'
+      r.ring.style.width = b.width + pad * 2 + 'px'
+      r.ring.style.height = b.height + pad * 2 + 'px'
+      r.pill.style.left = b.left + b.width / 2 + 'px'
+      r.pill.style.top = b.bottom + pad + 6 + 'px'
+    })
+    if (rings.length) ringLoop = requestAnimationFrame(placeRings)
+  }
+
+  function decorateQris() {
+    var imgs = document.querySelectorAll('img[alt^="Kode QRIS"]')
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i]
+      if (img.__waraRing) continue
+      if (!img.offsetParent && !img.getClientRects().length) continue
+      img.__waraRing = true
+      var host = img.closest('dialog') || document.body
+      var ring = document.createElement('div')
+      ring.className = 'wara-cincin'
+      ring.setAttribute('aria-hidden', 'true')
+      ring.style.cssText = 'position:fixed;pointer-events:none;z-index:2147482000'
+      ring.innerHTML =
+        '<svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100" style="overflow:visible">' +
+        '<rect x="2" y="2" width="96" height="96" rx="10" vector-effect="non-scaling-stroke" pathLength="240"/></svg>'
+      var pill = document.createElement('div')
+      pill.style.cssText =
+        'position:fixed;transform:translateX(-50%);z-index:2147482001;display:flex;align-items:center;gap:8px;white-space:nowrap;' +
+        'background:#fff;color:#1B2A24;border:1px solid #D5DED9;border-radius:999px;padding:4px 6px 4px 12px;font:inherit;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.08)'
+      pill.innerHTML = '<span class="wara-titik"></span><span>Menunggu pembayaran</span>'
+      var paid = document.createElement('button')
+      paid.type = 'button'
+      paid.textContent = 'Sudah dibayar'
+      paid.style.cssText = 'min-height:34px;padding:0 12px;border-radius:999px;border:none;background:#E3EFEA;color:' + HIJAU + ';font:inherit;font-weight:700'
+      paid.addEventListener('click', function () {
+        closeQrisSheets()
+        var now = visibleQris()
+        if (now && now.submit && !now.submit.disabled) now.submit.click()
+      })
+      pill.appendChild(paid)
+      host.appendChild(ring)
+      host.appendChild(pill)
+      rings.push({ img: img, ring: ring, pill: pill, host: host })
+    }
+    if (rings.length && !ringLoop) ringLoop = requestAnimationFrame(placeRings)
+  }
+
+  /** QR berubah jadi centang: cincin berputar cepat, menutup, centang tergambar. */
+  function playSuccess(done) {
+    var live = rings.filter(function (r) {
+      return r.img.isConnected
+    })
+    if (!live.length) return done()
+    live.forEach(function (r) {
+      r.ring.classList.add('cepat')
+      r.pill.innerHTML = '<span style="font-weight:700;color:' + HIJAU + '">Pembayaran masuk</span>'
+    })
+    setTimeout(function () {
+      live.forEach(function (r) {
+        r.ring.classList.remove('cepat')
+        r.ring.classList.add('ok')
+        var b = r.img.getBoundingClientRect()
+        var size = Math.max(72, Math.min(160, b.width * 0.55))
+        var badge = document.createElement('div')
+        badge.style.cssText =
+          'position:absolute;left:50%;top:50%;width:' + size + 'px;height:' + size + 'px;margin:-' + size / 2 + 'px 0 0 -' + size / 2 + 'px;' +
+          'border-radius:999px;background:' + HIJAU + ';display:grid;place-items:center;box-shadow:0 0 0 ' + Math.max(b.width, b.height) + 'px rgba(255,255,255,.82)'
+        badge.className = 'wara-centang'
+        badge.innerHTML =
+          '<svg width="55%" height="55%" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="40"/></svg>'
+        r.ring.style.overflow = 'hidden'
+        r.ring.style.borderRadius = '14px'
+        r.ring.appendChild(badge)
+      })
+      setTimeout(done, 750)
+    }, 450)
+  }
+
+  // Layar "Transaksi tersimpan" dari halaman diberi keterangan pembayaran QRIS
+  // dan tautan kecil untuk membatalkan bila ternyata bukan pembayaran ini.
+  var pendingHero = null
+  function decorateSaved() {
+    if (!pendingHero || Date.now() > pendingHero.until) return
+    var dlg = Array.prototype.find.call(document.querySelectorAll('dialog[open]'), function (d) {
+      return /Transaksi tersimpan/.test(d.textContent || '') && !d.querySelector('#wara-hero')
+    })
+    if (!dlg) return
+    var info = pendingHero
+    pendingHero = null
+    var sale = (window.__WARA_APP__ || {}).lastSale
+    var hero = document.createElement('div')
+    hero.id = 'wara-hero'
+    hero.style.cssText = 'display:flex;align-items:center;gap:14px;padding:14px 16px;margin:0 0 8px;border-radius:16px;background:#E3EFEA;color:#1B2A24'
+    hero.innerHTML =
+      '<span class="wara-centang" style="flex:none;width:52px;height:52px;border-radius:999px;background:' + HIJAU + ';display:grid;place-items:center">' +
+      '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="40"/></svg></span>' +
+      '<div style="min-width:0"><div class="wara-hero-judul" style="font-weight:800;font-size:20px"></div><div class="wara-hero-sub" style="opacity:.75"></div></div>'
+    hero.querySelector('.wara-hero-judul').textContent = 'QRIS ' + rupiah(info.amount) + ' masuk'
+    hero.querySelector('.wara-hero-sub').textContent = [info.name ? 'dari ' + info.name : '', info.app ? 'lewat ' + info.app : ''].filter(Boolean).join(' ')
+    var body = dlg.querySelector('form') || dlg.firstElementChild || dlg
+    var target = body.children[1] || body.firstElementChild
+    if (target && target.parentNode) target.parentNode.insertBefore(hero, target)
+    else body.prepend(hero)
+
+    var app = window.__WARA_APP__ || {}
+    if (!sale || !app.voidTransaction) return
+    var undo = document.createElement('div')
+    undo.style.cssText = 'text-align:center;margin-top:10px;font-size:15px'
+    function showLink() {
+      undo.innerHTML = ''
+      var a = document.createElement('button')
+      a.type = 'button'
+      a.textContent = 'Bukan pembayaran ini? Batalkan'
+      a.style.cssText = 'background:none;border:none;color:#B3412E;font:inherit;text-decoration:underline;min-height:40px'
+      a.addEventListener('click', askUndo)
+      undo.appendChild(a)
+    }
+    function askUndo() {
+      undo.innerHTML = ''
+      undo.appendChild(el('div', 'margin-bottom:8px', 'Batalkan transaksi ini dan kembalikan stoknya?'))
+      var row = el('div', 'display:flex;gap:8px;justify-content:center')
+      var no = el('button', btnCss(false) + ';min-height:44px', 'Tidak')
+      no.type = 'button'
+      no.addEventListener('click', showLink)
+      var yes = el('button', 'min-height:44px;padding:0 18px;border-radius:12px;border:none;background:#B3412E;color:#fff;font:inherit;font-weight:700', 'Ya, batalkan')
+      yes.type = 'button'
+      yes.addEventListener('click', function () {
+        yes.disabled = true
+        app
+          .voidTransaction(sale.id)
+          .then(function () {
+            var close = Array.prototype.find.call(dlg.querySelectorAll('button'), function (b) {
+              return b.textContent.trim() === 'Transaksi baru'
+            })
+            if (close) close.click()
+            showBanner({ dark: true, icon: IKON_CEK, title: 'Transaksi dibatalkan', text: 'Stoknya sudah dikembalikan.' })
+            bannerTimer = setTimeout(closeBanner, 3500)
+          })
+          .catch(function (err) {
+            yes.disabled = false
+            alert('Gagal membatalkan. ' + (err && err.message ? err.message : err))
+          })
+      })
+      row.appendChild(no)
+      row.appendChild(yes)
+      undo.appendChild(row)
+    }
+    showLink()
+    var foot = Array.prototype.find.call(dlg.querySelectorAll('button'), function (b) {
+      return b.textContent.trim() === 'Transaksi baru'
+    })
+    if (foot && foot.parentNode) foot.parentNode.appendChild(undo)
+    else dlg.appendChild(undo)
   }
 
   function startWatching() {
@@ -1435,6 +1606,8 @@
         pending = false
         maybeShowAccess()
         injectSettingsEntry()
+        decorateQris()
+        decorateSaved()
         if (!accessModal) maybeOffer()
       }, 600)
     }

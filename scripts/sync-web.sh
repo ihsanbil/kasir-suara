@@ -8,3 +8,4 @@ find "$DEST" -mindepth 1 -maxdepth 1 ! -name node_modules ! -name dist -exec rm 
 (cd "$SRC" && tar --exclude=.git --exclude=node_modules --exclude=dist -cf - .) | tar -xf - -C "$DEST"
 git -C "$SRC" rev-parse HEAD > "$DEST/.sumber-commit"
 echo "web/ sekarang sama dengan kasir-suara $(cat "$DEST/.sumber-commit")"
+echo "Cek tambalan aplikasi: for p in web-patches/*.patch; do git apply --check \"\$p\"; done"

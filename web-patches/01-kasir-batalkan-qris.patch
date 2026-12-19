@@ -1,0 +1,25 @@
+diff --git a/web/src/pages/KasirPage.jsx b/web/src/pages/KasirPage.jsx
+index 715941e..e8af924 100644
+--- a/web/src/pages/KasirPage.jsx
++++ b/web/src/pages/KasirPage.jsx
+@@ -17,7 +17,7 @@ import { AssistantCard } from '../components/AssistantCard.jsx'
+ import { withComputedStock } from '../lib/recipe.js'
+ import { rupiah, formatNumber } from '../lib/format.js'
+ import { terbilangRupiah } from '../lib/terbilang.js'
+-import { saveSale } from '../services/transactions.js'
++import { saveSale, voidTransaction } from '../services/transactions.js'
+ import { startTracking, stopTracking, currentLocation } from '../services/location.js'
+ import { restockMany } from '../services/products.js'
+ import { seedSampleData } from '../services/seed.js'
+@@ -179,6 +179,11 @@ export default function KasirPage() {
+         location: settings.trackLocation ? currentLocation() : null,
+       })
+       setLastSale(sale)
++      // Versi aplikasi Android: layar Berhasil QRIS bisa membatalkan transaksi ini.
++      if (typeof window !== 'undefined' && window.__WARA_APP__) {
++        window.__WARA_APP__.lastSale = { id: sale.id, total: sale.total, method: sale.method }
++        window.__WARA_APP__.voidTransaction = voidTransaction
++      }
+       setStrukOpen(false)
+       cart.clear()
+       setCheckoutKey((k) => k + 1)

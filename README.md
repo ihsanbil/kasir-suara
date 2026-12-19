@@ -25,6 +25,9 @@ memakai ulang Wara versi web.
 
 - `web/` salinan Wara web (repo `ihsanbil/kasir-suara`). Perbarui dengan
   `scripts/sync-web.sh ../kasir-suara`. Commit asalnya ada di `web/.sumber-commit`.
+- `web-patches/` tambalan kecil khusus aplikasi untuk `web/` (misalnya tombol
+  Batalkan di layar Berhasil QRIS). Dipasang saat build, jadi `web/` tetap sama
+  dengan repo web.
 - `src-tauri/` inti Rust: membuka jendela, membuka tautan luar di aplikasinya,
   dan memasang `bridge.js`.
 - `src-tauri/bridge.js` jembatan yang mengisi fitur browser yang tidak ada di

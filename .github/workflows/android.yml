@@ -60,6 +60,8 @@ jobs:
 
       - name: Bangun tampilan web Wara
         run: |
+          # Tambalan kecil khusus aplikasi (web lomba tidak berubah).
+          for p in web-patches/*.patch; do git apply "$p"; done
           rm -rf web/dist
           npm ci --prefix web
           npm run build --prefix web
