@@ -22,6 +22,9 @@ const COMMANDS = [
   ['Membayar', 'bayar lima puluh ribu'],
   ['Mulai ulang', 'kosongkan'],
   ['Stok masuk', 'stok masuk aqua dua puluh empat'],
+  ['Pengeluaran', 'keluar beli gas dua puluh dua ribu'],
+  ['Bahasa Jawa', 'teh anget loro karo gorengan telu'],
+  ['Bertanya', 'laba minggu ini berapa?'],
 ]
 
 export default function PengaturanPage() {

@@ -42,7 +42,7 @@ export function SalesMap({ spots, names, selected, onSelect }) {
         fillColor: isTop ? yellow : green,
         fillOpacity: 0.85,
       })
-      marker.bindTooltip(`${index + 1}. ${names[spot.key] || `Titik ${index + 1}`}: ${rupiah(spot.revenue)}`, { direction: 'top' })
+      marker.bindTooltip(`${index + 1}. ${names[spot.key]}: ${rupiah(spot.revenue)}`, { direction: 'top' })
       marker.on('click', () => onSelect(spot.key))
       marker.addTo(group)
     })

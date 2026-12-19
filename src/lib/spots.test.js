@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { distanceMeters, clusterSales, bestSchedule, slotOf } from './spots.js'
+import { distanceMeters, clusterSales, bestSchedule, slotOf, nameFor, renamePlace } from './spots.js'
 
 const base = new Date(2026, 11, 10).getTime()
 const at = (day, hour, lat, lng, total) => ({
@@ -52,5 +52,17 @@ describe('peta jualan', () => {
     expect(slotOf(12)).toBe('siang')
     expect(slotOf(16)).toBe('sore')
     expect(slotOf(21)).toBe('malam')
+  })
+})
+
+describe('nama tempat', () => {
+  it('tetap ditemukan walau pusat titik bergeser sedikit', () => {
+    let named = renamePlace([], { lat: -6.9147, lng: 107.6098 }, 'Depan SD')
+    expect(nameFor({ lat: -6.9150, lng: 107.6101 }, named)).toBe('Depan SD')
+    expect(nameFor({ lat: -6.93, lng: 107.63 }, named)).toBeNull()
+    named = renamePlace(named, { lat: -6.9149, lng: 107.6099 }, 'Gerbang SD')
+    expect(named).toHaveLength(1)
+    expect(nameFor({ lat: -6.9147, lng: 107.6098 }, named)).toBe('Gerbang SD')
+    expect(renamePlace(named, { lat: -6.9147, lng: 107.6098 }, '')).toHaveLength(0)
   })
 })

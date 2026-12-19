@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { MapPinned, LocateFixed, Pencil, Clock, WifiOff } from 'lucide-react'
 import { db } from '../db/database.js'
-import { clusterSales, bestSchedule } from '../lib/spots.js'
+import { clusterSales, bestSchedule, nameFor, renamePlace } from '../lib/spots.js'
 import { rupiah, formatNumber } from '../lib/format.js'
 import { requestOnce, locationSupported } from '../services/location.js'
 import { useSettings } from '../hooks/useSettings.jsx'
@@ -26,12 +26,13 @@ export default function PetaPage() {
   const online = useOnline()
   const [selected, setSelected] = useState(null)
   const transactions = useLiveQuery(() => db.transactions.where('createdAt').aboveOrEqual(Date.now() - 60 * DAY).toArray(), [])
-  const names = settings.spotNames ?? {}
+  const named = useMemo(() => (Array.isArray(settings.spotNames) ? settings.spotNames : []), [settings.spotNames])
 
   const spots = useMemo(() => (transactions ? clusterSales(transactions) : []), [transactions])
   const schedule = useMemo(() => bestSchedule(spots), [spots])
   const select = useCallback((key) => setSelected(key), [])
-  const label = (spot) => names[spot.key] || `Titik ${spots.indexOf(spot) + 1}`
+  const names = useMemo(() => Object.fromEntries(spots.map((spot, i) => [spot.key, nameFor(spot.center, named) || `Titik ${i + 1}`])), [spots, named])
+  const label = (spot) => names[spot.key]
 
   const toggleTracking = async () => {
     if (settings.trackLocation) {
@@ -51,7 +52,7 @@ export default function PetaPage() {
   const rename = (spot) => {
     const next = window.prompt('Nama tempat ini', label(spot))
     if (next === null) return
-    update('spotNames', { ...names, [spot.key]: next.trim() })
+    update('spotNames', renamePlace(named, spot.center, next.trim()))
   }
 
   if (transactions === undefined) return null

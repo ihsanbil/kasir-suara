@@ -229,6 +229,9 @@ export default function KasPage() {
               <Row label="Seharusnya ada di laci" value={rupiah(cash.expected)} strong />
             </div>
           </dl>
+          {cash.opening === 0 && cash.expected < 0 && (
+            <p className="mt-3 text-kecil font-semibold text-cabai">Isi modal di laci dulu, supaya hitungannya tidak minus.</p>
+          )}
           {data.closing && <ClosingResult closing={data.closing} />}
           <button type="button" className="btn btn-primary mt-4 w-full" onClick={() => setClosingOpen(true)}>
             <Calculator size={18} aria-hidden="true" />

@@ -48,10 +48,10 @@ const SEED_DAYS = 90
  * pagi di depan sekolah, siang di dekat kantor, sore di taman, malam di pasar malam.
  */
 const SPOTS = [
-  { lat: -6.9147, lng: 107.6098, hours: [6, 7, 8, 9] },
-  { lat: -6.9025, lng: 107.6187, hours: [11, 12, 13] },
-  { lat: -6.9213, lng: 107.6042, hours: [15, 16, 17] },
-  { lat: -6.9178, lng: 107.6231, hours: [18, 19, 20] },
+  { lat: -6.9147, lng: 107.6098, hours: [6, 7, 8, 9], name: 'Depan SD' },
+  { lat: -6.9025, lng: 107.6187, hours: [11, 12, 13], name: 'Dekat kantor kelurahan' },
+  { lat: -6.9213, lng: 107.6042, hours: [15, 16, 17], name: 'Taman kota' },
+  { lat: -6.9178, lng: 107.6231, hours: [18, 19, 20], name: 'Pasar malam' },
 ]
 const spotFor = (hour) => SPOTS.find((spot) => spot.hours.includes(hour)) ?? SPOTS[0]
 
@@ -60,7 +60,8 @@ export async function seedSampleData() {
   const pick = (list) => list[Math.floor(random() * list.length)]
   const now = Date.now()
 
-  await db.transaction('rw', db.products, db.transactions, db.stockMoves, db.expenses, async () => {
+  await db.transaction('rw', db.products, db.transactions, db.stockMoves, db.expenses, db.settings, async () => {
+    await db.settings.put({ key: 'spotNames', value: SPOTS.map(({ lat, lng, name }) => ({ lat, lng, name })) })
     const ids = await db.products.bulkAdd(
       SAMPLE_PRODUCTS.map((p) => ({ ...p, createdAt: now, updatedAt: now })),
       { allKeys: true },

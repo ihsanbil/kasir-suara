@@ -79,7 +79,8 @@ export function buildRapor({ transactions, expenses = [], now = new Date(), maxD
   const grossProfit = revenue - cost
   const operational = costs.filter((e) => EXPENSE_CATEGORIES[e.category]?.operational !== false).reduce((s, e) => s + e.amount, 0)
   const netProfit = grossProfit - operational
-  const perMonth = (value) => Math.round((value / recordDays) * 30)
+  // Dibulatkan ke ribuan, karena ini perkiraan, bukan angka pasti.
+  const perMonth = (value) => Math.round((value / recordDays) * 30 / 1000) * 1000
 
   // Rincian per bulan kalender.
   const months = new Map()

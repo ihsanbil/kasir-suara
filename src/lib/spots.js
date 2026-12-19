@@ -30,8 +30,32 @@ export function distanceMeters(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h))
 }
 
-/** Kunci stabil untuk menamai titik: koordinat dibulatkan sekitar 100 meter. */
+/** Kunci untuk membedakan titik di daftar: koordinat dibulatkan sekitar 100 meter. */
 export const spotKey = (center) => `${center.lat.toFixed(3)},${center.lng.toFixed(3)}`
+
+/**
+ * Nama tempat disimpan bersama koordinatnya. Pusat kelompok bisa bergeser sedikit
+ * saat transaksi bertambah, jadi nama dicari dari tempat bernama terdekat dalam radius.
+ * @param {{lat:number,lng:number,name:string}[]} named
+ */
+export function nameFor(center, named = [], radius = RADIUS_METERS) {
+  let best = null
+  let bestDistance = radius
+  for (const place of named) {
+    const distance = distanceMeters(center, place)
+    if (distance <= bestDistance) {
+      best = place
+      bestDistance = distance
+    }
+  }
+  return best?.name ?? null
+}
+
+/** Memberi atau mengganti nama tempat di sekitar `center`. Nama kosong menghapus. */
+export function renamePlace(named = [], center, name, radius = RADIUS_METERS) {
+  const rest = named.filter((place) => distanceMeters(center, place) > radius)
+  return name ? [...rest, { lat: center.lat, lng: center.lng, name }] : rest
+}
 
 /**
  * @param {object[]} transactions transaksi (yang tanpa lokasi atau batal diabaikan)
