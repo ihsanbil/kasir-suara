@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { NotebookPen, ChevronDown, CircleCheck, Send, BellRing, Phone, CalendarClock } from 'lucide-react'
+import { NotebookPen, ChevronDown, CircleCheck, Send, BellRing, Phone, CalendarClock, Banknote, QrCode } from 'lucide-react'
 import { db } from '../db/database.js'
 import { groupDebts, settleCustomer, settleTransaction } from '../services/debts.js'
 import { rupiah, formatNumber, formatDateTime } from '../lib/format.js'
@@ -227,11 +227,12 @@ export default function UtangPage() {
                         <p className="mt-1.5 text-center text-kecil text-abu">Pasang QRIS toko di Pengaturan supaya pelanggan bisa langsung bayar dari tautan tagihan.</p>
                       )}
                       {confirmKey === group.key ? (
-                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <span className="text-kecil">Utang {group.name} senilai {rupiah(group.total)} dibayar dengan apa?</span>
+                        <div className="mt-3 rounded-xl bg-lantai p-3">
+                          <p className="mb-2 text-kecil font-semibold">Utang {group.name} senilai {rupiah(group.total)} dibayar dengan apa?</p>
+                          <div className="grid grid-cols-2 gap-2">
                           {[
-                            ['tunai', 'Lunas, tunai'],
-                            ['qris', 'Lunas, lewat QRIS'],
+                            ['tunai', 'Tunai'],
+                            ['qris', 'QRIS'],
                           ].map(([via, label], i) => (
                             <button
                               key={via}
@@ -241,13 +242,15 @@ export default function UtangPage() {
                                 await settleCustomer(group.key, via)
                                 await clearDue(group.key)
                                 setConfirmKey(null)
-                                toast(`Semua utang ${group.name} sudah lunas`)
+                                toast(`Semua utang ${group.name} lunas, dibayar ${label}`)
                               }}
                             >
+                              {via === 'tunai' ? <Banknote size={18} aria-hidden="true" /> : <QrCode size={18} aria-hidden="true" />}
                               {label}
                             </button>
                           ))}
-                          <button type="button" className="btn btn-ghost min-h-10" onClick={() => setConfirmKey(null)}>
+                          </div>
+                          <button type="button" className="btn btn-ghost mt-1 min-h-10 w-full" onClick={() => setConfirmKey(null)}>
                             Tidak jadi
                           </button>
                         </div>
