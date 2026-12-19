@@ -72,7 +72,8 @@ export function allocatePayment(open, { id, amount, via, at = Date.now() }) {
     if (paymentsOf(trx).some((p) => p.id === id)) continue
     const part = Math.min(rest, left)
     left -= part
-    updates.push(withPayments(trx, [...paymentsOf(trx), { id, at, amount: part, via }]))
+    // full = besar pembayaran seluruhnya, supaya riwayat bisa menampilkannya utuh.
+    updates.push(withPayments(trx, [...paymentsOf(trx), { id, at, amount: part, via, full: Math.round(Number(amount) || 0) }]))
   }
   return { updates, applied: Math.round(Number(amount) || 0) - left, leftover: left }
 }
@@ -95,6 +96,25 @@ export function customerLedger(transactions, describe = () => '') {
     }
   }
   return [...entries, ...paymentsById.values()].sort((a, b) => a.at - b.at)
+}
+
+/**
+ * Utang terbuka seorang pelanggan beserta utang lunas yang ikut terbayar oleh
+ * pembayaran yang sama, supaya riwayat cicilan terbaca utuh: total belanja
+ * dikurangi pembayaran sama dengan sisa.
+ */
+export function openWithLinked(transactions) {
+  const open = transactions.filter((t) => t.status === 'utang')
+  const ids = new Set(open.flatMap((t) => paymentsOf(t).map((p) => p.id)))
+  const linked = transactions.filter((t) => t.status === 'lunas' && t.method === 'utang' && paymentsOf(t).some((p) => ids.has(p.id)))
+  return [...linked, ...open]
+}
+
+/** Jumlah uang yang sudah dicicil untuk utang yang masih terbuka (pembayaran dihitung utuh). */
+export function installmentsPaid(open) {
+  const byId = new Map()
+  for (const t of open) for (const p of paymentsOf(t)) byId.set(p.id, Math.max(byId.get(p.id) ?? 0, p.full ?? p.amount))
+  return [...byId.values()].reduce((s, v) => s + v, 0)
 }
 
 /** Pembayaran utang yang masuk dalam rentang waktu, untuk buku kas. */

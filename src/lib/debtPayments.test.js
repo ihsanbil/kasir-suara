@@ -78,3 +78,16 @@ describe('tagihan online', () => {
     expect(quickAmounts(0)).toEqual([])
   })
 })
+
+describe('cicilan yang melunasi utang lama', () => {
+  it('riwayat tagihan tetap utuh dan jumlah cicilan dihitung penuh', async () => {
+    const { installmentsPaid } = await import('./debtPayments.js')
+    const { updates } = allocatePayment([debt(1000, 16000), debt(2000, 16000)], { id: 'b1', amount: 20000, via: 'tunai', at: 3000 })
+    const open = updates.filter((t) => t.status === 'utang')
+    expect(installmentsPaid(open)).toBe(20000)
+    const { data, remaining } = billSnapshot({ storeName: 'W', customer: 'Bu Sri', transactions: updates })
+    expect(remaining).toBe(12000)
+    const total = data.entries.reduce((s, e) => s + (e.k === 'bayar' ? -e.amount : e.amount), 0)
+    expect(total).toBe(12000)
+  })
+})

@@ -3,7 +3,7 @@
  * Utang bisa dicicil; sisa selalu dihitung dari pembayaran yang tercatat.
  */
 import { db } from '../db/database.js'
-import { allocatePayment, newPaymentId, paidOf, paymentsOf, remainingOf } from '../lib/debtPayments.js'
+import { allocatePayment, installmentsPaid, newPaymentId, paymentsOf, remainingOf } from '../lib/debtPayments.js'
 
 export const customerKeyOf = (name) => String(name ?? '').trim().toLowerCase()
 
@@ -15,11 +15,11 @@ export function groupDebts(transactions) {
     const key = customerKeyOf(trx.customer)
     const group = groups.get(key) ?? { key, name: trx.customer.trim(), total: 0, paid: 0, transactions: [], oldest: trx.createdAt }
     group.total += remainingOf(trx)
-    group.paid += paidOf(trx)
     group.transactions.push(trx)
     group.oldest = Math.min(group.oldest, trx.createdAt)
     groups.set(key, group)
   }
+  for (const g of groups.values()) g.paid = installmentsPaid(g.transactions)
   return [...groups.values()].filter((g) => g.total > 0).sort((a, b) => b.total - a.total)
 }
 
