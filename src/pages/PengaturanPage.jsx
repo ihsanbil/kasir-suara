@@ -173,7 +173,7 @@ export default function PengaturanPage() {
         </p>
         {isInAppBrowser() && (
           <p className="mb-4 rounded-xl bg-terpal-soft px-3 py-2 text-kecil font-semibold">
-            Aplikasi ini sedang dibuka di dalam aplikasi lain. Di sini mikrofon sering tidak mendengar. Buka kasir-suara.vercel.app langsung di Chrome.
+            Aplikasi ini sedang dibuka di dalam aplikasi lain. Di sini mikrofon sering tidak mendengar. Buka waraid.vercel.app langsung di Chrome.
           </p>
         )}
         <Toggle

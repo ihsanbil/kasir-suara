@@ -8,7 +8,7 @@ Lebih dari kasir: Wara juga bisa dipakai tanpa melihat layar, mengenali uang ker
 
 Gratis sepenuhnya: tanpa AI berbayar, data tersimpan di HP sendiri dan tetap jalan tanpa internet, dengan pilihan simpan online lewat akun di paket gratis Supabase. Dirancang untuk pemilik warung yang jarang memakai HP: jendela pengaturan awal saat pertama dibuka, lima tombol menu, dan pilihan huruf besar.
 
-- **Link aplikasi:** https://kasir-suara.vercel.app
+- **Link aplikasi:** https://waraid.vercel.app
 - **Lomba:** PADECO 2026, kategori Vibe Coding, tema produktivitas
 - **Nama tim:** Ihsan Bilhaq (peserta individu)
 - **Anggota:** Ihsan Bilhaq

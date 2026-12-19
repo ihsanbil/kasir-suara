@@ -64,7 +64,7 @@ describe('struk digital', () => {
 
   it('cukup pendek untuk satu kode QR', () => {
     const many = { ...trx, items: Array.from({ length: 15 }, (_, i) => ({ name: `Barang nomor ${i}`, qty: 2, price: 12500 })) }
-    expect(receiptUrl(many, 'Warung Sembako Berkah', 'https://kasir-suara.vercel.app').length).toBeLessThan(1200)
+    expect(receiptUrl(many, 'Warung Sembako Berkah', 'https://waraid.vercel.app').length).toBeLessThan(1200)
   })
 
   it('checksum stabil', () => {

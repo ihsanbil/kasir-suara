@@ -2,7 +2,7 @@
  * Struk digital tanpa server.
  *
  * Isi struk dipadatkan menjadi teks pendek dan ditaruh di bagian "#" sebuah
- * tautan, misalnya https://kasir-suara.vercel.app/struk#AbC... Pembeli memindai
+ * tautan, misalnya https://waraid.vercel.app/struk#AbC... Pembeli memindai
  * kode QR, browsernya membuka tautan itu, dan halaman /struk membongkar isinya
  * sendiri. Bagian setelah "#" tidak pernah dikirim ke server, jadi data
  * transaksi tidak disimpan di mana pun selain di HP pembeli.
