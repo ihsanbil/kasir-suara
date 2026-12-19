@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, TriangleAlert, ChevronDown, Ban, ChartColumn, Mic } from 'lucide-react'
+import { Download, ChevronDown, Ban, ChartColumn, Mic } from 'lucide-react'
 import { db, PAYMENT_METHODS } from '../db/database.js'
 import { summarize, revenueByDay, transactionsByHour, bestSellers, percentChange } from '../lib/report.js'
 import { rupiah, formatNumber, formatDateTime, startOfDay, dayKey, receiptNumber } from '../lib/format.js'
-import { isLowStock } from '../services/products.js'
 import { voidTransaction } from '../services/transactions.js'
 import { transactionsToCsv, downloadFile } from '../services/backup.js'
 import { useToast } from '../hooks/useToast.jsx'
 import { Segmented, EmptyState } from '../components/ui.jsx'
 import { RevenueBars, BusyHours } from '../components/Charts.jsx'
 import { PrintReceipt } from '../components/PrintReceipt.jsx'
+import { ShoppingPlan } from '../components/ShoppingPlan.jsx'
 
 const RANGES = [
   { value: 1, label: 'Hari ini' },
@@ -34,7 +34,6 @@ export default function LaporanPage() {
     () => db.transactions.where('createdAt').between(Math.min(previousStart, chartStart), end, true, false).toArray(),
     [days],
   )
-  const products = useLiveQuery(() => db.products.toArray(), [], [])
 
   const report = useMemo(() => {
     if (!transactions) return null
@@ -56,7 +55,6 @@ export default function LaporanPage() {
 
   if (!report) return null
   const { summary } = report
-  const lowStock = products.filter(isLowStock).sort((a, b) => a.stock - b.stock)
   const periodText = days === 1 ? 'kemarin di jam yang sama' : `${days} hari sebelumnya`
 
   return (
@@ -160,28 +158,7 @@ export default function LaporanPage() {
         </>
       )}
 
-      {lowStock.length > 0 && (
-        <section className="panel mt-5 p-5" aria-labelledby="judul-belanja">
-          <h2 id="judul-belanja" className="flex items-center gap-2 font-bold">
-            <TriangleAlert size={18} className="text-cabai" aria-hidden="true" />
-            Perlu dibeli lagi
-          </h2>
-          <p className="text-kecil text-abu">Stok barang ini sudah di bawah batas yang kamu tentukan.</p>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {lowStock.map((p) => (
-              <li key={p.id} className="flex items-center justify-between rounded-xl bg-cabai-soft px-3 py-2">
-                <span className="font-semibold">{p.name}</span>
-                <span className="text-kecil font-semibold text-cabai">
-                  sisa {formatNumber(p.stock)} {p.unit}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <Link to="/produk" className="btn btn-ghost mt-3 -ml-3">
-            Catat stok masuk
-          </Link>
-        </section>
-      )}
+      <ShoppingPlan />
 
       <TransactionHistory
         transactions={report.current}

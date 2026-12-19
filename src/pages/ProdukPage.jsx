@@ -7,6 +7,7 @@ import { createProduct, updateProduct, deleteProduct, adjustStock, restockMany, 
 import { rupiah, formatNumber, formatDateTime } from '../lib/format.js'
 import { normalizeName } from '../lib/parser/normalize.js'
 import { pickBestTranscript } from '../lib/parser/index.js'
+import { forecastProduct, daysLeftLabel, HISTORY_DAYS, SOON_DAYS } from '../lib/forecast.js'
 import { useToast } from '../hooks/useToast.jsx'
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition.js'
 import { useOnline } from '../hooks/useOnline.js'
@@ -19,6 +20,11 @@ const EMPTY_FORM = { name: '', price: 0, cost: 0, stock: 0, minStock: 5, unit: '
 
 export default function ProdukPage() {
   const products = useLiveQuery(() => db.products.orderBy('name').toArray(), [])
+  const recentSales = useLiveQuery(
+    () => db.transactions.where('createdAt').aboveOrEqual(Date.now() - HISTORY_DAYS * 86_400_000).toArray(),
+    [],
+    [],
+  )
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('semua')
@@ -134,7 +140,13 @@ export default function ProdukPage() {
       ) : (
         <ul className="panel mt-4 divide-y divide-garis overflow-hidden">
           {visible.map((product) => (
-            <ProductRow key={product.id} product={product} onEdit={() => setEditing(product)} onRestock={() => setRestocking(product)} />
+            <ProductRow
+              key={product.id}
+              product={product}
+              forecast={forecastProduct(product, recentSales)}
+              onEdit={() => setEditing(product)}
+              onRestock={() => setRestocking(product)}
+            />
           ))}
         </ul>
       )}
@@ -179,7 +191,7 @@ export default function ProdukPage() {
   )
 }
 
-function ProductRow({ product, onEdit, onRestock }) {
+function ProductRow({ product, forecast, onEdit, onRestock }) {
   const low = isLowStock(product)
   const margin = product.cost ? product.price - product.cost : null
   return (
@@ -194,6 +206,11 @@ function ProductRow({ product, onEdit, onRestock }) {
           {product.category}
           {product.aliases?.length > 0 && <span>, dikenali juga sebagai {product.aliases.slice(0, 3).join(', ')}</span>}
         </p>
+        {forecast.daysLeft !== null && (
+          <p className={`text-kecil ${forecast.daysLeft <= SOON_DAYS ? 'font-semibold text-cabai' : 'text-abu'}`}>
+            Laku sekitar {formatNumber(Math.round(forecast.perDay * 10) / 10)} {product.unit} per hari, {daysLeftLabel(forecast.daysLeft)}
+          </p>
+        )}
       </div>
       <div className="hidden text-right sm:block">
         <p className="font-semibold">{rupiah(product.price)}</p>
