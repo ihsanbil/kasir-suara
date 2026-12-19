@@ -33,6 +33,7 @@ import { HandsFree } from '../components/HandsFree.jsx'
 import { QrScanner } from '../components/QrScanner.jsx'
 import { decodeOrder, matchOrder } from '../lib/selfOrder.js'
 import { useRole } from '../hooks/useRole.js'
+import { SampleDataNotice } from '../components/SampleDataNotice.jsx'
 
 const EXAMPLES = ['dua es teh sama satu indomie goreng', 'tiga gorengan, bayar dua puluh ribu', 'hapus kopi', 'omzet hari ini berapa?']
 
@@ -251,6 +252,7 @@ export default function KasirPage() {
   return (
     <div className="mx-auto w-full max-w-7xl pb-24 lg:grid lg:pb-0 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
       <div className="flex min-w-0 flex-col gap-6">
+        <SampleDataNotice />
         {/* Panel suara untuk layar lebar */}
         <section className="panel hidden p-5 lg:block" aria-labelledby="judul-suara">
           <div className="flex items-center gap-5">

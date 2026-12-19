@@ -3,6 +3,7 @@ import { Download, Upload, Sparkles, Trash2, Mic, Volume2, Zap, Store, ShieldChe
 import { BUSINESS_KINDS } from '../lib/business.js'
 import { QrisSettings } from '../components/QrisSettings.jsx'
 import { OwnerPinSettings } from '../components/OwnerPinSettings.jsx'
+import { SampleDataNotice } from '../components/SampleDataNotice.jsx'
 import { CloudAccount } from '../components/CloudAccount.jsx'
 import { SpeechTest } from '../components/SpeechTest.jsx'
 import { isInAppBrowser } from '../hooks/micConflict.js'
@@ -224,6 +225,7 @@ export default function PengaturanPage() {
           Data tersimpan di browser perangkat ini. Tanpa akun, data tidak dikirim ke mana pun; kalau masuk ke akun, salinannya juga disimpan online. Simpan cadangan secara berkala, terutama sebelum
           ganti HP atau menghapus data browser.
         </p>
+        <SampleDataNotice className="mb-4" />
         <div className="flex flex-wrap gap-2">
           <button
             type="button"

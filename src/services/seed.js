@@ -63,6 +63,7 @@ export async function seedSampleData() {
 
   await db.transaction('rw', db.products, db.transactions, db.stockMoves, db.expenses, db.settings, async () => {
     await db.settings.put({ key: 'onboarded', value: true })
+    await db.settings.put({ key: 'sampleSeededAt', value: now })
     await db.settings.put({ key: 'spotNames', value: SPOTS.map(({ lat, lng, name }) => ({ lat, lng, name })) })
     // Contoh jatuh tempo tanpa nomor sungguhan: nomor diisi sendiri saat mencoba.
     await db.settings.put({
@@ -73,7 +74,7 @@ export async function seedSampleData() {
       },
     })
     const ids = await db.products.bulkAdd(
-      SAMPLE_PRODUCTS.map((p) => ({ ...p, createdAt: now, updatedAt: now })),
+      SAMPLE_PRODUCTS.map((p) => ({ ...p, sample: true, createdAt: now, updatedAt: now })),
       { allKeys: true },
     )
     const products = SAMPLE_PRODUCTS.map((p, i) => ({ ...p, id: ids[i] }))
@@ -84,7 +85,7 @@ export async function seedSampleData() {
       [
         { name: 'Mi instan', price: 0, cost: 3000, stock: 48, minStock: 12, unit: 'bungkus', category: 'Bahan', aliases: ['mie instan', 'indomie', 'indomie goreng'], isIngredient: true, recipe: [] },
         { name: 'Telur', price: 0, cost: 2000, stock: 9, minStock: 10, unit: 'butir', category: 'Bahan', aliases: ['telor'], isIngredient: true, recipe: [] },
-      ].map((p) => ({ ...p, createdAt: now, updatedAt: now })),
+      ].map((p) => ({ ...p, sample: true, createdAt: now, updatedAt: now })),
       { allKeys: true },
     )
     const recipes = { 'Indomie Goreng': [{ productId: miId, qty: 1 }], 'Indomie Rebus': [{ productId: miId, qty: 1 }], 'Telur Ceplok': [{ productId: telurId, qty: 1 }] }
@@ -98,7 +99,7 @@ export async function seedSampleData() {
       const date = new Date(now)
       date.setDate(date.getDate() - daysAgo)
       date.setHours(hour, 15, 0, 0)
-      if (date.getTime() <= now) expenses.push({ createdAt: date.getTime(), amount, category, note, fromDrawer })
+      if (date.getTime() <= now) expenses.push({ createdAt: date.getTime(), amount, category, note, fromDrawer, sample: true })
     }
     for (let daysAgo = SEED_DAYS - 1; daysAgo >= 0; daysAgo--) {
       // Beberapa hari tutup (misalnya pulang kampung), supaya rapor terasa nyata.
@@ -139,6 +140,7 @@ export async function seedSampleData() {
         const method = roll < 0.08 ? 'utang' : roll < 0.25 ? 'qris' : 'tunai'
         const paid = method === 'tunai' ? Math.ceil(total / 5000) * 5000 : method === 'qris' ? total : 0
         transactions.push({
+          sample: true,
           createdAt: date.getTime(),
           items,
           total,
@@ -160,4 +162,58 @@ export async function seedSampleData() {
     await db.transactions.bulkAdd(transactions)
     await db.expenses.bulkAdd(expenses)
   })
+}
+
+const SAMPLE_NAMES = new Set([...SAMPLE_PRODUCTS.map((p) => p.name), 'Mi instan', 'Telur'])
+const SAMPLE_CUSTOMER_KEYS = CUSTOMERS.map((c) => c.toLowerCase())
+
+/**
+ * Kapan data contoh dimuat. Data contoh lama belum punya tanda, jadi dikenali
+ * dari barang contoh yang dibuat bersamaan (waktu buatnya sama persis).
+ */
+async function sampleSeedTime() {
+  const saved = await db.settings.get('sampleSeededAt')
+  if (saved?.value) return saved.value
+  const counts = new Map()
+  for (const p of await db.products.toArray()) {
+    if (SAMPLE_NAMES.has(p.name)) counts.set(p.createdAt, (counts.get(p.createdAt) ?? 0) + 1)
+  }
+  let best = null
+  for (const [at, n] of counts) if (n >= 8 && (best === null || n > counts.get(best))) best = at
+  return best
+}
+
+/** Berapa barang, transaksi, dan pengeluaran contoh yang masih ada. Kosong bila tidak ada. */
+export async function findSampleData() {
+  const seedAt = await sampleSeedTime()
+  const isSampleProduct = (p) => p.sample === true || (seedAt !== null && p.createdAt === seedAt && SAMPLE_NAMES.has(p.name))
+  // Contoh hanya bisa dimuat saat toko masih kosong, jadi semua catatan sebelum saat itu ikut contoh.
+  const isSampleRecord = (r) => r.sample === true || (seedAt !== null && r.sample !== false && r.createdAt <= seedAt)
+  const products = (await db.products.toArray()).filter(isSampleProduct)
+  const transactions = (await db.transactions.toArray()).filter(isSampleRecord)
+  const expenses = (await db.expenses.toArray()).filter(isSampleRecord)
+  return { seedAt, products, transactions, expenses, any: products.length + transactions.length + expenses.length > 0 }
+}
+
+/**
+ * Hapus hanya data contoh. Barang, transaksi, dan pengeluaran yang dicatat
+ * sendiri setelah itu tetap ada.
+ */
+export async function removeSampleData() {
+  const found = await findSampleData()
+  const productIds = found.products.map((p) => p.id)
+  await db.transaction('rw', db.products, db.transactions, db.stockMoves, db.expenses, db.settings, async () => {
+    await db.products.bulkDelete(productIds)
+    await db.transactions.bulkDelete(found.transactions.map((t) => t.id))
+    await db.expenses.bulkDelete(found.expenses.map((e) => e.id))
+    if (productIds.length) await db.stockMoves.where('productId').anyOf(productIds).delete()
+    await db.settings.delete('sampleSeededAt')
+    await db.settings.delete('spotNames')
+    const contacts = (await db.settings.get('debtContacts'))?.value
+    if (contacts) {
+      const kept = Object.fromEntries(Object.entries(contacts).filter(([key, c]) => !(SAMPLE_CUSTOMER_KEYS.includes(key) && !c?.phone)))
+      await db.settings.put({ key: 'debtContacts', value: kept })
+    }
+  })
+  return { products: found.products.length, transactions: found.transactions.length, expenses: found.expenses.length }
 }
