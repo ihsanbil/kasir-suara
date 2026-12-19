@@ -1,6 +1,6 @@
 ## Default Permission
 
-Semua fitur Android Wara: suara, cetak, simpan file
+Semua fitur Android Wara: suara, cetak, simpan file, konfirmasi QRIS
 
 #### This default permission set includes the following:
 
@@ -10,6 +10,9 @@ Semua fitur Android Wara: suara, cetak, simpan file
 - `allow-cancel`
 - `allow-print`
 - `allow-save`
+- `allow-notifstatus`
+- `allow-notifsettings`
+- `allow-watch`
 
 ## Permission Table
 
@@ -127,6 +130,58 @@ Denies the listen command without any pre-configured scope.
 <tr>
 <td>
 
+`wara:allow-notifsettings`
+
+</td>
+<td>
+
+Enables the notifsettings command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-notifsettings`
+
+</td>
+<td>
+
+Denies the notifsettings command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-notifstatus`
+
+</td>
+<td>
+
+Enables the notifstatus command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-notifstatus`
+
+</td>
+<td>
+
+Denies the notifstatus command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `wara:allow-print`
 
 </td>
@@ -172,6 +227,32 @@ Enables the save command without any pre-configured scope.
 <td>
 
 Denies the save command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:allow-watch`
+
+</td>
+<td>
+
+Enables the watch command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`wara:deny-watch`
+
+</td>
+<td>
+
+Denies the watch command without any pre-configured scope.
 
 </td>
 </tr>

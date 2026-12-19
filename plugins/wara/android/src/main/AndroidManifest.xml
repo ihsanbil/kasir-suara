@@ -23,4 +23,17 @@
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
     </queries>
+
+    <application>
+        <!-- Konfirmasi QRIS: membaca notifikasi pembayaran. Pengguna menyalakan izinnya sendiri. -->
+        <service
+            android:name="id.wara.plugin.PaymentListenerService"
+            android:label="Wara: konfirmasi pembayaran QRIS"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
 </manifest>

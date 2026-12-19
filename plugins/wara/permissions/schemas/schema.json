@@ -343,6 +343,30 @@
           "markdownDescription": "Denies the listen command without any pre-configured scope."
         },
         {
+          "description": "Enables the notifsettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-notifsettings",
+          "markdownDescription": "Enables the notifsettings command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the notifsettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-notifsettings",
+          "markdownDescription": "Denies the notifsettings command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the notifstatus command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-notifstatus",
+          "markdownDescription": "Enables the notifstatus command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the notifstatus command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-notifstatus",
+          "markdownDescription": "Denies the notifstatus command without any pre-configured scope."
+        },
+        {
           "description": "Enables the print command without any pre-configured scope.",
           "type": "string",
           "const": "allow-print",
@@ -367,10 +391,22 @@
           "markdownDescription": "Denies the save command without any pre-configured scope."
         },
         {
-          "description": "Semua fitur Android Wara: suara, cetak, simpan file\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`",
+          "description": "Enables the watch command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-watch",
+          "markdownDescription": "Enables the watch command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the watch command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-watch",
+          "markdownDescription": "Denies the watch command without any pre-configured scope."
+        },
+        {
+          "description": "Semua fitur Android Wara: suara, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Semua fitur Android Wara: suara, cetak, simpan file\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`"
+          "markdownDescription": "Semua fitur Android Wara: suara, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`"
         }
       ]
     }

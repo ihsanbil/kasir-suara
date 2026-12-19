@@ -2,6 +2,7 @@ package id.wara.plugin
 
 import android.Manifest
 import android.app.Activity
+import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -11,12 +12,14 @@ import android.os.Environment
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.MediaStore
+import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.Base64
 import android.webkit.WebView
 import android.widget.Toast
+import androidx.core.app.NotificationManagerCompat
 import app.tauri.PermissionState
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -39,6 +42,11 @@ class ListenArgs {
 }
 
 @InvokeArg
+class WatchArgs {
+    var channel: Channel? = null
+}
+
+@InvokeArg
 class PrintArgs {
     var title: String = "Wara"
 }
@@ -56,6 +64,8 @@ class SaveArgs {
  *   (layanan suara Google), dengan kejadian yang meniru Web Speech API.
  * - print: mencetak halaman lewat layanan cetak Android (printer, simpan PDF).
  * - save: menyimpan file unduhan (Excel, PDF, gambar QRIS) ke folder Download.
+ * - notifstatus/notifsettings/watch: konfirmasi QRIS dari notifikasi pembayaran
+ *   (lihat PaymentListenerService).
  */
 @TauriPlugin(
     permissions = [
@@ -73,6 +83,46 @@ class WaraPlugin(private val activity: Activity) : Plugin(activity) {
 
     override fun load(webView: WebView) {
         this.webView = webView
+    }
+
+    // --- Notifikasi pembayaran QRIS -------------------------------------------
+
+    @Command
+    fun notifstatus(invoke: Invoke) {
+        val granted = NotificationManagerCompat.getEnabledListenerPackages(activity).contains(activity.packageName)
+        val ret = JSObject()
+        ret.put("granted", granted)
+        ret.put("restricted", Build.VERSION.SDK_INT >= 33)
+        invoke.resolve(ret)
+    }
+
+    /** Membuka layar izin akses notifikasi. Pengguna sendiri yang menyalakannya. */
+    @Command
+    fun notifsettings(invoke: Invoke) {
+        try {
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+                    Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                    ComponentName(activity, PaymentListenerService::class.java).flattenToString(),
+                )
+            } else {
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            }
+            activity.startActivity(intent)
+        } catch (_: Exception) {
+            activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        invoke.resolve()
+    }
+
+    /** Halaman mendaftar untuk menerima pembayaran yang masuk; yang baru saja masuk ikut dikirim. */
+    @Command
+    fun watch(invoke: Invoke) {
+        val args = invoke.parseArgs(WatchArgs::class.java)
+        watcher = args.channel
+        val cutoff = System.currentTimeMillis() - 10 * 60 * 1000
+        recent.filter { it.optLong("time") >= cutoff }.forEach { sendPayment(it) }
+        invoke.resolve()
     }
 
     @Command
@@ -323,6 +373,26 @@ class WaraPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve(ret)
         } catch (e: Exception) {
             invoke.reject("Gagal menyimpan file: ${e.message}")
+        }
+    }
+
+    companion object {
+        private var watcher: Channel? = null
+        private val recent = ArrayDeque<JSObject>()
+
+        /** Dipanggil PaymentListenerService di thread utama. */
+        fun deliverPayment(obj: JSObject) {
+            recent.addLast(obj)
+            while (recent.size > 20) recent.removeFirst()
+            sendPayment(obj)
+        }
+
+        private fun sendPayment(obj: JSObject) {
+            try {
+                watcher?.send(obj)
+            } catch (_: Exception) {
+                watcher = null
+            }
         }
     }
 }

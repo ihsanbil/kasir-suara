@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-notifstatus"
+description = "Enables the notifstatus command without any pre-configured scope."
+commands.allow = ["notifstatus"]
+
+[[permission]]
+identifier = "deny-notifstatus"
+description = "Denies the notifstatus command without any pre-configured scope."
+commands.deny = ["notifstatus"]

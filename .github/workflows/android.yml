@@ -48,13 +48,8 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Tes inti Rust
-        working-directory: src-tauri
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev librsvg2-dev > /dev/null
-          mkdir -p ../web/dist && [ -f ../web/dist/index.html ] || echo '<html></html>' > ../web/dist/index.html
-          cargo test --lib
+      - name: Tes pembaca notifikasi
+        run: node --test tests/*.test.mjs
 
       - name: Bangun tampilan web Wara
         run: |

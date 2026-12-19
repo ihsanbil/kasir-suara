@@ -256,4 +256,210 @@
       alert('Tidak bisa mencetak. ' + (err && err.message ? err.message : err))
     })
   }
+
+  // --- Konfirmasi QRIS dari notifikasi pembayaran --------------------------------
+  // Saat kode QRIS bernominal tampil di Kasir dan notifikasi "uang masuk" dengan
+  // nominal yang sama datang dari aplikasi dompet atau bank, transaksi disimpan
+  // otomatis setelah hitungan mundur (bisa dibatalkan).
+  var HIJAU = '#0E5A4A'
+  var KUNING = '#F4B400'
+  var IKON_CEK =
+    '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>'
+  var IKON_LONCENG =
+    '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M3.3 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7C19.4 14 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.4 6-2.7 7.3"/></svg>'
+
+  function rupiah(n) {
+    return 'Rp' + Number(n).toLocaleString('id-ID')
+  }
+  function digitsOf(text) {
+    var d = String(text || '').replace(/[^0-9]/g, '')
+    return d ? parseInt(d, 10) : 0
+  }
+
+  var banner = null
+  var bannerTimer = null
+  function closeBanner() {
+    clearInterval(bannerTimer)
+    bannerTimer = null
+    if (banner) banner.remove()
+    banner = null
+  }
+  function showBanner(opts) {
+    closeBanner()
+    var box = document.createElement('div')
+    box.setAttribute('role', 'alert')
+    box.style.cssText =
+      'position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483000;' +
+      'background:' + (opts.dark ? HIJAU : '#fff') + ';color:' + (opts.dark ? '#fff' : '#1B2A24') + ';' +
+      'border-radius:18px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.25);font-family:inherit;' +
+      'display:flex;flex-direction:column;gap:12px;max-width:520px;margin:0 auto;font-size:17px;line-height:1.4'
+    var head = document.createElement('div')
+    head.style.cssText = 'display:flex;gap:12px;align-items:flex-start'
+    var icon = document.createElement('span')
+    icon.style.cssText = 'flex:none;color:' + (opts.dark ? KUNING : HIJAU)
+    icon.innerHTML = opts.icon
+    var words = document.createElement('div')
+    var strong = document.createElement('div')
+    strong.style.cssText = 'font-weight:700;font-size:19px'
+    strong.textContent = opts.title
+    words.appendChild(strong)
+    if (opts.text) {
+      var small = document.createElement('div')
+      small.className = 'wara-banner-text'
+      small.style.cssText = 'opacity:.85;margin-top:2px'
+      small.textContent = opts.text
+      words.appendChild(small)
+    }
+    head.appendChild(icon)
+    head.appendChild(words)
+    box.appendChild(head)
+    if (opts.buttons && opts.buttons.length) {
+      var row = document.createElement('div')
+      row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap'
+      opts.buttons.forEach(function (b) {
+        var btn = document.createElement('button')
+        btn.type = 'button'
+        btn.textContent = b.label
+        btn.style.cssText =
+          'min-height:48px;padding:0 18px;border-radius:12px;font:inherit;font-weight:700;border:none;cursor:pointer;' +
+          (b.primary
+            ? 'background:' + (opts.dark ? KUNING : HIJAU) + ';color:' + (opts.dark ? '#1B2A24' : '#fff')
+            : 'background:transparent;color:inherit;border:2px solid currentColor;opacity:.9')
+        btn.addEventListener('click', function () {
+          b.onClick && b.onClick()
+        })
+        row.appendChild(btn)
+        b.el = btn
+      })
+      box.appendChild(row)
+    }
+    document.body.appendChild(box)
+    banner = box
+    return box
+  }
+
+  /** Kode QRIS bernominal yang sedang tampil, beserta tombol simpan transaksinya. */
+  function visibleQris() {
+    var imgs = document.querySelectorAll('img[alt^="Kode QRIS"]')
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i]
+      if (!img.offsetParent && img.getClientRects().length === 0) continue
+      var form = img.closest('form')
+      var submit = form ? form.querySelector('button[type="submit"]') : null
+      return { amount: digitsOf(img.getAttribute('alt')), submit: submit }
+    }
+    return null
+  }
+
+  var seen = {}
+  function onPayment(p) {
+    if (!p || seen[p.id]) return
+    seen[p.id] = true
+    if (Date.now() - Number(p.time || 0) > 5 * 60 * 1000) return
+    var parsed = window.__waraParsePayment && window.__waraParsePayment(p.title, p.text)
+    if (!parsed) return
+    var qris = visibleQris()
+    var sumber = p.app ? 'lewat ' + p.app : ''
+    if (qris && qris.amount === parsed.amount && qris.submit && !qris.submit.disabled) {
+      var left = 3
+      var cancelled = false
+      var countdownBtn = { label: 'Simpan sekarang', primary: true, onClick: save }
+      var box = showBanner({
+        dark: true,
+        icon: IKON_CEK,
+        title: 'Pembayaran ' + rupiah(parsed.amount) + ' sudah masuk',
+        text: (sumber ? sumber.charAt(0).toUpperCase() + sumber.slice(1) + '. ' : '') + 'Transaksi disimpan dalam ' + left + ' detik.',
+        buttons: [
+          { label: 'Batal', onClick: function () { cancelled = true; closeBanner() } },
+          countdownBtn,
+        ],
+      })
+      var line = box.querySelector('.wara-banner-text')
+      bannerTimer = setInterval(function () {
+        left -= 1
+        if (left <= 0) return save()
+        if (line) line.textContent = (sumber ? sumber.charAt(0).toUpperCase() + sumber.slice(1) + '. ' : '') + 'Transaksi disimpan dalam ' + left + ' detik.'
+      }, 1000)
+      function save() {
+        if (cancelled) return
+        cancelled = true
+        closeBanner()
+        var now = visibleQris()
+        if (now && now.amount === parsed.amount && now.submit && !now.submit.disabled) now.submit.click()
+      }
+      return
+    }
+    showBanner({
+      dark: true,
+      icon: IKON_LONCENG,
+      title: 'Uang masuk ' + rupiah(parsed.amount),
+      text: sumber ? sumber.charAt(0).toUpperCase() + sumber.slice(1) : '',
+      buttons: [{ label: 'Oke', primary: true, onClick: closeBanner }],
+    })
+    bannerTimer = setTimeout(closeBanner, 10000)
+  }
+
+  function startWatching() {
+    var core = window.__TAURI__ && window.__TAURI__.core
+    if (!core || !core.Channel) return
+    var channel = new core.Channel()
+    channel.onmessage = onPayment
+    invoke('plugin:wara|watch', { channel: channel }).catch(function () {})
+  }
+
+  // Tawaran menyalakan izin, sekali per buka aplikasi, saat QRIS pertama tampil.
+  var SNOOZE_KEY = 'wara-app:tawar-qris'
+  var offered = false
+  function maybeOffer() {
+    if (offered || !visibleQris()) return
+    offered = true
+    try {
+      if (Number(localStorage.getItem(SNOOZE_KEY) || 0) > Date.now()) return
+    } catch (e) {}
+    invoke('plugin:wara|notifstatus').then(function (st) {
+      if (!st || st.granted) return
+      showBanner({
+        dark: false,
+        icon: IKON_LONCENG,
+        title: 'Konfirmasi QRIS otomatis',
+        text:
+          'Izinkan Wara membaca notifikasi pembayaran dari aplikasi dompet atau bank. Begitu uang masuk, transaksi tersimpan sendiri.' +
+          (st.restricted ? ' Bila tombolnya abu-abu, buka Info aplikasi Wara, ketuk titik tiga, pilih Izinkan setelan terbatas.' : ''),
+        buttons: [
+          {
+            label: 'Nanti',
+            onClick: function () {
+              try {
+                localStorage.setItem(SNOOZE_KEY, String(Date.now() + 7 * 24 * 3600 * 1000))
+              } catch (e) {}
+              closeBanner()
+            },
+          },
+          {
+            label: 'Izinkan',
+            primary: true,
+            onClick: function () {
+              closeBanner()
+              invoke('plugin:wara|notifsettings').catch(function () {})
+            },
+          },
+        ],
+      })
+    }).catch(function () {})
+  }
+
+  function onReady() {
+    startWatching()
+    var pending = false
+    new MutationObserver(function () {
+      if (offered || pending) return
+      pending = true
+      setTimeout(function () {
+        pending = false
+        maybeOffer()
+      }, 800)
+    }).observe(document.body, { childList: true, subtree: true })
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onReady)
+  else onReady()
 })()

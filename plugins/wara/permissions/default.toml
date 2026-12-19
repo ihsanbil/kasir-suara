@@ -1,7 +1,7 @@
 "$schema" = "schemas/schema.json"
 
 [default]
-description = "Semua fitur Android Wara: suara, cetak, simpan file"
+description = "Semua fitur Android Wara: suara, cetak, simpan file, konfirmasi QRIS"
 permissions = [
   "allow-available",
   "allow-listen",
@@ -9,4 +9,7 @@ permissions = [
   "allow-cancel",
   "allow-print",
   "allow-save",
+  "allow-notifstatus",
+  "allow-notifsettings",
+  "allow-watch",
 ]
