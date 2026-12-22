@@ -423,7 +423,7 @@
     var box = document.createElement('div')
     box.setAttribute('role', 'alert')
     box.style.cssText =
-      'position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483000;' +
+      'position:fixed;left:12px;right:12px;top:76px;z-index:2147483000;' +
       'background:' + (opts.dark ? HIJAU : '#fff') + ';color:' + (opts.dark ? '#fff' : '#1B2A24') + ';' +
       'border-radius:18px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.25);font-family:inherit;' +
       'display:flex;flex-direction:column;gap:12px;max-width:520px;margin:0 auto;font-size:17px;line-height:1.4'
@@ -535,6 +535,10 @@
           pendingHero = { amount: parsed.amount, name: parsed.name, app: p.app || '', until: Date.now() + 10000 }
           window.__WARA_APP__.quietTotalUntil = Date.now() + 8000
           now.submit.click()
+          // Layar "Transaksi tersimpan" muncul sebentar lagi; diberi keterangan begitu ada.
+          ;[300, 800, 1500, 3000].forEach(function (ms) {
+            setTimeout(decorateSaved, ms)
+          })
         }
         // Kalimat Suara Wara dibacakan paling akhir, sesudah transaksi tersimpan.
         setTimeout(function () {
@@ -564,8 +568,11 @@
       '@keyframes wara-gores{to{stroke-dashoffset:0}}' +
       '@keyframes wara-pantul{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}' +
       '.wara-cincin rect{fill:none;stroke:' + HIJAU + ';stroke-width:4;stroke-linecap:round;stroke-dasharray:60 180;animation:wara-jalan 1.6s linear infinite}' +
-      '.wara-cincin.ok rect{stroke-dasharray:none;animation:none;transition:stroke .2s;stroke:' + HIJAU + '}' +
-      '.wara-cincin.cepat rect{animation-duration:.35s}' +
+      '[data-wara-qris=ok] .wara-cincin rect{stroke-dasharray:none;animation:none}' +
+      '[data-wara-qris=cepat] .wara-cincin rect{animation-duration:.35s}' +
+      '[data-wara-qris=ok] .wara-qr-ok{display:grid!important}' +
+      '[data-wara-qris=ok] .wara-tunggu,[data-wara-qris=ok] .wara-sudah{display:none!important}' +
+      '[data-wara-qris=ok] .wara-masuk{display:inline-flex!important}' +
       '.wara-titik{width:14px;height:14px;border-radius:999px;border:2.5px solid ' + HIJAU + ';border-right-color:transparent;animation:wara-putar .9s linear infinite;flex:none}' +
       '.wara-centang{animation:wara-pantul .45s ease-out both}' +
       '.wara-centang path{stroke-dasharray:40;stroke-dashoffset:40;animation:wara-gores .35s .2s ease-out forwards}' +
@@ -573,95 +580,20 @@
     ;(document.head || document.documentElement).appendChild(st)
   })()
 
-  var rings = [] // { img, ring, pill, host }
-  var ringLoop = 0
-
-  function placeRings() {
-    ringLoop = 0
-    rings = rings.filter(function (r) {
-      var alive = r.img.isConnected && (r.img.offsetParent || r.img.getClientRects().length)
-      if (!alive) {
-        r.ring.remove()
-        r.pill.remove()
-      }
-      return alive
-    })
-    rings.forEach(function (r) {
-      var b = r.img.getBoundingClientRect()
-      var pad = 10
-      r.ring.style.left = b.left - pad + 'px'
-      r.ring.style.top = b.top - pad + 'px'
-      r.ring.style.width = b.width + pad * 2 + 'px'
-      r.ring.style.height = b.height + pad * 2 + 'px'
-      r.pill.style.left = b.left + b.width / 2 + 'px'
-      r.pill.style.top = b.bottom + pad + 6 + 'px'
-    })
-    if (rings.length) ringLoop = requestAnimationFrame(placeRings)
-  }
-
-  function decorateQris() {
-    var imgs = document.querySelectorAll('img[alt^="Kode QRIS"]')
-    for (var i = 0; i < imgs.length; i++) {
-      var img = imgs[i]
-      if (img.__waraRing) continue
-      if (!img.offsetParent && !img.getClientRects().length) continue
-      img.__waraRing = true
-      var host = img.closest('dialog') || document.body
-      var ring = document.createElement('div')
-      ring.className = 'wara-cincin'
-      ring.setAttribute('aria-hidden', 'true')
-      ring.style.cssText = 'position:fixed;pointer-events:none;z-index:2147482000'
-      ring.innerHTML =
-        '<svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100" style="overflow:visible">' +
-        '<rect x="2" y="2" width="96" height="96" rx="10" vector-effect="non-scaling-stroke" pathLength="240"/></svg>'
-      var pill = document.createElement('div')
-      pill.style.cssText =
-        'position:fixed;transform:translateX(-50%);z-index:2147482001;display:flex;align-items:center;gap:8px;white-space:nowrap;' +
-        'background:#fff;color:#1B2A24;border:1px solid #D5DED9;border-radius:999px;padding:4px 6px 4px 12px;font:inherit;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.08)'
-      pill.innerHTML = '<span class="wara-titik"></span><span>Menunggu pembayaran</span>'
-      var paid = document.createElement('button')
-      paid.type = 'button'
-      paid.textContent = 'Sudah dibayar'
-      paid.style.cssText = 'min-height:34px;padding:0 12px;border-radius:999px;border:none;background:#E3EFEA;color:' + HIJAU + ';font:inherit;font-weight:700'
-      paid.addEventListener('click', function () {
-        closeQrisSheets()
-        var now = visibleQris()
-        if (now && now.submit && !now.submit.disabled) now.submit.click()
-      })
-      pill.appendChild(paid)
-      host.appendChild(ring)
-      host.appendChild(pill)
-      rings.push({ img: img, ring: ring, pill: pill, host: host })
-    }
-    if (rings.length && !ringLoop) ringLoop = requestAnimationFrame(placeRings)
-  }
-
-  /** QR berubah jadi centang: cincin berputar cepat, menutup, centang tergambar. */
+  /**
+   * QR berubah jadi centang di tempatnya. Kerangka QR, status Menunggu
+   * pembayaran, dan centangnya digambar halaman (web-patches/02); di sini hanya
+   * status pada .wara-qris yang diganti: cepat (cincin berputar kencang) lalu ok.
+   */
   function playSuccess(done) {
-    var live = rings.filter(function (r) {
-      return r.img.isConnected
-    })
-    if (!live.length) return done()
-    live.forEach(function (r) {
-      r.ring.classList.add('cepat')
-      r.pill.innerHTML = '<span style="font-weight:700;color:' + HIJAU + '">Pembayaran masuk</span>'
+    var boxes = document.querySelectorAll('.wara-qris')
+    if (!boxes.length) return done()
+    boxes.forEach(function (b) {
+      b.setAttribute('data-wara-qris', 'cepat')
     })
     setTimeout(function () {
-      live.forEach(function (r) {
-        r.ring.classList.remove('cepat')
-        r.ring.classList.add('ok')
-        var b = r.img.getBoundingClientRect()
-        var size = Math.max(72, Math.min(160, b.width * 0.55))
-        var badge = document.createElement('div')
-        badge.style.cssText =
-          'position:absolute;left:50%;top:50%;width:' + size + 'px;height:' + size + 'px;margin:-' + size / 2 + 'px 0 0 -' + size / 2 + 'px;' +
-          'border-radius:999px;background:' + HIJAU + ';display:grid;place-items:center;box-shadow:0 0 0 ' + Math.max(b.width, b.height) + 'px rgba(255,255,255,.82)'
-        badge.className = 'wara-centang'
-        badge.innerHTML =
-          '<svg width="55%" height="55%" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="40"/></svg>'
-        r.ring.style.overflow = 'hidden'
-        r.ring.style.borderRadius = '14px'
-        r.ring.appendChild(badge)
+      boxes.forEach(function (b) {
+        b.setAttribute('data-wara-qris', 'ok')
       })
       setTimeout(done, 750)
     }, 450)
@@ -1606,7 +1538,6 @@
         pending = false
         maybeShowAccess()
         injectSettingsEntry()
-        decorateQris()
         decorateSaved()
         if (!accessModal) maybeOffer()
       }, 600)

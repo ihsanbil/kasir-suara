@@ -17,10 +17,12 @@ afterEach(() => {
 })
 
 function setup() {
+  // Struktur sama dengan QrisPay setelah web-patches/02.
   const html =
-    '<!doctype html><body><nav aria-label="Menu utama"></nav><form id="f"><img alt="Kode QRIS Rp1" src="x">' +
+    '<!doctype html><body><nav aria-label="Menu utama"></nav><form id="f"><div class="wara-qris" id="kartu"><span class="wara-qr"><img alt="Kode QRIS Rp1" src="x"></span>' +
+    '<div class="wara-qr-status"><span class="wara-tunggu">Menunggu pembayaran</span></div></div>' +
     '<button type="submit">Simpan transaksi</button><dialog id="d"><button aria-label="Tutup" type="button">x</button>' +
-    '<img alt="Kode QRIS Rp1" src="x"></dialog></form>' +
+    '<div class="wara-qris"><span class="wara-qr"><img alt="Kode QRIS Rp1" src="x"></span></div></dialog></form>' +
     '<dialog id="saved"><div><h2>Transaksi tersimpan</h2><p>Stok sudah dikurangi otomatis.</p><div><button type="button" id="baru">Transaksi baru</button></div></div></dialog></body>'
   const dom = new JSDOM(html, { url: 'https://tauri.localhost/', runScripts: 'outside-only', pretendToBeVisual: true })
   const w = dom.window
@@ -51,6 +53,7 @@ function setup() {
   w.document.getElementById('f').addEventListener('submit', (e) => {
     e.preventDefault()
     ctx.submitted++
+    ctx.okAtSubmit = w.document.getElementById('kartu').getAttribute('data-wara-qris')
     w.__WARA_APP__.lastSale = { id: 42, total: 1, method: 'qris' }
     w.__WARA_APP__.voidTransaction = (id) => { ctx.voided.push(id); return Promise.resolve() }
     saved.showModal()
@@ -60,11 +63,11 @@ function setup() {
   return ctx
 }
 
-test('menunggu: ada status Menunggu pembayaran dan tombol Sudah dibayar', async () => {
+test('tidak ada lapisan mengambang di atas halaman saat menunggu', async () => {
   const ctx = setup()
   await wait(900)
-  assert.match(ctx.w.document.body.textContent, /Menunggu pembayaran/)
-  assert.ok([...ctx.w.document.querySelectorAll('button')].some((b) => b.textContent === 'Sudah dibayar'))
+  const fixed = [...ctx.w.document.querySelectorAll('body > div')].filter((d) => d.style.position === 'fixed')
+  assert.equal(fixed.length, 0, 'status menunggu ada di dalam kartu QRIS, bukan lapisan terpisah')
 })
 
 test('QRIS cocok: centang, simpan tanpa hitung mundur, keterangan QRIS, kalimat terakhir', async () => {
@@ -75,6 +78,7 @@ test('QRIS cocok: centang, simpan tanpa hitung mundur, keterangan QRIS, kalimat 
   await wait(2500)
   assert.equal(ctx.w.document.getElementById('d').hasAttribute('open'), false, 'lembar QR layar penuh tertutup')
   assert.equal(ctx.submitted, 1, 'transaksi tersimpan sekali')
+  assert.equal(ctx.okAtSubmit, 'ok', 'centang tampil di tempat QR sebelum tersimpan')
   const hero = ctx.w.document.getElementById('wara-hero')
   assert.ok(hero, 'keterangan QRIS di layar Transaksi tersimpan')
   assert.match(hero.textContent, /QRIS Rp\s?1 masuk/)
