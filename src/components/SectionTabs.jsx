@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { showsSalesMap } from '../lib/business.js'
@@ -50,10 +51,16 @@ export function SectionTabs() {
   const { pathname } = useLocation()
   const { settings } = useSettings()
   const section = sectionOf(pathname)
+  const navRef = useRef(null)
+  // Di HP tab yang aktif bisa berada di luar layar: geser supaya terlihat.
+  useEffect(() => {
+    const active = navRef.current?.querySelector('[aria-current="page"]')
+    active?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+  }, [pathname])
   if (!section) return null
   const tabs = sectionTabs(settings)[section]
   return (
-    <nav aria-label="Bagian" className="mx-auto mb-5 w-full max-w-7xl overflow-x-auto [scrollbar-width:none] print:hidden">
+    <nav ref={navRef} aria-label="Bagian" className="mx-auto mb-5 w-full max-w-7xl overflow-x-auto [scrollbar-width:none] print:hidden">
       <div className="flex w-max gap-1 rounded-2xl bg-kertas p-1 ring-1 ring-garis">
         {tabs.map((tab) => (
           <NavLink

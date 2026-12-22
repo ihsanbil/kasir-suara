@@ -173,14 +173,21 @@ function ProductRow({ product, forecast, onEdit, onRestock }) {
             </span>
           )}
         </p>
-        {!product.isIngredient && <p className="text-kecil font-semibold text-rolling sm:hidden">{rupiah(product.price)}</p>}
+        <p className="text-kecil sm:hidden">
+          {!product.isIngredient && <span className="font-semibold text-rolling">{rupiah(product.price)}, </span>}
+          <span className={low || product.stock <= 0 ? 'font-semibold text-cabai' : 'text-abu'}>
+            stok {formatNumber(product.stock)} {hasRecipe(product) ? `${product.unit} bisa dibuat` : product.unit}
+          </span>
+        </p>
         <p className="text-kecil text-abu">
           {product.category}
-          {product.aliases?.length > 0 && <span>, dikenali juga sebagai {product.aliases.slice(0, 3).join(', ')}</span>}
+          {product.aliases?.length > 0 && <span className="hidden sm:inline">, dikenali juga sebagai {product.aliases.slice(0, 3).join(', ')}</span>}
         </p>
         {forecast.daysLeft !== null && (
           <p className={`text-kecil ${forecast.daysLeft <= SOON_DAYS ? 'font-semibold text-cabai' : 'text-abu'}`}>
-            Laku sekitar {formatNumber(Math.round(forecast.perDay * 10) / 10)} {product.unit} per hari, {daysLeftLabel(forecast.daysLeft)}
+            <span className="hidden sm:inline">Laku sekitar {formatNumber(Math.round(forecast.perDay * 10) / 10)} {product.unit} per hari, </span>
+            <span className="sm:hidden">{daysLeftLabel(forecast.daysLeft).replace(/^./, (h) => h.toUpperCase())}</span>
+            <span className="hidden sm:inline">{daysLeftLabel(forecast.daysLeft)}</span>
           </p>
         )}
       </div>
@@ -194,11 +201,11 @@ function ProductRow({ product, forecast, onEdit, onRestock }) {
           </>
         )}
       </div>
-      <div className="w-24 text-right">
+      <div className="hidden w-24 shrink-0 text-right sm:block">
         <p className={`font-bold ${low || product.stock <= 0 ? 'text-cabai' : ''}`}>{formatNumber(product.stock)}</p>
         <p className="text-kecil text-abu">{hasRecipe(product) ? `${product.unit} bisa dibuat` : product.unit}</p>
       </div>
-      <div className="flex">
+      <div className="flex shrink-0">
         {!hasRecipe(product) && (
           <button type="button" className="icon-btn text-rolling" onClick={onRestock} aria-label={`Tambah stok ${product.name}`} title="Tambah stok">
             <PackagePlus size={20} aria-hidden="true" />

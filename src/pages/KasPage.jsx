@@ -123,11 +123,11 @@ export default function KasPage() {
 
       {/* Target harian */}
       <section className="panel mt-5 p-4" aria-labelledby="judul-target">
-        <div className="flex items-start gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-terpal-soft text-tinta">
             <Target size={20} aria-hidden="true" />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[12rem] flex-1">
             <h2 id="judul-target" className="font-bold">
               Target omzet hari ini
             </h2>
@@ -152,7 +152,7 @@ export default function KasPage() {
               </p>
             )}
           </div>
-          <button type="button" className="btn btn-quiet min-h-10 px-3 text-kecil" onClick={() => setTargetOpen(true)}>
+          <button type="button" className="btn btn-quiet ml-auto min-h-10 px-3 text-kecil" onClick={() => setTargetOpen(true)}>
             {progress ? 'Ubah' : 'Pasang target'}
           </button>
         </div>

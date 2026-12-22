@@ -54,5 +54,5 @@ export function SalesMap({ spots, names, selected, onSelect }) {
     map.current.fitBounds(L.latLngBounds(spots.map((s) => [s.center.lat, s.center.lng])).pad(0.25), { maxZoom: 16 })
   }, [spots])
 
-  return <div ref={box} className="h-80 w-full overflow-hidden rounded-2xl ring-1 ring-garis lg:h-96" role="img" aria-label="Peta titik jualan" />
+  return <div ref={box} className="isolate h-80 w-full overflow-hidden rounded-2xl ring-1 ring-garis lg:h-96" role="img" aria-label="Peta titik jualan" />
 }

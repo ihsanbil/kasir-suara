@@ -63,13 +63,15 @@ export default function RaporPage() {
             <h2 className="text-judul leading-tight font-bold">{settings.storeName}</h2>
             <p className="text-abu">{settings.businessType}</p>
           </div>
-          <div className="text-right">
+          <div className="shrink-0 text-right">
             <p className="text-[2.5rem] leading-none font-bold text-rolling">{rapor.score}</p>
-            <p className="text-kecil font-semibold">Skor kesehatan, {rapor.grade.toLowerCase()}</p>
+            <p className="text-kecil font-semibold">
+              Skor kesehatan,<br className="sm:hidden" /> {rapor.grade.toLowerCase()}
+            </p>
           </div>
         </header>
 
-        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 text-kecil">
+        <dl className="mt-4 grid gap-x-6 gap-y-1 text-kecil sm:grid-cols-2 print:grid-cols-2">
           <Pair label="Pemilik" value={settings.ownerName || '-'} />
           <Pair label="Berjualan sejak" value={settings.businessSince || '-'} />
           <Pair label="Alamat" value={settings.businessAddress || '-'} />
@@ -85,7 +87,7 @@ export default function RaporPage() {
         </div>
 
         <h3 className="rapor-h">Omzet dan laba per bulan</h3>
-        <table className="w-full text-kecil">
+        <table className="w-full text-kecil max-sm:block max-sm:overflow-x-auto max-sm:whitespace-nowrap">
           <thead>
             <tr className="border-b border-garis text-left text-abu">
               <th className="py-1.5 font-semibold">Bulan</th>
@@ -181,12 +183,12 @@ export default function RaporPage() {
           </>
         )}
 
-        <footer className="mt-6 flex items-end justify-between gap-6 border-t border-garis pt-4 text-kecil text-abu">
+        <footer className="mt-6 flex flex-col gap-4 border-t border-garis pt-4 text-kecil text-abu sm:flex-row sm:items-end sm:justify-between sm:gap-6">
           <p className="flex max-w-md items-start gap-2">
             <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             Disusun otomatis oleh Wara dari {formatNumber(rapor.count)} transaksi yang dicatat di aplikasi. Skor ini penilaian sederhana aplikasi, bukan penilaian resmi bank. Keputusan pinjaman tetap di bank atau koperasi.
           </p>
-          <div className="w-44 shrink-0 text-center">
+          <div className="w-44 shrink-0 self-end text-center">
             <div className="h-14 border-b border-tinta" />
             <p className="mt-1">{settings.ownerName || 'Pemilik usaha'}</p>
           </div>

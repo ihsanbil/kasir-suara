@@ -104,7 +104,7 @@ export function MoneyCamera({ total, onUse }) {
     return (
       <div className="flex flex-col items-center gap-2 py-6 text-center text-abu">
         <CameraOff size={28} aria-hidden="true" />
-        <p className="max-w-xs">Kamera tidak bisa dibuka. Izinkan kamera di pengaturan situs browser, lalu coba lagi.</p>
+        <p className="max-w-xs">{window.__WARA_APP__ ? 'Kamera tidak bisa dibuka. Nyalakan Kamera di Pengaturan, Akses aplikasi, lalu coba lagi.' : 'Kamera tidak bisa dibuka. Izinkan kamera di pengaturan situs browser, lalu coba lagi.'}</p>
       </div>
     )
   }

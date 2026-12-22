@@ -60,8 +60,8 @@ export default function BerandaPage() {
         </Link>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
-        <section className="panel flex flex-col gap-4 p-5" aria-labelledby="hari-ini">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.25fr_1fr]">
+        <section className="panel flex min-w-0 flex-col gap-4 p-5" aria-labelledby="hari-ini">
           <div>
             <h2 id="hari-ini" className="text-kecil font-semibold tracking-wide text-abu uppercase">
               Jualan hari ini
@@ -124,7 +124,7 @@ export default function BerandaPage() {
           </dl>
         </section>
 
-        <section className="panel flex flex-col p-5" aria-labelledby="perhatian">
+        <section className="panel flex min-w-0 flex-col p-5" aria-labelledby="perhatian">
           <h2 id="perhatian" className="text-sedang font-bold">
             Perlu perhatian
           </h2>
@@ -193,7 +193,7 @@ function AttentionRow({ to, icon: Icon, tone, title, body }) {
 
 function Shortcut({ to, icon: Icon, label }) {
   return (
-    <Link to={to} className="panel flex min-h-20 items-center gap-3 p-4 font-semibold hover:ring-tepi">
+    <Link to={to} className="panel flex min-h-20 min-w-0 flex-col items-start gap-2 p-4 font-semibold hover:ring-tepi sm:flex-row sm:items-center sm:gap-3">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-rolling-soft text-rolling">
         <Icon size={22} aria-hidden="true" />
       </span>

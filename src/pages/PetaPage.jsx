@@ -45,7 +45,7 @@ export default function PetaPage() {
       await update('trackLocation', true)
       toast('Lokasi jualan mulai dicatat di setiap transaksi')
     } catch {
-      toast('Izin lokasi ditolak. Izinkan lokasi di pengaturan situs browser, lalu coba lagi.', { tone: 'error', duration: 6000 })
+      toast(window.__WARA_APP__ ? 'Izin lokasi ditolak. Nyalakan Lokasi di Pengaturan, Akses aplikasi, lalu coba lagi.' : 'Izin lokasi ditolak. Izinkan lokasi di pengaturan situs browser, lalu coba lagi.', { tone: 'error', duration: 6000 })
     }
   }
 

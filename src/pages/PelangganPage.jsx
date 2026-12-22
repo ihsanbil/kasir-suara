@@ -82,22 +82,28 @@ export default function PelangganPage() {
         <ul className="panel mt-4 divide-y divide-garis overflow-hidden">
           {visible.map((c) => (
             <li key={c.key} className="flex items-center gap-3 px-4 py-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-rolling-soft font-bold text-rolling" aria-hidden="true">
+              <span className="hidden size-11 shrink-0 items-center justify-center rounded-full bg-rolling-soft font-bold text-rolling sm:flex" aria-hidden="true">
                 {c.name.slice(0, 1).toUpperCase()}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{c.name}</span>
                 <span className="flex flex-wrap items-center gap-x-3 text-kecil text-abu">
-                  <span className="flex items-center gap-1">
+                  <span className="flex items-center gap-1 whitespace-nowrap">
                     <Phone size={13} aria-hidden="true" />
                     {c.phone ? displayPhone(c.phone) : 'Belum ada nomor'}
                   </span>
                   {c.visits > 0 && <span>{formatNumber(c.visits)} transaksi</span>}
                   {c.note && <span className="truncate">{c.note}</span>}
                 </span>
+                {c.owed > 0 && (
+                  <Link to="/utang" className="mt-1 inline-flex items-center gap-1 rounded-full bg-cabai-soft px-3 py-1 text-kecil font-semibold text-cabai sm:hidden">
+                    <NotebookPen size={14} aria-hidden="true" />
+                    Utang {rupiah(c.owed)}
+                  </Link>
+                )}
               </span>
               {c.owed > 0 && (
-                <Link to="/utang" className="flex shrink-0 items-center gap-1 rounded-full bg-cabai-soft px-3 py-1 text-kecil font-semibold text-cabai">
+                <Link to="/utang" className="hidden shrink-0 sm:flex items-center gap-1 rounded-full bg-cabai-soft px-3 py-1 text-kecil font-semibold text-cabai">
                   <NotebookPen size={14} aria-hidden="true" />
                   {rupiah(c.owed)}
                 </Link>

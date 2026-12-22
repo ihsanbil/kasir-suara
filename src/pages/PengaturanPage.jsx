@@ -8,6 +8,9 @@ import { SampleDataNotice } from '../components/SampleDataNotice.jsx'
 import { CloudAccount } from '../components/CloudAccount.jsx'
 import { SpeechTest } from '../components/SpeechTest.jsx'
 import { isInAppBrowser } from '../hooks/micConflict.js'
+
+// Versi aplikasi Android (jembatan Tauri) memakai fitur HP, bukan fitur browser.
+const IN_APP = typeof window !== 'undefined' && Boolean(window.__WARA_APP__)
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/database.js'
 import { useSettings } from '../hooks/useSettings.jsx'
@@ -146,7 +149,9 @@ export default function PengaturanPage() {
           <Printer size={18} aria-hidden="true" /> Printer struk
         </h2>
         <p className="mb-4 text-kecil text-abu">
-          {bluetoothSupported()
+          {IN_APP
+            ? 'Struk dicetak lewat layanan cetak Android: printer yang terpasang di HP, atau simpan sebagai PDF.'
+            : bluetoothSupported()
             ? 'Struk bisa dicetak lewat dialog cetak browser atau langsung ke printer termal Bluetooth. Nyalakan Bluetooth dan printer sebelum mencetak.'
             : 'Struk bisa dicetak lewat dialog cetak browser. Untuk printer termal Bluetooth, buka aplikasi di Chrome.'}
         </p>
@@ -167,7 +172,9 @@ export default function PengaturanPage() {
           <Mic size={18} aria-hidden="true" /> Suara
         </h2>
         <p className={`mb-4 text-kecil ${speechSupported ? 'text-abu' : 'font-semibold text-cabai'}`}>
-          {speechSupported
+          {IN_APP
+            ? 'Memakai pengenal suara Android di HP ini. Atur suara bacaan di kartu Suara Wara di atas.'
+            : speechSupported
             ? 'Browser ini mendukung input suara. Pengenalan suara butuh koneksi internet.'
             : 'Browser ini belum mendukung input suara. Buka di Chrome supaya bisa bicara; tombol produk dan kolom ketik tetap bisa dipakai.'}
         </p>
@@ -228,8 +235,9 @@ export default function PengaturanPage() {
           <ShieldCheck size={18} aria-hidden="true" /> Data
         </h2>
         <p className="mb-4 text-kecil text-abu">
-          Data tersimpan di browser perangkat ini. Tanpa akun, data tidak dikirim ke mana pun; kalau masuk ke akun, salinannya juga disimpan online. Simpan cadangan secara berkala, terutama sebelum
-          ganti HP atau menghapus data browser.
+          {IN_APP
+            ? 'Data tersimpan di HP ini dan, karena kamu masuk ke akun, juga disimpan online. Simpan cadangan sebelum ganti HP.'
+            : 'Data tersimpan di browser perangkat ini. Tanpa akun, data tidak dikirim ke mana pun; kalau masuk ke akun, salinannya juga disimpan online. Simpan cadangan secara berkala, terutama sebelum ganti HP atau menghapus data browser.'}
         </p>
         <SampleDataNotice className="mb-4" />
         <div className="flex flex-wrap gap-2">

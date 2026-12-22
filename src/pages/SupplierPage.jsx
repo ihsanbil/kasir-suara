@@ -52,7 +52,7 @@ export default function SupplierPage() {
         <ul className="panel mt-5 divide-y divide-garis overflow-hidden">
           {suppliers.map((s) => (
             <li key={s.id} className="flex items-center gap-3 px-4 py-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-terpal-soft text-tinta" aria-hidden="true">
+              <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-terpal-soft text-tinta sm:flex" aria-hidden="true">
                 <Truck size={20} />
               </span>
               <span className="min-w-0 flex-1">
