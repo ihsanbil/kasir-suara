@@ -1,0 +1,311 @@
+diff --git a/web/src/components/MoneyCamera.jsx b/web/src/components/MoneyCamera.jsx
+index 59a54d4..2677edc 100644
+--- a/web/src/components/MoneyCamera.jsx
++++ b/web/src/components/MoneyCamera.jsx
+@@ -104,7 +104,7 @@ export function MoneyCamera({ total, onUse }) {
+     return (
+       <div className="flex flex-col items-center gap-2 py-6 text-center text-abu">
+         <CameraOff size={28} aria-hidden="true" />
+-        <p className="max-w-xs">Kamera tidak bisa dibuka. Izinkan kamera di pengaturan situs browser, lalu coba lagi.</p>
++        <p className="max-w-xs">{window.__WARA_APP__ ? 'Kamera tidak bisa dibuka. Nyalakan Kamera di Pengaturan, Akses aplikasi, lalu coba lagi.' : 'Kamera tidak bisa dibuka. Izinkan kamera di pengaturan situs browser, lalu coba lagi.'}</p>
+       </div>
+     )
+   }
+diff --git a/web/src/components/SalesMap.jsx b/web/src/components/SalesMap.jsx
+index 178ebbd..bab6194 100644
+--- a/web/src/components/SalesMap.jsx
++++ b/web/src/components/SalesMap.jsx
+@@ -54,5 +54,5 @@ export function SalesMap({ spots, names, selected, onSelect }) {
+     map.current.fitBounds(L.latLngBounds(spots.map((s) => [s.center.lat, s.center.lng])).pad(0.25), { maxZoom: 16 })
+   }, [spots])
+ 
+-  return <div ref={box} className="h-80 w-full overflow-hidden rounded-2xl ring-1 ring-garis lg:h-96" role="img" aria-label="Peta titik jualan" />
++  return <div ref={box} className="isolate h-80 w-full overflow-hidden rounded-2xl ring-1 ring-garis lg:h-96" role="img" aria-label="Peta titik jualan" />
+ }
+diff --git a/web/src/components/SectionTabs.jsx b/web/src/components/SectionTabs.jsx
+index 3c62dcc..dfca3f9 100644
+--- a/web/src/components/SectionTabs.jsx
++++ b/web/src/components/SectionTabs.jsx
+@@ -1,3 +1,4 @@
++import { useEffect, useRef } from 'react'
+ import { NavLink, useLocation } from 'react-router-dom'
+ import { useSettings } from '../hooks/useSettings.jsx'
+ import { showsSalesMap } from '../lib/business.js'
+@@ -50,10 +51,16 @@ export function SectionTabs() {
+   const { pathname } = useLocation()
+   const { settings } = useSettings()
+   const section = sectionOf(pathname)
++  const navRef = useRef(null)
++  // Di HP tab yang aktif bisa berada di luar layar: geser supaya terlihat.
++  useEffect(() => {
++    const active = navRef.current?.querySelector('[aria-current="page"]')
++    active?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
++  }, [pathname])
+   if (!section) return null
+   const tabs = sectionTabs(settings)[section]
+   return (
+-    <nav aria-label="Bagian" className="mx-auto mb-5 w-full max-w-7xl overflow-x-auto [scrollbar-width:none] print:hidden">
++    <nav ref={navRef} aria-label="Bagian" className="mx-auto mb-5 w-full max-w-7xl overflow-x-auto [scrollbar-width:none] print:hidden">
+       <div className="flex w-max gap-1 rounded-2xl bg-kertas p-1 ring-1 ring-garis">
+         {tabs.map((tab) => (
+           <NavLink
+diff --git a/web/src/pages/BerandaPage.jsx b/web/src/pages/BerandaPage.jsx
+index d6e0982..c625b38 100644
+--- a/web/src/pages/BerandaPage.jsx
++++ b/web/src/pages/BerandaPage.jsx
+@@ -60,8 +60,8 @@ export default function BerandaPage() {
+         </Link>
+       </section>
+ 
+-      <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+-        <section className="panel flex flex-col gap-4 p-5" aria-labelledby="hari-ini">
++      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.25fr_1fr]">
++        <section className="panel flex min-w-0 flex-col gap-4 p-5" aria-labelledby="hari-ini">
+           <div>
+             <h2 id="hari-ini" className="text-kecil font-semibold tracking-wide text-abu uppercase">
+               Jualan hari ini
+@@ -124,7 +124,7 @@ export default function BerandaPage() {
+           </dl>
+         </section>
+ 
+-        <section className="panel flex flex-col p-5" aria-labelledby="perhatian">
++        <section className="panel flex min-w-0 flex-col p-5" aria-labelledby="perhatian">
+           <h2 id="perhatian" className="text-sedang font-bold">
+             Perlu perhatian
+           </h2>
+@@ -193,7 +193,7 @@ function AttentionRow({ to, icon: Icon, tone, title, body }) {
+ 
+ function Shortcut({ to, icon: Icon, label }) {
+   return (
+-    <Link to={to} className="panel flex min-h-20 items-center gap-3 p-4 font-semibold hover:ring-tepi">
++    <Link to={to} className="panel flex min-h-20 min-w-0 flex-col items-start gap-2 p-4 font-semibold hover:ring-tepi sm:flex-row sm:items-center sm:gap-3">
+       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-rolling-soft text-rolling">
+         <Icon size={22} aria-hidden="true" />
+       </span>
+diff --git a/web/src/pages/KasPage.jsx b/web/src/pages/KasPage.jsx
+index 670fc18..bb1a554 100644
+--- a/web/src/pages/KasPage.jsx
++++ b/web/src/pages/KasPage.jsx
+@@ -123,11 +123,11 @@ export default function KasPage() {
+ 
+       {/* Target harian */}
+       <section className="panel mt-5 p-4" aria-labelledby="judul-target">
+-        <div className="flex items-start gap-3">
++        <div className="flex flex-wrap items-start gap-3">
+           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-terpal-soft text-tinta">
+             <Target size={20} aria-hidden="true" />
+           </span>
+-          <div className="min-w-0 flex-1">
++          <div className="min-w-[12rem] flex-1">
+             <h2 id="judul-target" className="font-bold">
+               Target omzet hari ini
+             </h2>
+@@ -152,7 +152,7 @@ export default function KasPage() {
+               </p>
+             )}
+           </div>
+-          <button type="button" className="btn btn-quiet min-h-10 px-3 text-kecil" onClick={() => setTargetOpen(true)}>
++          <button type="button" className="btn btn-quiet ml-auto min-h-10 px-3 text-kecil" onClick={() => setTargetOpen(true)}>
+             {progress ? 'Ubah' : 'Pasang target'}
+           </button>
+         </div>
+diff --git a/web/src/pages/PelangganPage.jsx b/web/src/pages/PelangganPage.jsx
+index fc535d9..7a5f8db 100644
+--- a/web/src/pages/PelangganPage.jsx
++++ b/web/src/pages/PelangganPage.jsx
+@@ -82,22 +82,28 @@ export default function PelangganPage() {
+         <ul className="panel mt-4 divide-y divide-garis overflow-hidden">
+           {visible.map((c) => (
+             <li key={c.key} className="flex items-center gap-3 px-4 py-3">
+-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-rolling-soft font-bold text-rolling" aria-hidden="true">
++              <span className="hidden size-11 shrink-0 items-center justify-center rounded-full bg-rolling-soft font-bold text-rolling sm:flex" aria-hidden="true">
+                 {c.name.slice(0, 1).toUpperCase()}
+               </span>
+               <span className="min-w-0 flex-1">
+                 <span className="block truncate font-semibold">{c.name}</span>
+                 <span className="flex flex-wrap items-center gap-x-3 text-kecil text-abu">
+-                  <span className="flex items-center gap-1">
++                  <span className="flex items-center gap-1 whitespace-nowrap">
+                     <Phone size={13} aria-hidden="true" />
+                     {c.phone ? displayPhone(c.phone) : 'Belum ada nomor'}
+                   </span>
+                   {c.visits > 0 && <span>{formatNumber(c.visits)} transaksi</span>}
+                   {c.note && <span className="truncate">{c.note}</span>}
+                 </span>
++                {c.owed > 0 && (
++                  <Link to="/utang" className="mt-1 inline-flex items-center gap-1 rounded-full bg-cabai-soft px-3 py-1 text-kecil font-semibold text-cabai sm:hidden">
++                    <NotebookPen size={14} aria-hidden="true" />
++                    Utang {rupiah(c.owed)}
++                  </Link>
++                )}
+               </span>
+               {c.owed > 0 && (
+-                <Link to="/utang" className="flex shrink-0 items-center gap-1 rounded-full bg-cabai-soft px-3 py-1 text-kecil font-semibold text-cabai">
++                <Link to="/utang" className="hidden shrink-0 sm:flex items-center gap-1 rounded-full bg-cabai-soft px-3 py-1 text-kecil font-semibold text-cabai">
+                   <NotebookPen size={14} aria-hidden="true" />
+                   {rupiah(c.owed)}
+                 </Link>
+diff --git a/web/src/pages/PengaturanPage.jsx b/web/src/pages/PengaturanPage.jsx
+index 25cef63..b49346b 100644
+--- a/web/src/pages/PengaturanPage.jsx
++++ b/web/src/pages/PengaturanPage.jsx
+@@ -8,6 +8,9 @@ import { SampleDataNotice } from '../components/SampleDataNotice.jsx'
+ import { CloudAccount } from '../components/CloudAccount.jsx'
+ import { SpeechTest } from '../components/SpeechTest.jsx'
+ import { isInAppBrowser } from '../hooks/micConflict.js'
++
++// Versi aplikasi Android (jembatan Tauri) memakai fitur HP, bukan fitur browser.
++const IN_APP = typeof window !== 'undefined' && Boolean(window.__WARA_APP__)
+ import { useLiveQuery } from 'dexie-react-hooks'
+ import { db } from '../db/database.js'
+ import { useSettings } from '../hooks/useSettings.jsx'
+@@ -146,7 +149,9 @@ export default function PengaturanPage() {
+           <Printer size={18} aria-hidden="true" /> Printer struk
+         </h2>
+         <p className="mb-4 text-kecil text-abu">
+-          {bluetoothSupported()
++          {IN_APP
++            ? 'Struk dicetak lewat layanan cetak Android: printer yang terpasang di HP, atau simpan sebagai PDF.'
++            : bluetoothSupported()
+             ? 'Struk bisa dicetak lewat dialog cetak browser atau langsung ke printer termal Bluetooth. Nyalakan Bluetooth dan printer sebelum mencetak.'
+             : 'Struk bisa dicetak lewat dialog cetak browser. Untuk printer termal Bluetooth, buka aplikasi di Chrome.'}
+         </p>
+@@ -167,7 +172,9 @@ export default function PengaturanPage() {
+           <Mic size={18} aria-hidden="true" /> Suara
+         </h2>
+         <p className={`mb-4 text-kecil ${speechSupported ? 'text-abu' : 'font-semibold text-cabai'}`}>
+-          {speechSupported
++          {IN_APP
++            ? 'Memakai pengenal suara Android di HP ini. Atur suara bacaan di kartu Suara Wara di atas.'
++            : speechSupported
+             ? 'Browser ini mendukung input suara. Pengenalan suara butuh koneksi internet.'
+             : 'Browser ini belum mendukung input suara. Buka di Chrome supaya bisa bicara; tombol produk dan kolom ketik tetap bisa dipakai.'}
+         </p>
+@@ -228,8 +235,9 @@ export default function PengaturanPage() {
+           <ShieldCheck size={18} aria-hidden="true" /> Data
+         </h2>
+         <p className="mb-4 text-kecil text-abu">
+-          Data tersimpan di browser perangkat ini. Tanpa akun, data tidak dikirim ke mana pun; kalau masuk ke akun, salinannya juga disimpan online. Simpan cadangan secara berkala, terutama sebelum
+-          ganti HP atau menghapus data browser.
++          {IN_APP
++            ? 'Data tersimpan di HP ini dan, karena kamu masuk ke akun, juga disimpan online. Simpan cadangan sebelum ganti HP.'
++            : 'Data tersimpan di browser perangkat ini. Tanpa akun, data tidak dikirim ke mana pun; kalau masuk ke akun, salinannya juga disimpan online. Simpan cadangan secara berkala, terutama sebelum ganti HP atau menghapus data browser.'}
+         </p>
+         <SampleDataNotice className="mb-4" />
+         <div className="flex flex-wrap gap-2">
+diff --git a/web/src/pages/PetaPage.jsx b/web/src/pages/PetaPage.jsx
+index 93f289f..3381e56 100644
+--- a/web/src/pages/PetaPage.jsx
++++ b/web/src/pages/PetaPage.jsx
+@@ -45,7 +45,7 @@ export default function PetaPage() {
+       await update('trackLocation', true)
+       toast('Lokasi jualan mulai dicatat di setiap transaksi')
+     } catch {
+-      toast('Izin lokasi ditolak. Izinkan lokasi di pengaturan situs browser, lalu coba lagi.', { tone: 'error', duration: 6000 })
++      toast(window.__WARA_APP__ ? 'Izin lokasi ditolak. Nyalakan Lokasi di Pengaturan, Akses aplikasi, lalu coba lagi.' : 'Izin lokasi ditolak. Izinkan lokasi di pengaturan situs browser, lalu coba lagi.', { tone: 'error', duration: 6000 })
+     }
+   }
+ 
+diff --git a/web/src/pages/ProdukPage.jsx b/web/src/pages/ProdukPage.jsx
+index 75af00f..8c5e4d9 100644
+--- a/web/src/pages/ProdukPage.jsx
++++ b/web/src/pages/ProdukPage.jsx
+@@ -173,14 +173,21 @@ function ProductRow({ product, forecast, onEdit, onRestock }) {
+             </span>
+           )}
+         </p>
+-        {!product.isIngredient && <p className="text-kecil font-semibold text-rolling sm:hidden">{rupiah(product.price)}</p>}
++        <p className="text-kecil sm:hidden">
++          {!product.isIngredient && <span className="font-semibold text-rolling">{rupiah(product.price)}, </span>}
++          <span className={low || product.stock <= 0 ? 'font-semibold text-cabai' : 'text-abu'}>
++            stok {formatNumber(product.stock)} {hasRecipe(product) ? `${product.unit} bisa dibuat` : product.unit}
++          </span>
++        </p>
+         <p className="text-kecil text-abu">
+           {product.category}
+-          {product.aliases?.length > 0 && <span>, dikenali juga sebagai {product.aliases.slice(0, 3).join(', ')}</span>}
++          {product.aliases?.length > 0 && <span className="hidden sm:inline">, dikenali juga sebagai {product.aliases.slice(0, 3).join(', ')}</span>}
+         </p>
+         {forecast.daysLeft !== null && (
+           <p className={`text-kecil ${forecast.daysLeft <= SOON_DAYS ? 'font-semibold text-cabai' : 'text-abu'}`}>
+-            Laku sekitar {formatNumber(Math.round(forecast.perDay * 10) / 10)} {product.unit} per hari, {daysLeftLabel(forecast.daysLeft)}
++            <span className="hidden sm:inline">Laku sekitar {formatNumber(Math.round(forecast.perDay * 10) / 10)} {product.unit} per hari, </span>
++            <span className="sm:hidden">{daysLeftLabel(forecast.daysLeft).replace(/^./, (h) => h.toUpperCase())}</span>
++            <span className="hidden sm:inline">{daysLeftLabel(forecast.daysLeft)}</span>
+           </p>
+         )}
+       </div>
+@@ -194,11 +201,11 @@ function ProductRow({ product, forecast, onEdit, onRestock }) {
+           </>
+         )}
+       </div>
+-      <div className="w-24 text-right">
++      <div className="hidden w-24 shrink-0 text-right sm:block">
+         <p className={`font-bold ${low || product.stock <= 0 ? 'text-cabai' : ''}`}>{formatNumber(product.stock)}</p>
+         <p className="text-kecil text-abu">{hasRecipe(product) ? `${product.unit} bisa dibuat` : product.unit}</p>
+       </div>
+-      <div className="flex">
++      <div className="flex shrink-0">
+         {!hasRecipe(product) && (
+           <button type="button" className="icon-btn text-rolling" onClick={onRestock} aria-label={`Tambah stok ${product.name}`} title="Tambah stok">
+             <PackagePlus size={20} aria-hidden="true" />
+diff --git a/web/src/pages/RaporPage.jsx b/web/src/pages/RaporPage.jsx
+index 2cb4ae3..f2c1ca1 100644
+--- a/web/src/pages/RaporPage.jsx
++++ b/web/src/pages/RaporPage.jsx
+@@ -63,13 +63,15 @@ export default function RaporPage() {
+             <h2 className="text-judul leading-tight font-bold">{settings.storeName}</h2>
+             <p className="text-abu">{settings.businessType}</p>
+           </div>
+-          <div className="text-right">
++          <div className="shrink-0 text-right">
+             <p className="text-[2.5rem] leading-none font-bold text-rolling">{rapor.score}</p>
+-            <p className="text-kecil font-semibold">Skor kesehatan, {rapor.grade.toLowerCase()}</p>
++            <p className="text-kecil font-semibold">
++              Skor kesehatan,<br className="sm:hidden" /> {rapor.grade.toLowerCase()}
++            </p>
+           </div>
+         </header>
+ 
+-        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 text-kecil">
++        <dl className="mt-4 grid gap-x-6 gap-y-1 text-kecil sm:grid-cols-2 print:grid-cols-2">
+           <Pair label="Pemilik" value={settings.ownerName || '-'} />
+           <Pair label="Berjualan sejak" value={settings.businessSince || '-'} />
+           <Pair label="Alamat" value={settings.businessAddress || '-'} />
+@@ -85,7 +87,7 @@ export default function RaporPage() {
+         </div>
+ 
+         <h3 className="rapor-h">Omzet dan laba per bulan</h3>
+-        <table className="w-full text-kecil">
++        <table className="w-full text-kecil max-sm:block max-sm:overflow-x-auto max-sm:whitespace-nowrap">
+           <thead>
+             <tr className="border-b border-garis text-left text-abu">
+               <th className="py-1.5 font-semibold">Bulan</th>
+@@ -181,12 +183,12 @@ export default function RaporPage() {
+           </>
+         )}
+ 
+-        <footer className="mt-6 flex items-end justify-between gap-6 border-t border-garis pt-4 text-kecil text-abu">
++        <footer className="mt-6 flex flex-col gap-4 border-t border-garis pt-4 text-kecil text-abu sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+           <p className="flex max-w-md items-start gap-2">
+             <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+             Disusun otomatis oleh Wara dari {formatNumber(rapor.count)} transaksi yang dicatat di aplikasi. Skor ini penilaian sederhana aplikasi, bukan penilaian resmi bank. Keputusan pinjaman tetap di bank atau koperasi.
+           </p>
+-          <div className="w-44 shrink-0 text-center">
++          <div className="w-44 shrink-0 self-end text-center">
+             <div className="h-14 border-b border-tinta" />
+             <p className="mt-1">{settings.ownerName || 'Pemilik usaha'}</p>
+           </div>
+diff --git a/web/src/pages/SupplierPage.jsx b/web/src/pages/SupplierPage.jsx
+index 1a36549..a0ed108 100644
+--- a/web/src/pages/SupplierPage.jsx
++++ b/web/src/pages/SupplierPage.jsx
+@@ -52,7 +52,7 @@ export default function SupplierPage() {
+         <ul className="panel mt-5 divide-y divide-garis overflow-hidden">
+           {suppliers.map((s) => (
+             <li key={s.id} className="flex items-center gap-3 px-4 py-3">
+-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-terpal-soft text-tinta" aria-hidden="true">
++              <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-terpal-soft text-tinta sm:flex" aria-hidden="true">
+                 <Truck size={20} />
+               </span>
+               <span className="min-w-0 flex-1">

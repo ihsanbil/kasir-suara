@@ -13,6 +13,15 @@
   window.__WARA_BRIDGE__ = true
   window.__WARA_APP__ = { platform: 'android' }
 
+  /** Pasang <style> begitu dokumen siap (skrip ini bisa berjalan sebelum <head> ada). */
+  function addCss(st) {
+    var put = function () {
+      ;(document.head || document.documentElement).appendChild(st)
+    }
+    if (document.head || document.documentElement) put()
+    else document.addEventListener('DOMContentLoaded', put)
+  }
+
   function invoke(cmd, args) {
     var internals = window.__TAURI_INTERNALS__
     if (!internals) return Promise.reject(new Error('Tauri belum siap'))
@@ -577,7 +586,7 @@
       '.wara-centang{animation:wara-pantul .45s ease-out both}' +
       '.wara-centang path{stroke-dasharray:40;stroke-dashoffset:40;animation:wara-gores .35s .2s ease-out forwards}' +
       '@media (prefers-reduced-motion: reduce){.wara-cincin rect,.wara-titik,.wara-centang,.wara-centang path{animation:none!important;stroke-dashoffset:0}}'
-    ;(document.head || document.documentElement).appendChild(st)
+    addCss(st)
   })()
 
   /**
@@ -938,7 +947,7 @@
       '.wara-bicara .wara-avatar{animation:wara-angguk .6s ease-in-out infinite}' +
       '.wara-chip{min-height:40px;padding:0 14px;border-radius:999px;border:2px dashed ' + HIJAU + ';background:#fff;color:' + HIJAU + ';font:inherit;font-weight:700}' +
       '.wara-range{width:100%;accent-color:' + HIJAU + '}'
-    ;(document.head || document.documentElement).appendChild(st)
+    addCss(st)
   })()
 
   var WARNA_LATAR = ['#FDE7B0', '#CDEBDF', '#F7D3C6', '#D9E3F6', '#E8DAF4', '#F3E1C7']
@@ -1360,7 +1369,7 @@
     })
     chips.appendChild(el('span', 'font-size:13px;opacity:.65', '"dari {nama}" hilang sendiri kalau nama tidak ada'))
     tplBox.appendChild(chips)
-    var tplBtns = el('div', 'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap')
+    var tplBtns = el('div', 'display:flex;gap:8px;flex-wrap:wrap')
     var reset = el('button', btnCss(false), 'Bawaan')
     reset.type = 'button'
     reset.addEventListener('click', function () {
@@ -1393,9 +1402,11 @@
         })
         .catch(function () {})
     })
-    tplBtns.appendChild(reset)
-    tplBtns.appendChild(uji)
-    tplBtns.appendChild(hear)
+    ;[reset, uji, hear].forEach(function (b) {
+      b.style.flex = '1 1 auto'
+      b.style.justifyContent = 'center'
+      tplBtns.appendChild(b)
+    })
     tplBox.appendChild(tplBtns)
     card.appendChild(tplBox)
 
