@@ -1,0 +1,115 @@
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'web/src/**'
+      - 'web/public/**'
+      - 'web/package*.json'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            android/package-lock.json
+            web/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: NDK
+        run: |
+          echo "SDK: $ANDROID_HOME"; ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" "$ANDROID_HOME/ndk"
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: android/src-tauri
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tes pembaca notifikasi dan kalimat suara
+        run: gradle -p tests/kotlin test --no-daemon
+
+      - name: Tes alur QRIS di jembatan
+        run: |
+          npm ci
+          node --test tests/*.test.cjs
+
+      - name: Bangun tampilan web Wara
+        working-directory: .
+        run: |
+          # Tambalan kecil khusus aplikasi, dipasang hanya saat build APK (web lomba tidak berubah).
+          for p in android/web-patches/*.patch; do git apply "$p"; done
+          rm -rf web/dist
+          npm ci --prefix web
+          npm run build --prefix web
+
+      - name: Nomor versi
+        run: |
+          # Lanjut dari versi terakhir di repo wara-android (0.1.12), supaya HP bisa memperbarui.
+          VERSI="0.1.$(( ${{ github.run_number }} + 12 ))"
+          echo "VERSI=$VERSI" >> "$GITHUB_ENV"
+          jq --arg v "$VERSI" '.version = $v' src-tauri/tauri.conf.json > /tmp/conf.json
+          mv /tmp/conf.json src-tauri/tauri.conf.json
+
+      - name: Siapkan proyek Android
+        run: |
+          npx tauri android init --ci
+          npx tauri icon src-tauri/icons/source.svg
+
+      - name: Bangun APK
+        run: npx tauri android build --apk --target aarch64 --target armv7 --ci
+
+      - name: Tanda tangani APK
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
+          echo "APK mentah: $APK"
+          "$BT/zipalign" -p -f 4 "$APK" /tmp/aligned.apk
+          "$BT/apksigner" sign --ks signing/wara-debug.keystore --ks-pass pass:android --key-pass pass:android \
+            --ks-key-alias androiddebugkey --out "Wara-$VERSI.apk" /tmp/aligned.apk
+          "$BT/apksigner" verify "Wara-$VERSI.apk"
+          ls -la "Wara-$VERSI.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wara-${{ env.VERSI }}
+          path: android/Wara-${{ env.VERSI }}.apk
+
+      - name: Rilis
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSI }}
+          name: Wara ${{ env.VERSI }}
+          body: APK Wara untuk Android. Unduh file .apk di bawah, buka di HP, lalu pasang.
+          files: android/Wara-${{ env.VERSI }}.apk

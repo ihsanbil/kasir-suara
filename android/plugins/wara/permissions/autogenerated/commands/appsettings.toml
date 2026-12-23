@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-appsettings"
+description = "Enables the appsettings command without any pre-configured scope."
+commands.allow = ["appsettings"]
+
+[[permission]]
+identifier = "deny-appsettings"
+description = "Denies the appsettings command without any pre-configured scope."
+commands.deny = ["appsettings"]

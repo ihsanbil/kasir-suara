@@ -1,0 +1,105 @@
+diff --git a/web/src/components/QrisPay.jsx b/web/src/components/QrisPay.jsx
+index 72922f8..ac5e393 100644
+--- a/web/src/components/QrisPay.jsx
++++ b/web/src/components/QrisPay.jsx
+@@ -32,6 +32,54 @@ export function useQrisImage(payload, amount) {
+  * Bagian pembayaran QRIS di kasir. Kalau QRIS toko sudah dipasang, tampil
+  * kode QRIS dengan nominal terisi otomatis; pembeli tinggal memindai.
+  */
++// Versi aplikasi Android: status menunggu dan centang berhasil (digerakkan bridge.js).
++const IN_APP = typeof window !== 'undefined' && Boolean(window.__WARA_APP__)
++
++function WaitStatus({ withPaid }) {
++  if (!IN_APP) return null
++  return (
++    <div className="wara-qr-status flex flex-wrap items-center justify-center gap-2">
++      <span className="wara-tunggu inline-flex items-center gap-2 text-kecil font-semibold text-rolling">
++        <span className="wara-titik" aria-hidden="true" />
++        Menunggu pembayaran
++      </span>
++      <span className="wara-masuk hidden items-center gap-2 text-kecil font-bold text-rolling">Pembayaran masuk</span>
++      {withPaid && (
++        <button
++          type="button"
++          className="wara-sudah btn btn-quiet min-h-10"
++          onClick={(e) => {
++            const form = document.querySelector('form img[alt^="Kode QRIS"]')?.closest('form')
++            e.currentTarget.closest('dialog')?.querySelector('button[aria-label="Tutup"]')?.click()
++            setTimeout(() => form?.requestSubmit(), 50)
++          }}
++        >
++          Sudah dibayar
++        </button>
++      )}
++    </div>
++  )
++}
++
++function QrFrame({ children, wide = false }) {
++  if (!IN_APP) return children
++  return (
++    <span className={`wara-qr relative p-2 ${wide ? 'block w-full max-w-sm' : 'inline-block'}`}>
++      <svg className="wara-cincin pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
++        <rect x="1.5" y="1.5" width="97" height="97" rx="8" vectorEffect="non-scaling-stroke" pathLength="240" />
++      </svg>
++      {children}
++      <span className="wara-qr-ok pointer-events-none absolute inset-0 hidden place-items-center rounded-2xl bg-white/85" aria-hidden="true">
++        <span className="wara-centang grid size-20 place-items-center rounded-full bg-rolling">
++          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
++            <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="40" />
++          </svg>
++        </span>
++      </span>
++    </span>
++  )
++}
++
+ export function QrisPay({ total }) {
+   const { settings } = useSettings()
+   const payload = settings.qrisPayload
+@@ -57,20 +105,23 @@ export function QrisPay({ total }) {
+   }
+ 
+   return (
+-    <div className="flex flex-col items-center gap-2 rounded-xl bg-kertas p-3 text-center ring-1 ring-garis">
++    <div className="wara-qris flex flex-col items-center gap-2 rounded-xl bg-kertas p-3 text-center ring-1 ring-garis">
+       {error ? (
+         <p className="text-kecil font-semibold text-cabai">{error} Periksa QRIS toko di Pengaturan.</p>
+       ) : total <= 0 ? (
+         <p className="text-kecil text-abu">Kode QRIS muncul setelah ada barang di struk.</p>
+       ) : (
+         <>
+-          <button type="button" onClick={() => setBig(true)} className="relative" aria-label="Perbesar kode QRIS untuk pembeli">
+-            {image ? <img src={image} alt={`Kode QRIS ${rupiah(total)}`} className="size-48" style={{ imageRendering: 'pixelated' }} /> : <span className="block size-48 rounded-lg bg-lantai" />}
+-            <span className="absolute right-1 bottom-1 rounded-full bg-tinta/80 p-1.5 text-white">
+-              <Maximize2 size={14} aria-hidden="true" />
+-            </span>
+-          </button>
++          <QrFrame>
++            <button type="button" onClick={() => setBig(true)} className="relative block" aria-label="Perbesar kode QRIS untuk pembeli">
++              {image ? <img src={image} alt={`Kode QRIS ${rupiah(total)}`} className="size-48" style={{ imageRendering: 'pixelated' }} /> : <span className="block size-48 rounded-lg bg-lantai" />}
++              <span className="absolute -right-4 -bottom-4 rounded-full bg-tinta/80 p-1.5 text-white ring-2 ring-white">
++                <Maximize2 size={14} aria-hidden="true" />
++              </span>
++            </button>
++          </QrFrame>
+           <p className="font-bold">{rupiah(total)}</p>
++          <WaitStatus />
+           <p className="text-kecil text-abu">
+             {merchant && `${merchant}. `}Nominal sudah terisi. Simpan transaksi setelah notifikasi masuk di aplikasi QRIS.
+           </p>
+@@ -78,9 +129,12 @@ export function QrisPay({ total }) {
+       )}
+       <Sheet open={big} onClose={() => setBig(false)} title={`Bayar ${rupiah(total)}`} description={merchant ? `QRIS ${merchant}` : undefined}>
+         {image && (
+-          <div className="flex flex-col items-center gap-3 text-center">
+-            <img src={image} alt={`Kode QRIS ${rupiah(total)}`} className="w-full max-w-sm rounded-2xl bg-white p-2" style={{ imageRendering: 'pixelated' }} />
++          <div className="wara-qris flex flex-col items-center gap-3 text-center">
++            <QrFrame wide>
++              <img src={image} alt={`Kode QRIS ${rupiah(total)}`} className="block w-full max-w-sm rounded-2xl bg-white p-2" style={{ imageRendering: 'pixelated' }} />
++            </QrFrame>
+             <p className="text-judul font-bold">{rupiah(total)}</p>
++            <WaitStatus withPaid />
+             <p className="text-abu">Pindai dari e-wallet atau m-banking. Nominal sudah terisi.</p>
+           </div>
+         )}

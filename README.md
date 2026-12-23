@@ -153,10 +153,21 @@ Semua gratis dan berjalan di browser.
 - Vitest untuk unit test
 - Vercel untuk hosting
 
-## Struktur kode
+## Isi repo
+
+Repo ini berisi dua bagian Wara, masing-masing di foldernya sendiri:
+
+| Folder | Isi |
+| --- | --- |
+| [`web/`](web) | Wara versi web (React + Vite), yang tayang di [waraid.vercel.app](https://waraid.vercel.app). |
+| [`android/`](android) | Wara versi aplikasi Android (Tauri 2 dengan Rust dan Kotlin). Tampilannya memakai ulang `web/`, ditambah konfirmasi QRIS otomatis dari notifikasi dan suara Android. Penjelasan lengkap ada di [android/README.md](android/README.md). |
+
+APK terbaru bisa diunduh dari halaman depan [waraid.vercel.app](https://waraid.vercel.app) atau dari tab Releases repo ini.
+
+## Struktur kode web
 
 ```
-src/
+web/src/
 ├── asisten/       logika asisten di Kasir: memilah pertanyaan dan perintah
 ├── db/            skema database dan konstanta
 ├── services/      logika bisnis: produk, transaksi, utang, cadangan, data contoh
@@ -190,12 +201,12 @@ Butuh Node.js 20 atau lebih baru.
 
 ```bash
 git clone https://github.com/ihsanbil/kasir-suara.git
-cd kasir-suara
+cd kasir-suara/web
 npm install
 npm run dev        # buka http://localhost:5173
 ```
 
-Perintah lain:
+Perintah lain (dijalankan di folder `web/`):
 
 ```bash
 npm test           # unit test parser, asisten, ramalan, laporan, struk, dan lainnya
@@ -236,7 +247,7 @@ Tanpa mikrofon, perintah yang sama bisa diketik di kolom perintah atau dipilih d
 
 ## Rencana pengembangan
 
-- Versi aplikasi Android (sedang dikembangkan dengan Tauri 2) yang membaca notifikasi pembayaran QRIS dengan izin pemilik, sehingga status bayar langsung berubah saat uang masuk.
+- Versi aplikasi Android (sudah ada di folder `android/`, dibangun dengan Tauri 2) membaca notifikasi pembayaran QRIS dengan izin pemilik, sehingga status bayar langsung berubah saat uang masuk. Berikutnya: cetak langsung ke printer Bluetooth.
 - Konfirmasi cicilan QRIS otomatis di versi Android, tanpa pemilik menekan Terima.
 
 ## Deklarasi penggunaan AI

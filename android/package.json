@@ -1,0 +1,15 @@
+{
+  "name": "wara-android",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Wara versi aplikasi Android, dibangun dengan Tauri 2 (inti Rust) dari tampilan web Wara",
+  "scripts": {
+    "web:install": "npm ci --prefix web",
+    "web:build": "npm run build --prefix web",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "jsdom": "^26.1.0"
+  }
+}

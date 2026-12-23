@@ -1,0 +1,558 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PermissionFile",
+  "description": "Permission file that can define a default permission, a set of permissions or a list of inlined permissions.",
+  "type": "object",
+  "properties": {
+    "default": {
+      "description": "The default permission set for the plugin",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/DefaultPermission"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "set": {
+      "description": "A list of permissions sets defined",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/PermissionSet"
+      }
+    },
+    "permission": {
+      "description": "A list of inlined permissions",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Permission"
+      }
+    }
+  },
+  "definitions": {
+    "DefaultPermission": {
+      "description": "The default permission set of the plugin.\n\nWorks similarly to a permission with the \"default\" identifier.",
+      "type": "object",
+      "required": [
+        "permissions"
+      ],
+      "properties": {
+        "version": {
+          "description": "The version of the permission.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 1.0
+        },
+        "description": {
+          "description": "Human-readable description of what the permission does. Tauri convention is to use `<h4>` headings in markdown content for Tauri documentation generation purposes.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "permissions": {
+          "description": "All permissions this set contains.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "PermissionSet": {
+      "description": "A set of direct permissions grouped together under a new name.",
+      "type": "object",
+      "required": [
+        "description",
+        "identifier",
+        "permissions"
+      ],
+      "properties": {
+        "identifier": {
+          "description": "A unique identifier for the permission.",
+          "type": "string"
+        },
+        "description": {
+          "description": "Human-readable description of what the permission does.",
+          "type": "string"
+        },
+        "permissions": {
+          "description": "All permissions this set contains.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PermissionKind"
+          }
+        }
+      }
+    },
+    "Permission": {
+      "description": "Descriptions of explicit privileges of commands.\n\nIt can enable commands to be accessible in the frontend of the application.\n\nIf the scope is defined it can be used to fine grain control the access of individual or multiple commands.",
+      "type": "object",
+      "required": [
+        "identifier"
+      ],
+      "properties": {
+        "version": {
+          "description": "The version of the permission.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 1.0
+        },
+        "identifier": {
+          "description": "A unique identifier for the permission.",
+          "type": "string"
+        },
+        "description": {
+          "description": "Human-readable description of what the permission does. Tauri internal convention is to use `<h4>` headings in markdown content for Tauri documentation generation purposes.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commands": {
+          "description": "Allowed or denied commands when using this permission.",
+          "default": {
+            "allow": [],
+            "deny": []
+          },
+          "allOf": [
+            {
+              "$ref": "#/definitions/Commands"
+            }
+          ]
+        },
+        "scope": {
+          "description": "Allowed or denied scoped when using this permission.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Scopes"
+            }
+          ]
+        },
+        "platforms": {
+          "description": "Target platforms this permission applies. By default all platforms are affected by this permission.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/definitions/Target"
+          }
+        }
+      }
+    },
+    "Commands": {
+      "description": "Allowed and denied commands inside a permission.\n\nIf two commands clash inside of `allow` and `deny`, it should be denied by default.",
+      "type": "object",
+      "properties": {
+        "allow": {
+          "description": "Allowed command.",
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deny": {
+          "description": "Denied command, which takes priority.",
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Scopes": {
+      "description": "An argument for fine grained behavior control of Tauri commands.\n\nIt can be of any serde serializable type and is used to allow or prevent certain actions inside a Tauri command. The configured scope is passed to the command and will be enforced by the command implementation.\n\n## Example\n\n```json { \"allow\": [{ \"path\": \"$HOME/**\" }], \"deny\": [{ \"path\": \"$HOME/secret.txt\" }] } ```",
+      "type": "object",
+      "properties": {
+        "allow": {
+          "description": "Data that defines what is allowed by the scope.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/definitions/Value"
+          }
+        },
+        "deny": {
+          "description": "Data that defines what is denied by the scope. This should be prioritized by validation logic.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/definitions/Value"
+          }
+        }
+      }
+    },
+    "Value": {
+      "description": "All supported ACL values.",
+      "anyOf": [
+        {
+          "description": "Represents a null JSON value.",
+          "type": "null"
+        },
+        {
+          "description": "Represents a [`bool`].",
+          "type": "boolean"
+        },
+        {
+          "description": "Represents a valid ACL [`Number`].",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Number"
+            }
+          ]
+        },
+        {
+          "description": "Represents a [`String`].",
+          "type": "string"
+        },
+        {
+          "description": "Represents a list of other [`Value`]s.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Value"
+          }
+        },
+        {
+          "description": "Represents a map of [`String`] keys to [`Value`]s.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Value"
+          }
+        }
+      ]
+    },
+    "Number": {
+      "description": "A valid ACL number.",
+      "anyOf": [
+        {
+          "description": "Represents an [`i64`].",
+          "type": "integer",
+          "format": "int64"
+        },
+        {
+          "description": "Represents a [`f64`].",
+          "type": "number",
+          "format": "double"
+        }
+      ]
+    },
+    "Target": {
+      "description": "Platform target.",
+      "oneOf": [
+        {
+          "description": "MacOS.",
+          "type": "string",
+          "enum": [
+            "macOS"
+          ]
+        },
+        {
+          "description": "Windows.",
+          "type": "string",
+          "enum": [
+            "windows"
+          ]
+        },
+        {
+          "description": "Linux.",
+          "type": "string",
+          "enum": [
+            "linux"
+          ]
+        },
+        {
+          "description": "Android.",
+          "type": "string",
+          "enum": [
+            "android"
+          ]
+        },
+        {
+          "description": "iOS.",
+          "type": "string",
+          "enum": [
+            "iOS"
+          ]
+        }
+      ]
+    },
+    "PermissionKind": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "Enables the access command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-access",
+          "markdownDescription": "Enables the access command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the access command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-access",
+          "markdownDescription": "Denies the access command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the announce command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-announce",
+          "markdownDescription": "Enables the announce command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the announce command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-announce",
+          "markdownDescription": "Denies the announce command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the appsettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-appsettings",
+          "markdownDescription": "Enables the appsettings command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the appsettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-appsettings",
+          "markdownDescription": "Denies the appsettings command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the available command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-available",
+          "markdownDescription": "Enables the available command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the available command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-available",
+          "markdownDescription": "Denies the available command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the cancel command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-cancel",
+          "markdownDescription": "Enables the cancel command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the cancel command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-cancel",
+          "markdownDescription": "Denies the cancel command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the grant command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-grant",
+          "markdownDescription": "Enables the grant command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the grant command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-grant",
+          "markdownDescription": "Denies the grant command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the halt command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-halt",
+          "markdownDescription": "Enables the halt command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the halt command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-halt",
+          "markdownDescription": "Denies the halt command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the hush command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-hush",
+          "markdownDescription": "Enables the hush command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the hush command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-hush",
+          "markdownDescription": "Denies the hush command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the lastspeech command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-lastspeech",
+          "markdownDescription": "Enables the lastspeech command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the lastspeech command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-lastspeech",
+          "markdownDescription": "Denies the lastspeech command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the listen command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-listen",
+          "markdownDescription": "Enables the listen command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the listen command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-listen",
+          "markdownDescription": "Denies the listen command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the notifsettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-notifsettings",
+          "markdownDescription": "Enables the notifsettings command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the notifsettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-notifsettings",
+          "markdownDescription": "Denies the notifsettings command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the notifstatus command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-notifstatus",
+          "markdownDescription": "Enables the notifstatus command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the notifstatus command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-notifstatus",
+          "markdownDescription": "Denies the notifstatus command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the print command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-print",
+          "markdownDescription": "Enables the print command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the print command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-print",
+          "markdownDescription": "Denies the print command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the save command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-save",
+          "markdownDescription": "Enables the save command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the save command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-save",
+          "markdownDescription": "Denies the save command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the speak command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-speak",
+          "markdownDescription": "Enables the speak command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the speak command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-speak",
+          "markdownDescription": "Denies the speak command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the ttssettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-ttssettings",
+          "markdownDescription": "Enables the ttssettings command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the ttssettings command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-ttssettings",
+          "markdownDescription": "Denies the ttssettings command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the voiceget command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-voiceget",
+          "markdownDescription": "Enables the voiceget command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the voiceget command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-voiceget",
+          "markdownDescription": "Denies the voiceget command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the voices command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-voices",
+          "markdownDescription": "Enables the voices command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the voices command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-voices",
+          "markdownDescription": "Denies the voices command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the voiceset command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-voiceset",
+          "markdownDescription": "Enables the voiceset command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the voiceset command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-voiceset",
+          "markdownDescription": "Denies the voiceset command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the voicetest command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-voicetest",
+          "markdownDescription": "Enables the voicetest command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the voicetest command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-voicetest",
+          "markdownDescription": "Denies the voicetest command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the watch command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-watch",
+          "markdownDescription": "Enables the watch command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the watch command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-watch",
+          "markdownDescription": "Denies the watch command without any pre-configured scope."
+        },
+        {
+          "description": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`\n- `allow-voiceget`\n- `allow-voiceset`\n- `allow-voices`\n- `allow-voicetest`\n- `allow-ttssettings`\n- `allow-announce`\n- `allow-lastspeech`",
+          "type": "string",
+          "const": "default",
+          "markdownDescription": "Semua fitur Android Wara: suara, bacakan teks, cetak, simpan file, konfirmasi QRIS\n#### This default permission set includes:\n\n- `allow-available`\n- `allow-listen`\n- `allow-halt`\n- `allow-cancel`\n- `allow-print`\n- `allow-save`\n- `allow-notifstatus`\n- `allow-notifsettings`\n- `allow-watch`\n- `allow-speak`\n- `allow-hush`\n- `allow-access`\n- `allow-grant`\n- `allow-appsettings`\n- `allow-voiceget`\n- `allow-voiceset`\n- `allow-voices`\n- `allow-voicetest`\n- `allow-ttssettings`\n- `allow-announce`\n- `allow-lastspeech`"
+        }
+      ]
+    }
+  }
+}
