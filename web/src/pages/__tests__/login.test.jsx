@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import LoginPage, { greeting } from '../LoginPage.jsx'
 import LandingPage from '../LandingPage.jsx'
@@ -60,6 +60,29 @@ describe('halaman depan', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/diucapkan/)
     expect(screen.getAllByRole('link', { name: 'Daftar gratis' })[0].getAttribute('href')).toBe('/daftar')
     expect(screen.getByRole('heading', { name: 'Sehari di warung bersama Wara' })).toBeTruthy()
+  })
+
+  it('warung contoh: ketuk barang, bayar, lalu matikan internet', () => {
+    window.matchMedia ??= () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
+    render(
+      <MemoryRouter>
+        <LandingPage />
+      </MemoryRouter>,
+    )
+    const kiosk = within(screen.getByRole('region', { name: /Warung contoh/ }))
+    fireEvent.click(kiosk.getByRole('button', { name: /Tambah Nasi uduk/ }))
+    fireEvent.click(kiosk.getByRole('button', { name: 'Uang pas' }))
+    expect(kiosk.getByText('Lunas')).toBeTruthy()
+    fireEvent.click(kiosk.getByRole('button', { name: 'Pembeli berikutnya' }))
+    fireEvent.change(kiosk.getByLabelText('Ketik pesanan'), { target: { value: 'kopi dua, bayar sepuluh ribu' } })
+    fireEvent.submit(kiosk.getByLabelText('Ketik pesanan'))
+    expect(kiosk.getByText('Kembali').nextSibling.textContent).toBe('Rp2.000')
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Internet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Catat satu jualan' }))
+    expect(screen.getByText('1 struk aman di HP, menunggu sinyal.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('switch', { name: 'Internet' }))
+    expect(screen.queryByText('Di HP')).toBeNull()
   })
 
   it('pengunjung yang belum masuk melihat halaman depan, lalu layar Masuk', async () => {

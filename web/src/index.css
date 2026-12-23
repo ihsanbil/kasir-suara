@@ -26,6 +26,8 @@
 
   --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   --font-struk: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Huruf papan nama warung, hanya untuk judul di halaman depan (dimuat di landing.css). */
+  --font-papan: 'Paytone One', 'Plus Jakarta Sans Variable', sans-serif;
 
   /* Skala huruf berbasis rasio 1,2 dari 16 px. */
   --text-kecil: 0.8125rem;
