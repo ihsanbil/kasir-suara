@@ -73,6 +73,8 @@ jobs:
           rm -rf web/dist
           npm ci --prefix web
           npm run build --prefix web
+          # File APK untuk tombol unduh di landing page tidak perlu ikut masuk ke dalam APK.
+          rm -rf web/dist/unduh
 
       - name: Nomor versi
         run: |
