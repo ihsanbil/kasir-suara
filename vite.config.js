@@ -32,6 +32,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
+        // File APK diunduh langsung dari server, jangan dibelokkan ke halaman aplikasi.
+        navigateFallbackDenylist: [/^\/unduh\//],
         // Mesin baca nota besar (sekitar 5 MB), jadi tidak ikut disimpan saat pemasangan.
         // Ia diunduh sekali saat fitur foto nota pertama dipakai, lalu disimpan di HP.
         globIgnores: ['**/tesseract/**'],

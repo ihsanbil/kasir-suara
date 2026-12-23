@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CloudCheck, Mic, Moon, QrCode, Sun, Sunrise, Sunset, WifiOff } from 'lucide-react'
+import { CloudCheck, Download, FileDown, Mic, Moon, PackageCheck, QrCode, ShieldCheck, Smartphone, Sun, Sunrise, Sunset, WifiOff } from 'lucide-react'
 
 /** Satu hari di warung, urut dari pagi sampai tutup: inilah yang dikerjakan Wara. */
 const DAY = [
@@ -22,6 +22,16 @@ const LINES = [
   ['Gorengan', 3, 1000],
   ['Es teh', 1, 3000],
 ]
+/** APK disajikan dari situs ini sendiri (public/unduh), jadi bisa diunduh siapa saja. */
+const APK = { href: '/unduh/Wara-0.1.12.apk', version: '0.1.12', size: '20 MB' }
+const INSTALL = [
+  [FileDown, 'Unduh, lalu buka file Wara dari notifikasi atau folder Unduhan.'],
+  [ShieldCheck, 'Kalau diminta, izinkan browser memasang aplikasi dari sumber tidak dikenal.'],
+  [PackageCheck, 'Ketuk Pasang. Kalau Play Protect bertanya, pilih tetap pasang.'],
+]
+// Di dalam aplikasi Android sendiri tawaran unduh tidak perlu tampil.
+const IN_APP = typeof window !== 'undefined' && Boolean(window.__WARA_APP__)
+
 const SPOKEN = '"Kopi dua, gorengan tiga, es teh satu"'
 const rp = (n) => `Rp${n.toLocaleString('id-ID')}`
 
@@ -122,6 +132,12 @@ export default function LandingPage() {
                 Sudah punya akun? Masuk
               </Link>
             </div>
+            {!IN_APP && (
+              <a href="#android" className="mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-white/85 underline-offset-4 hover:text-white hover:underline">
+                <Smartphone size={18} aria-hidden="true" />
+                Ada juga aplikasi Android
+              </a>
+            )}
           </div>
           <VoiceReceipt />
         </div>
@@ -157,6 +173,40 @@ export default function LandingPage() {
             ))}
           </ul>
         </section>
+
+        {!IN_APP && (
+          <section id="android" className="mx-auto max-w-6xl scroll-mt-6 px-5 pt-14 md:px-8 md:pt-20" aria-labelledby="judul-android">
+            <div className="grid gap-8 rounded-3xl bg-rolling p-6 text-white md:grid-cols-[1fr_1.1fr] md:items-center md:p-10">
+              <div>
+                <span className="grid size-12 place-items-center rounded-2xl bg-white/12">
+                  <Smartphone size={24} aria-hidden="true" />
+                </span>
+                <h2 id="judul-android" className="mt-4 text-judul font-bold">Wara untuk Android</h2>
+                <p className="mt-2 max-w-md text-sedang text-white/85">QRIS masuk langsung dikonfirmasi dari notifikasi, lalu Wara mengucapkan nama dan nominalnya.</p>
+                <a href={APK.href} download className="btn mt-6 min-h-14 w-full bg-terpal px-7 text-sedang font-bold text-tinta hover:brightness-95 sm:w-auto">
+                  <Download size={22} aria-hidden="true" />
+                  Unduh APK
+                </a>
+                <p className="mt-2 text-kecil text-white/70">
+                  Versi {APK.version}, {APK.size}, Android 7 ke atas
+                </p>
+              </div>
+              <ol className="grid gap-3">
+                {INSTALL.map(([Icon, text], i) => (
+                  <li key={text} className="flex items-start gap-3 rounded-2xl bg-white/8 p-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/12">
+                      <Icon size={20} aria-hidden="true" />
+                    </span>
+                    <span>
+                      <span className="block text-kecil font-semibold text-terpal">Langkah {i + 1}</span>
+                      <span className="block text-white/90">{text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        )}
 
         <section className="mx-auto max-w-3xl px-5 py-16 text-center md:py-20">
           <h2 className="text-judul font-bold">Mulai catat jualan hari ini</h2>
