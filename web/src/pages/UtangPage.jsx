@@ -15,6 +15,7 @@ import { billLinkUrl, billMessage, billUrl } from '../lib/billing.js'
 import { shareText } from '../lib/share.js'
 import { daysPastDue, displayPhone, dueDebts, dueLabel, normalizePhone, reminderMessage, whatsappTo } from '../lib/debtReminder.js'
 import { clearDue, markReminded, updateDebtContact } from '../services/debtContacts.js'
+import { publicOrigin } from '../lib/publicOrigin.js'
 
 /** Berapa hari sejak tanggal tertentu, untuk menandai utang yang sudah lama. */
 const daysSince = (time) => Math.floor((Date.now() - time) / 86_400_000)
@@ -30,12 +31,12 @@ export default function UtangPage() {
 
   const contacts = settings.debtContacts ?? {}
   const hashUrl = (group) =>
-    billUrl({ storeName: settings.storeName, customer: group.name, transactions: group.transactions, qris: settings.qrisPayload || '' }, window.location.origin)
+    billUrl({ storeName: settings.storeName, customer: group.name, transactions: group.transactions, qris: settings.qrisPayload || '' }, publicOrigin())
   /** Tautan tagihan online (bisa dicicil). Tanpa sinyal, tautan lama tetap dipakai. */
   const urlFor = async (group) => {
     try {
       const token = await publishBill(group.key)
-      if (token) return billLinkUrl(token, window.location.origin)
+      if (token) return billLinkUrl(token, publicOrigin())
     } catch {
       // jatuh ke tautan lama
     }

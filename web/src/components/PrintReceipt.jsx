@@ -11,6 +11,7 @@ import { useSettings } from '../hooks/useSettings.jsx'
 import { useToast } from '../hooks/useToast.jsx'
 import { receiptMessage } from '../lib/share.js'
 import { receiptWithPayment } from '../lib/billing.js'
+import { publicOrigin } from '../lib/publicOrigin.js'
 
 /**
  * Tombol cetak dan kirim struk. Ada tiga jalan:
@@ -102,7 +103,7 @@ export function PrintReceipt({ transaction, compact = false }) {
               transaction,
               storeName: settings.storeName,
               qris: settings.qrisPayload || '',
-              origin: window.location.origin,
+              origin: publicOrigin(),
             })}
             needsQris={transaction.status === 'utang' && !settings.qrisPayload} onDone={() => setWaOpen(false)} />}
       </Sheet>

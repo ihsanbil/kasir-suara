@@ -13,6 +13,7 @@ import { db } from '../db/database.js'
 import Dexie from 'dexie'
 import { exportBackup, downloadFile } from './backup.js'
 import { mergeStores, recordKey, SYNC_TABLES, TOMBSTONE_KEY } from '../lib/syncMerge.js'
+import { publicOrigin } from '../lib/publicOrigin.js'
 
 // Kunci publik (publishable). Aman berada di aplikasi karena setiap baris
 // dilindungi Row Level Security: akun hanya bisa membaca salinannya sendiri.
@@ -105,7 +106,7 @@ export function explainAuthError(error) {
 }
 
 /** Tautan di email konfirmasi kembali ke halaman utama Wara, lalu langsung masuk. */
-const confirmRedirect = () => window.location.origin + '/'
+const confirmRedirect = () => publicOrigin() + '/'
 
 export function emailNotConfirmed(message) {
   return /belum diaktifkan/i.test(String(message ?? ''))

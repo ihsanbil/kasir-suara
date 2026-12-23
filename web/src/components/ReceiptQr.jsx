@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { Copy } from 'lucide-react'
 import { receiptUrl } from '../lib/digitalReceipt.js'
 import { useToast } from '../hooks/useToast.jsx'
+import { publicOrigin } from '../lib/publicOrigin.js'
 
 /**
  * Kode QR struk digital. Pembeli memindainya dengan kamera HP dan langsung
@@ -11,7 +12,7 @@ import { useToast } from '../hooks/useToast.jsx'
 export function ReceiptQr({ transaction, storeName }) {
   const toast = useToast()
   const [image, setImage] = useState(null)
-  const url = receiptUrl(transaction, storeName, window.location.origin)
+  const url = receiptUrl(transaction, storeName, publicOrigin())
 
   useEffect(() => {
     let alive = true

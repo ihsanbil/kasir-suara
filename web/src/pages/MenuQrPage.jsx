@@ -7,6 +7,7 @@ import { db } from '../db/database.js'
 import { useSettings } from '../hooks/useSettings.jsx'
 import { menuProducts, menuUrl, MAX_MENU_ITEMS } from '../lib/selfOrder.js'
 import { EmptyState } from '../components/ui.jsx'
+import { publicOrigin } from '../lib/publicOrigin.js'
 
 /**
  * Kode QR menu untuk ditempel di warung. Pembeli memindai, memilih pesanan di
@@ -16,7 +17,7 @@ export default function MenuQrPage() {
   const { settings } = useSettings()
   const products = useLiveQuery(() => db.products.toArray(), [])
   const [image, setImage] = useState(null)
-  const url = useMemo(() => (products ? menuUrl(products, settings.storeName, window.location.origin) : ''), [products, settings.storeName])
+  const url = useMemo(() => (products ? menuUrl(products, settings.storeName, publicOrigin()) : ''), [products, settings.storeName])
   const count = products ? menuProducts(products).length : 0
   const total = products ? products.filter((p) => !p.isIngredient && p.price > 0).length : 0
 
