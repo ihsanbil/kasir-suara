@@ -4,4 +4,14 @@ dev-dist
 .vercel
 *.log
 .DS_Store
-public/tesseract
+web/public/tesseract
+
+# Android (Tauri)
+android/src-tauri/target
+android/src-tauri/gen
+android/plugins/*/android/build
+android/plugins/*/android/.gradle
+android/tests/kotlin/build
+android/tests/kotlin/.gradle
+*.jks
+keystore.properties
